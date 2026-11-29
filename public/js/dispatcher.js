@@ -838,9 +838,26 @@
       return;
     }
     map = L.map('map').setView([4.6097, -74.0817], 12);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+
+    // IGAC 2024 orthophoto overlay. Keep OSM as the default so the map remains
+    // usable when the external imagery service is temporarily unavailable.
+    const osmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; OpenStreetMap contributors',
-    }).addTo(map);
+    });
+    const igacOrthoLayer = L.tileLayer.wms('https://mapas2.igac.gov.co/image/services/orto/orto0colombia8b2024/ImageServer/WMSServer', {
+      layers: '0',
+      format: 'image/png',
+      transparent: true,
+      version: '1.3.0',
+      attribution: '&copy; IGAC — <a href="https://www.colombiaenmapas.gov.co/" target="_blank" rel="noopener">Colombia en Mapas</a> · Ortoimagen 2024',
+    });
+
+    osmLayer.addTo(map);
+    L.control.layers(
+      { 'OpenStreetMap': osmLayer },
+      { 'Ortoimagen IGAC 2024': igacOrthoLayer },
+      { collapsed: true }
+    ).addTo(map);
 
     // Add existing driver markers
     drivers.forEach((d) => {
