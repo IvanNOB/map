@@ -15,6 +15,9 @@ const origin = 'http://127.0.0.1:'+port;
 const temp = mkdtempSync(join(tmpdir(),'ghost-ops-'));
 const env = {PORT:String(port), BIND_HOST:'127.0.0.1', DB_PATH:join(temp,'qa.sqlite'), JWT_SECRET:randomUUID(), TZ:'UTC'};
 for (const key of ['PATH','SystemRoot','TEMP','TMP','HOME']) if (process.env[key]) env[key]=process.env[key];
+if (process.env.GHOST_QA_POSTGRES === '1' && process.env.GITHUB_ACTIONS === 'true') {
+  env.DATABASE_URL='postgres://ghost_test:test_local_only@127.0.0.1:5432/ghost_ops_ci';
+}
 const child = spawn(process.execPath,['server.js'],{env,stdio:['ignore','ignore','pipe']});
 let logs='';
 child.stderr.on('data',d=>{logs=(logs+d).slice(-1500)});
