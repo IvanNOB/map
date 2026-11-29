@@ -10,6 +10,7 @@
   <title>Repartidor - Servicio Ghost</title>
   <link rel="stylesheet" href="/css/style.css">
   <link rel="stylesheet" href="/css/driver-rappi.css">
+  <link rel="stylesheet" href="/css/ops-theme.css">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 </head>
 <body>
@@ -75,9 +76,13 @@
       </div>
 
       <!-- GPS status bar -->
-      <div class="drv-gps-bar">
+      <div class="drv-gps-bar" role="status" aria-live="polite">
         <span class="gps-icon" id="gps-status-icon">📍</span>
         <span class="gps-text" id="gps-readout">GPS desactivado · <span id="gps-speed">0 km/h</span></span>
+        <label class="gps-consent-control" for="consent-location">
+          <input type="checkbox" id="consent-location">
+          Compartir ubicacion durante mi turno
+        </label>
         <button class="sos-btn" id="btn-sos">SOS</button>
       </div>
 
@@ -178,7 +183,6 @@
     </nav>
 
     <!-- Hidden elements for backwards compatibility -->
-    <input type="checkbox" id="consent-location" checked hidden>
     <button id="btn-share-location" class="hidden"></button>
     <button id="btn-stop-location" class="hidden"></button>
     <div id="stat-active-orders" class="hidden">0</div>
@@ -189,6 +193,7 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="/socket.io/socket.io.js"></script>
   <script src="/js/walkie-talkie.js"></script>
+  <script src="/js/location-outbox.js"></script>
   <script src="/js/driver.js"></script>
   <script src="/js/pwa.js"></script>
   <script>
@@ -285,10 +290,7 @@
       });
     }
 
-    // ─── GPS consent auto ───────────────────────────────────────────────────
-    localStorage.setItem('gps_consent', 'true');
-    var c = document.getElementById('consent-location'); if (c) c.checked = true;
-    var g = document.getElementById('btn-share-location'); if (g) g.disabled = false;
+ if (g) g.disabled = false;
 
     // ─── Avatar initial ─────────────────────────────────────────────────────
     function updateAvatar(name) {

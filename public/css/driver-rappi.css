@@ -744,3 +744,27 @@
 .walkie-btn.mic-ready {
   border-color: #22c55e;
 }
+
+/* Explicit, legible GPS consent in the active driver interface. */
+.gps-consent-control {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  color: var(--text, #f4f4f5);
+  font-size: .78rem;
+  line-height: 1.25;
+}
+.gps-consent-control input {
+  width: 1.05rem;
+  height: 1.05rem;
+  accent-color: var(--gold, #d4af37);
+}
+#gps-readout[data-state="pending"] { color: #f4c542; }
+#gps-readout[data-state="online"] { color: #22c55e; }
+#gps-readout[data-state="error"],
+#gps-readout[data-state="offline"] { color: #f87171; }
+@media (max-width: 680px) {
+  .drv-gps-bar { flex-wrap: wrap; gap: .5rem; }
+  .gps-consent-control { order: 3; width: 100%; min-height: 2.4rem; }
+  #gps-readout { flex: 1; min-width: 0; }
+}

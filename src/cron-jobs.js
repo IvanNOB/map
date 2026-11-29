@@ -13,6 +13,7 @@ import logger from "./config/logger.js";
  */
 export function startCronJobs(io) {
   startOfflineDetection(io);
+  startLocationEventCleanup();
   if (config.alarmEnabled) startMorningAlarm();
   logger.info("Cron jobs started", { offlineCheck: `${config.offlineCheckIntervalMs}ms`, alarm: config.alarmEnabled ? `${config.alarmHour}:${String(config.alarmMinute).padStart(2, "0")}` : "disabled" });
 }
@@ -38,6 +39,17 @@ function startOfflineDetection(io) {
 }
 
 // ─── Morning Alarm (8:00 AM Push to all drivers) ─────────────────────────────
+
+// GPS receipts are retained long enough for retry deduplication and then pruned.
+function startLocationEventCleanup() {
+  const sql = isPostgres
+    ? "DELETE FROM location_events WHERE received_at < NOW() - INTERVAL '2 days'"
+    : "DELETE FROM location_events WHERE received_at < datetime('now', '-2 days')";
+  setInterval(async () => {
+    try { await db.run(sql); }
+    catch (err) { logger.error("GPS receipt cleanup error", { error: err.message }); }
+  }, 6 * 60 * 60 * 1000);
+}
 
 function startMorningAlarm() {
   let lastAlarmDate = null;

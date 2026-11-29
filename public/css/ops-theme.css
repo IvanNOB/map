@@ -1,0 +1,83 @@
+:root {
+  color-scheme: dark;
+  --bg: #050506;
+  --bg-alt: #0b0c0e;
+  --panel: #111214;
+  --panel-hover: #191a1d;
+  --border: rgba(212, 175, 55, .26);
+  --text: #f5f5f5;
+  --text-muted: #a5a5a8;
+  --primary: #f2c318;
+  --primary-hover: #d9aa00;
+  --primary-soft: rgba(242, 195, 24, .14);
+  --radius: 12px;
+  --radius-lg: 16px;
+  --shadow: 0 10px 28px rgba(0, 0, 0, .38);
+}
+body {
+  background:
+    radial-gradient(ellipse at 50% -25%, rgba(212, 175, 55, .08), transparent 52%),
+    var(--bg);
+}
+.navbar {
+  background: rgba(5, 5, 6, .96);
+  border-bottom-color: rgba(212, 175, 55, .42);
+  backdrop-filter: blur(16px);
+}
+.navbar-tabs .tab-btn.active,
+.tab-btn.active {
+  color: #ffd83d;
+  border-color: #d4af37;
+  background: linear-gradient(180deg, rgba(212, 175, 55, .2), rgba(212, 175, 55, .06));
+}
+.stat-card, .order-card, .driver-card, .summary-card {
+  border-color: rgba(212, 175, 55, .24);
+  background: linear-gradient(155deg, rgba(24, 24, 25, .98), rgba(11, 11, 12, .98));
+}
+.stat-card.primary,
+.btn-primary {
+  background: linear-gradient(180deg, #ffda32, #d7a900);
+  border-color: #ffe56a;
+  color: #15120a;
+}
+.btn-primary:hover { background: #f1c313; color: #15120a; }
+.modal, .login-card {
+  background: linear-gradient(155deg, #171719, #09090a);
+  border-color: rgba(212, 175, 55, .55);
+  box-shadow: 0 18px 60px rgba(0, 0, 0, .6), 0 0 24px rgba(212, 175, 55, .1);
+}
+:focus-visible {
+  outline: 3px solid #f2c318;
+  outline-offset: 2px;
+}
+.driver-gps-status {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .3rem .8rem;
+  margin: .55rem 0;
+  padding: .6rem .7rem;
+  border: 1px solid rgba(212, 175, 55, .22);
+  border-radius: 10px;
+  background: rgba(0, 0, 0, .25);
+  font-size: .76rem;
+}
+.driver-gps-status span:first-child { color: #55d975; }
+.driver-gps-status span:nth-child(2) { color: #f2c318; }
+.driver-gps-status span:last-child { grid-column: 1 / -1; color: var(--text-muted); }
+@media (max-width: 760px) {
+  .navbar { padding-inline: .45rem; }
+  .navbar-tabs { gap: .2rem; }
+  .navbar-tabs .tab-btn { min-height: 42px; padding: .45rem .6rem; }
+  .stat-cards, .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .map-container { height: min(56vh, 520px); min-height: 300px; }
+  .driver-gps-status { grid-template-columns: 1fr; }
+  .driver-gps-status span:last-child { grid-column: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
