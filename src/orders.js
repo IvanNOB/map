@@ -461,7 +461,7 @@ export default function createOrdersRouter(io) {
     notifyDriver(io, driver_id, "order_assigned", updated);
 
     // Emit to tracking room
-    io.to(`tracking:${updated.code}`).emit("order:assigned", updated);
+    io.to(`tracking:${updated.code}`).emit("order:assigned", {code:updated.code,status:updated.status});
 
     logActivity(req.user, "order_assigned", "Pedido " + updated.code + " asignado a repartidor " + driver_id);
     sendPush(driver_id, { title: "Nuevo pedido asignado", body: updated.code + " - " + (updated.dropoff_address || "Sin direccion"), url: "/driver.html" });
@@ -531,7 +531,7 @@ export default function createOrdersRouter(io) {
     });
 
     // Emit to tracking room
-    io.to(`tracking:${updated.code}`).emit("order:assigned", updated);
+    io.to(`tracking:${updated.code}`).emit("order:assigned", {code:updated.code,status:updated.status});
 
     logActivity(req.user, "order_accepted", "Pedido " + updated.code + " aceptado por " + req.user.name);
     sendPush(req.user.id, { title: "Pedido aceptado!", body: updated.code + " es tuyo", url: "/driver.html" });
@@ -586,7 +586,7 @@ export default function createOrdersRouter(io) {
     io.to("admins").emit("order:assigned", updated);
     io.to(`driver:${chosen.id}`).emit("order:assigned", updated);
     notifyDriver(io, chosen.id, "order_assigned", updated);
-    io.to(`tracking:${updated.code}`).emit("order:assigned", updated);
+    io.to(`tracking:${updated.code}`).emit("order:assigned", {code:updated.code,status:updated.status});
 
     logActivity(req.user, "order_auto_assigned", "Pedido " + updated.code + " auto-asignado a " + chosen.name);
     sendPush(chosen.id, { title: "Nuevo pedido asignado", body: updated.code + " - " + (updated.dropoff_address || "Sin direccion"), url: "/driver.html" });

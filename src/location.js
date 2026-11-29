@@ -2,6 +2,7 @@ import { Router } from "express";
 import db from "../db/database.js";
 import { requireAuth } from "./auth.js";
 import { LocationPayloadError, normalizeLocationPayload } from "./location-protocol.js";
+import {touchShift,sessionId,closeShift} from "./location-sessions.js";
 import { acceptDriverLocation } from "./location-service.js";
 
 function errorResponse(res, error) {
@@ -51,6 +52,7 @@ export default function createLocationRouter(io) {
   router.post("/heartbeat", requireAuth, async (req, res) => {
     if (req.user.role !== "driver") return res.status(403).json({ error: "Solo repartidores pueden reportar conexión" });
     try {
+      await touchShift(req.user.id,sessionId(req.body?.session_id));
       await db.run("UPDATE drivers SET last_seen = datetime('now') WHERE user_id = ?", [req.user.id]);
       const status = await db.get("SELECT status, last_location_at FROM drivers WHERE user_id = ?", [req.user.id]);
       return res.json({ ok: true, status: status?.status || "offline", last_location_at: status?.last_location_at || null });
@@ -62,8 +64,7 @@ export default function createLocationRouter(io) {
   router.post("/offline", requireAuth, async (req, res) => {
     if (req.user.role !== "driver") return res.status(403).json({ error: "No autorizado" });
     try {
-      await db.run("UPDATE drivers SET status = 'offline', last_seen = datetime('now') WHERE user_id = ?", [req.user.id]);
-      io.to("admins").emit("driver:offline", { id: req.user.id });
+      await closeShift(req.user.id,sessionId(req.body?.session_id),io);
       return res.json({ ok: true });
     } catch (error) {
       return errorResponse(res, error);

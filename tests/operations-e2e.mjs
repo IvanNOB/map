@@ -39,6 +39,14 @@ try {
   const r = await api('/restaurants',admin,{name:'Café de prueba',email:'cafe@example.invalid',address:'Punto de prueba',password},201);
   const second = await api('/restaurants',admin,{name:'Cocina de prueba',email:'cocina@example.invalid',password},201);
   const rest = await login('cafe@example.invalid',password);
+  const details='/restaurants/'+r.id+'/details';
+  const entry=await api(details+'/entries',admin,{title:'Menú de prueba',kind:'product',price:5000},201);
+  assert.ok(entry.entry_key);
+  const hrs=await fetch(origin+'/api'+details+'/hours',{method:'PUT',headers:{Authorization:'Bearer '+admin,'Content-Type':'application/json'},body:JSON.stringify({hours:'Lun a vie, 8–18'})});
+  assert.equal(hrs.status,200);
+  assert.equal((await api(details,admin)).hours,'Lun a vie, 8–18');
+  assert.equal((await api(details,admin)).entries[0].price,5000);
+  await api(details,rest,undefined,403);
   const driver = await api('/drivers',admin,{name:'Moto de prueba',email:'moto@example.invalid',password},201);
   const rider = await login('moto@example.invalid',password);
   const order = await api('/orders',admin,{restaurant_id:r.id,customer_name:'Cliente de prueba',pickup_address:'Punto A',dropoff_address:'Punto B',items:'Café',amount:3000},201);
@@ -59,6 +67,9 @@ try {
   await ping();
   assert.equal((await ping()).duplicate,true);
   assert.equal((await track()).driver.lat,1.34);
+  const trail=await api('/drivers/'+driver.id+'/trail',admin);
+  assert.equal(trail.points.length,2);
+  await api('/drivers/'+driver.id+'/trail',rest,undefined,403);
   const captured=(await api('/location/heartbeat',rider,{})).last_location_at;
   assert.equal(Date.parse(captured),Date.parse(point.captured_at));
   await api(path,rider,{status:'on_the_way'});
@@ -80,6 +91,13 @@ try {
   assert.match(await api('/reports/orders'+q+'&format=pdf',admin),/^%PDF/);
   await api('/reports/summary?from=2030-02-31',admin,undefined,400);
   await api('/reports/dashboard',rider,undefined,403);
+  const sessionA=randomUUID(), sessionB=randomUUID();
+  await api('/location/heartbeat',rider,{session_id:sessionA});
+  await api('/location/ping',rider,{...point,event_id:randomUUID(),session_id:sessionB,captured_at:new Date().toISOString()});
+  await api('/location/offline',rider,{session_id:sessionA});
+  assert.notEqual((await api('/location/heartbeat',rider,{session_id:sessionB})).status,'offline');
+  await api('/location/ping',rider,{...point,event_id:randomUUID(),session_id:sessionA},409);
+  await api('/location/offline',rider,{session_id:sessionB});
   console.log('PASS · pedido, asignación, permisos, ubicación, cierre, filtros y exportación');
   if(process.env.GHOST_QA_BROWSER) {
     const {checkScreens} = await import('./operations-browser.mjs');

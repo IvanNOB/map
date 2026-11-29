@@ -4,7 +4,9 @@ import db from "../db/database.js";
 import { requireAuth, requireRole } from "./auth.js";
 import { logActivity } from "./activity.js";
 
+import extras from "./restaurant-extras.js";
 const router = Router();
+router.use("/:id/details",extras);
 
 // GET /api/restaurants - list all restaurants (admin)
 router.get("/", requireAuth, requireRole("admin"), async (req, res) => {
@@ -82,6 +84,8 @@ router.delete("/:id", requireAuth, requireRole("admin"), async (req, res) => {
   const u = await db.get("SELECT id, role, name FROM users WHERE id = ?", [id]);
   if (!u || u.role !== "restaurant") return res.status(404).json({ error: "Restaurante no encontrado" });
   await db.run("UPDATE orders SET restaurant_id = NULL WHERE restaurant_id = ?", [id]);
+  await db.run("DELETE FROM restaurant_entries WHERE restaurant_id=?", [id]);
+  await db.run("DELETE FROM restaurant_hours WHERE restaurant_id=?", [id]);
   await db.run("DELETE FROM restaurants WHERE user_id = ?", [id]);
   await db.run("DELETE FROM users WHERE id = ?", [id]);
   logActivity(req.user, "restaurant_deleted", "Restaurante eliminado: " + u.name);

@@ -632,6 +632,19 @@
 
   // ─── Tab Navigation ─────────────────────────────────────────────────────────
 
+  const fleetHistory = window.attachFleetHistory(apiFetch);
+  document.getElementById('ops-health').ontoggle=async function () {
+    if (!this.open) return;
+    const info=this.querySelector('p'); info.textContent='Consultando…';
+    try {
+      const t=performance.now(), res=await apiFetch('/api/health');
+      if(!res.ok)throw Error();
+      const health=await res.json();
+      info.textContent='Servidor '+(health.status==='healthy'?'en línea':'degradado')+' · '+health.database.type+
+        ' · Base de datos '+(health.database.status==='connected'?'conectada':'sin conexión')+' ('+health.database.latency_ms+' ms) · Respuesta '+Math.round(performance.now()-t)+' ms · Última copia '+
+        (health.backup?.last_backup_at ? new Date(health.backup.last_backup_at).toLocaleString('es-CO') : 'sin registro');
+    } catch {info.textContent='Sin respuesta del servidor.';}
+  };
   const tabBtns = document.querySelectorAll('.tab-btn');
   tabBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -648,6 +661,7 @@
       const viewContactos = document.getElementById('view-contactos');
       if (viewContactos) viewContactos.classList.toggle('hidden', tab !== 'contactos');
       document.getElementById('view-restaurantes').classList.toggle('hidden', tab !== 'restaurantes');
+      if (tab !== 'repartidores') fleetHistory.stop();
       if (tab === 'restaurantes') loadRestaurants();
       if (tab === 'reportes') btnLoadSummary.click();
       if (tab === 'pedidos') {
@@ -829,6 +843,7 @@
       if (!document.getElementById('view-restaurantes').classList.contains('hidden')) showPartners();
     } catch {}
   }
+  const partnerDetails = window.attachPartnerDetails(apiFetch);
   let selectedPartner = '', boardRequest = 0;
   const board = document.getElementById('partner-board');
   async function showPartners() {
@@ -839,6 +854,7 @@
     const list = document.getElementById('partner-list');
     list.replaceChildren();
     selectedPartner = partner ? String(partner.id) : '';
+    partnerDetails(selectedPartner);
     for (const r of visible) {
       const button = document.createElement('button');
       button.textContent = r.name;
@@ -1870,6 +1886,7 @@
       const res = await apiFetch('/api/drivers');
       if (res.ok) {
         drivers = await res.json();
+        fleetHistory.update(drivers);
         renderDrivers();
       }
     } catch {}
@@ -3547,6 +3564,7 @@
   btnLoadSummary.addEventListener('click', async () => {
     const request = ++reportRequest, query = reportParams().toString();
     reportsSummary.classList.add('hidden');
+    document.getElementById('report-zones').textContent='';
     document.getElementById('reports-charts').classList.add('hidden');
     const comparison = document.getElementById('period-comparison');
     comparison.textContent = 'Cargando reporte…';
@@ -3577,7 +3595,7 @@
 
   // ─── Charts (Chart.js) ──────────────────────────────────────────────────────
   function renderCharts(data,query,request) {
-    if (typeof Chart === 'undefined') return;
+    if (typeof Chart === 'undefined') { showToast('No se pudo cargar la biblioteca de gráficos','error'); return; }
     document.getElementById('reports-charts').classList.remove('hidden');
     const labels = ['Pendiente', 'Asignado', 'Recogido', 'En Camino', 'Entregado', 'Cancelado'];
     const keys = ['pending', 'assigned', 'picked_up', 'on_the_way', 'delivered', 'cancelled'];
@@ -3602,6 +3620,8 @@
       if (!res.ok) throw new Error('dashboard');
       const data = await res.json();
       if (request !== reportRequest) return;
+      document.getElementById('report-zones').textContent=data.zones?.length
+        ? data.zones.map(z=>z.name+' · '+z.count).join('   /   ') : 'Sin destinos con zona registrada en este período.';
       if (chartRevenue) chartRevenue.destroy();
       chartRevenue = new Chart(document.getElementById('chart-revenue'), {
         type:'bar', data:{labels:data.daily.map(row => String(row.day).slice(0,10)),

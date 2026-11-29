@@ -50,6 +50,15 @@ router.get("/", requireAuth, requireRole("admin"), async (req, res) => {
   res.json(await listDrivers());
 });
 
+router.get("/:id/trail", requireAuth, requireRole("admin"), async (req,res) => {
+  const id = Number(req.params.id);
+  if (!Number.isSafeInteger(id) || id < 1) return res.status(400).json({error:"Repartidor inválido"});
+  const since = new Date(Date.now() - 24*3600000).toISOString();
+  const rows = await db.all(`SELECT captured_at,lat,lng,accuracy,speed,transport FROM location_events
+    WHERE driver_id=? AND captured_at >= ? ORDER BY captured_at DESC LIMIT 1001`, [id,since]);
+  res.json({truncated:rows.length>1000,points:rows.slice(0,1000).reverse()});
+});
+
 // POST /api/drivers  (admin only) — create a new driver
 router.post("/", requireAuth, requireRole("admin"), async (req, res) => {
   const { name, email, password, phone, vehicle, plate } = req.body || {};

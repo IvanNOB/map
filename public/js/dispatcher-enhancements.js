@@ -17,19 +17,16 @@
     var url = typeof args[0] === 'string' ? args[0] : (args[0] && args[0].url) || '';
     return originalFetch.apply(this, args).then(function(res) {
       try {
-        if (url.indexOf('/api/orders') !== -1 &&
-            url.indexOf('/proof') === -1 &&
-            url.indexOf('/status') === -1 &&
-            url.indexOf('/route') === -1 &&
-            url.indexOf('/assign') === -1) {
+        const pathname=new URL(url,location.href).pathname;
+        const method=(args[1]?.method || args[0]?.method || 'GET').toUpperCase();
+        if (method==='GET' && pathname==='/api/orders') {
           var clone = res.clone();
           clone.json().then(function(data) {
             _orders = data.orders || data || [];
             updateFilterCounters();
           }).catch(function() {});
         }
-        if (url.indexOf('/api/drivers') !== -1 &&
-            url.indexOf('/my-stats') === -1) {
+        if (method==='GET' && pathname==='/api/drivers') {
           var clone2 = res.clone();
           clone2.json().then(function(data) {
             _drivers = data || [];

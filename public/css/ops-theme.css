@@ -139,3 +139,20 @@ body {
  #partner-list button { flex:none; }
  .date-range-row { display:flex; flex-wrap:wrap; }
 }
+.fleet-history { margin:12px 0; padding:14px; background:var(--panel); border:1px solid var(--border); border-radius:12px; }
+.fleet-history summary { font-weight:700; cursor:pointer; padding:4px; }
+.fleet-history label { display:inline-flex; gap:8px; align-items:center; margin:.5rem; }
+.trail-map { height:clamp(245px,36vh,400px); border-radius:10px; }
+#partner-extras { margin-top:18px; border-top:1px solid var(--border); padding-top:12px; }
+#partner-extras summary { cursor:pointer; font-weight:650; }
+#partner-extras form { display:flex; flex-wrap:wrap; align-items:end; gap:8px; margin:14px 0; }
+#partner-extras label { display:grid; gap:4px; font-size:.83rem; }
+#partner-entries { display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:8px; }
+#partner-entries article { display:grid; gap:6px; border:1px solid var(--border); border-radius:8px; padding:10px; }
+#partner-entries img { width:100%; aspect-ratio:4/3; object-fit:cover; border-radius:5px; }
+
+#ops-health { margin:6px 12px 12px; border:1px solid var(--border); padding:9px 12px; border-radius:10px; }
+#ops-health summary { cursor:pointer; font-weight:600; }
+#ops-health p { color:var(--text-muted); padding:.5em 0; }
+#app #view-pedidos .dispatch { height:max(440px,calc(100dvh - 237px)); }
+@media(max-width:900px){#app #view-pedidos .dispatch{height:auto}}

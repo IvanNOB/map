@@ -4,6 +4,7 @@ import db, { COUNT_INT } from "../db/database.js";
 import { requireAuth, requireRole } from "./auth.js";
 import { getSettingsMap } from "./settings.js";
 
+import { haversineDistance } from "./utils.js";
 import { reportPeriod } from "./report-period.js";
 const router = Router();
 router.use(["/orders","/summary","/dashboard"], (req,res,next) => {
@@ -34,7 +35,19 @@ router.get("/dashboard", requireAuth, requireRole("admin"), async (req, res) => 
     GROUP BY u.id,u.name ORDER BY deliveries DESC,u.name`, params);
   const daily = await db.all(`SELECT date(${local}) AS day, SUM(o.amount) AS amount
     FROM orders o ${where} AND o.status='delivered' GROUP BY 1 ORDER BY 1`, params);
+  const zones=await db.all("SELECT name,lat,lng,radius_km FROM zones ORDER BY radius_km,id");
+  const zoneCounts=new Map();
+  if (zones.length) {
+    const destinations=await db.all(`SELECT dropoff_lat,dropoff_lng,COUNT(*) AS n FROM orders o ${where}
+      AND dropoff_lat IS NOT NULL AND dropoff_lng IS NOT NULL GROUP BY dropoff_lat,dropoff_lng`,params);
+    for (const row of destinations) {
+      const zone=zones.find(z=>haversineDistance(z.lat,z.lng,row.dropoff_lat,row.dropoff_lng)<=z.radius_km);
+      const name=zone?.name || 'Fuera de cobertura';
+      zoneCounts.set(name,(zoneCounts.get(name)||0)+Number(row.n));
+    }
+  }
   res.json({
+    zones:Array.from(zoneCounts,([name,count])=>({name,count})).sort((a,b)=>b.count-a.count),
     daily,
     orders_by_hour: ordersByHour,
     driver_ranking: ranking.map((r) => ({

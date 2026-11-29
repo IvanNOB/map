@@ -7,6 +7,7 @@ import { verifyToken } from "../auth.js";
 import { notifyAdmins } from "../notifications.js";
 import logger from "../config/logger.js";
 import metrics from "../config/metrics.js";
+import {sessionId,closeShift} from "../location-sessions.js";
 import { acceptDriverLocation } from "../location-service.js";
 import { LocationPayloadError } from "../location-protocol.js";
 
@@ -155,11 +156,10 @@ export function setupSocketHandlers(io) {
     });
 
     // ─── Driver Stop / SOS ───────────────────────────────────────────────
-    socket.on("driver:stop", async () => {
+    socket.on("driver:stop", async (payload) => {
       if (user.role !== "driver") return;
-      await db.run("UPDATE drivers SET status = 'offline', last_seen = datetime('now') WHERE user_id = ?", [user.id]);
-      io.to("admins").emit("driver:offline", { id: user.id });
-      notifyAdmins(io, "driver_offline", { id: user.id, name: user.name });
+      try {await closeShift(user.id,sessionId(payload?.session_id),io);}
+      catch(err){ logger.error("driver:stop", {userId:user.id,error:err.message}); }
     });
 
     socket.on("driver:sos", (payload) => {

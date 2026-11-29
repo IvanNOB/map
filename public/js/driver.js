@@ -778,7 +778,7 @@
   }
   setTimeout(updateBgStatus, 1200);
 
-  var gpsSession = 0;
+  var gpsSession = 0, shiftId = null, lastSentAt = 0, lowBattery = false, retryAfter = 0, retryMs = 1000;
   var bgWatcherId = null;
   var lastPos = null;
   var heartbeat = null;
@@ -797,7 +797,7 @@
       ? window.crypto.randomUUID()
       : "gps-" + Date.now() + "-" + Math.random().toString(36).slice(2, 12);
     return {
-      event_id: eventId,
+      event_id: eventId, session_id:shiftId, owner_id:currentUser.id,
       captured_at: new Date().toISOString(),
       lat: lat,
       lng: lng,
@@ -809,6 +809,7 @@
 
   async function transmitLocation(event) {
     function sendHttp() {
+      if (!sharing || event.session_id !== shiftId) return Promise.reject(new Error("Turno cerrado"));
       return fetch("/api/location/ping", {
         method: "POST",
         headers: apiHeaders(),
@@ -839,13 +840,16 @@
     const session = gpsSession;
     flushingLocationOutbox = true;
     try {
-      var pending = await window.LocationOutbox.list();
+      if (Date.now()<retryAfter) return;
+      var pending = (await window.LocationOutbox.list()).filter(p=>p.owner_id===currentUser?.id && p.session_id===shiftId);
       for (var i = 0; i < pending.length; i++) {
         if (!sharing || session !== gpsSession) break;
         try {
           await transmitLocation(pending[i]);
+          retryMs=1000;retryAfter=0;
           await window.LocationOutbox.remove(pending[i].event_id);
         } catch (_) {
+          retryAfter=Date.now()+retryMs+Math.random()*500;retryMs=Math.min(60000,retryMs*2);
           break;
         }
       }
@@ -883,8 +887,9 @@
     fetch("/api/location/heartbeat", {
       method: "POST",
       headers: apiHeaders(),
-      keepalive: true,
-    }).then(function () {
+      keepalive: true, body:JSON.stringify({session_id:shiftId}),
+    }).then(function (r) {
+      if (!r.ok) throw Error();
       flushLocationOutbox();
     }).catch(function () {
       setGpsReadout("Conexion con el servidor interrumpida", "offline");
@@ -922,6 +927,11 @@
         map.setView(latlng, 15);
       }
     }
+    const moved = lastPos && (Math.abs(lastPos.lat-latitude)+Math.abs(lastPos.lng-longitude) > .00008);
+    const active = orders.some(o => ['assigned','picked_up','on_the_way'].includes(o.status));
+    const interval = lowBattery ? 45000 : active ? (moved || speed>1 ? 3000 : 15000) : 30000;
+    if (Date.now()-lastSentAt < interval) return;
+    lastSentAt=Date.now();
     lastPos = point;
     var event = makeLocationEvent(point.lat, point.lng, point.speed, point.heading, point.accuracy);
     event.captured_at = point.captured_at;
@@ -940,6 +950,8 @@
       return;
     }
     var session = ++gpsSession;
+    shiftId = window.crypto.randomUUID ? window.crypto.randomUUID() : 'shift-'+Date.now()+'-'+Math.random().toString(36).slice(2);
+    lastSentAt=0;retryMs=1000;retryAfter=0;
     sharing = true;
     btnShareLocation.classList.add('hidden');
     btnStopLocation.classList.remove('hidden');
@@ -1000,6 +1012,7 @@
   }
 
   function stopSharing() {
+    const ended=shiftId; shiftId=null;
     gpsSession++;
     lastPos = null;
     toggleOnline.checked = false;
@@ -1018,11 +1031,11 @@
     releaseWakeLock();
     stopHeartbeat();
     sharing = false;
-    if (window.LocationOutbox) window.LocationOutbox.clear();
+    if (window.LocationOutbox) window.LocationOutbox.clear(ended);
     btnShareLocation.classList.remove('hidden');
     btnStopLocation.classList.add('hidden');
 
-    fetch('/api/location/offline', { method: 'POST', headers: apiHeaders(), keepalive: true }).catch(function () {});
+    if (ended) fetch('/api/location/offline', { method: 'POST', headers: apiHeaders(), body:JSON.stringify({session_id:ended}), keepalive: true }).catch(function () {});
   }
 
 
@@ -1524,6 +1537,7 @@
     }
 
     function checkBattery(battery) {
+      lowBattery = !battery.charging && battery.level < .2;
       var el = ensureWarningEl();
       var level = Math.round(battery.level * 100);
       if (level < 20 && !battery.charging) {

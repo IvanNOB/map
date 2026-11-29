@@ -34,6 +34,10 @@ export async function checkScreens({origin, admin, rider, rest, order, r}) {
     await tab('repartidores');
     await page.locator('#fleet-search').fill('Moto de prueba');
     await page.locator('#drivers-grid .driver-card').waitFor();
+    await page.locator('.fleet-history summary').click();
+    await page.locator('.fleet-history select').selectOption({label:'Moto de prueba'});
+    await page.locator('.trail-controls:visible').waitFor();
+    await page.locator('.trail-controls button').click();
     await shot('03-flota');
     const ack = await page.evaluate(async token => {
       const s=io({auth:{token},transports:['websocket'],forceNew:true});

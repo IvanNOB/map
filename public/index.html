@@ -168,6 +168,7 @@
             </div>
           </aside>
         </div>
+        <details id="ops-health"><summary>Estado del sistema</summary><p role="status"></p></details>
       </section>
 
       <!-- Repartidores View -->
@@ -177,6 +178,13 @@
           <button class="btn btn-primary btn-sm" id="btn-new-driver" style="margin-left:auto;">+ Nuevo Repartidor</button>
         </div>
         <div class="ops-filters"><label>Buscar repartidor<input type="search" id="fleet-search" placeholder="Nombre o placa"></label><label>Disponibilidad<select id="fleet-status"><option value="">Todos</option><option value="available">Disponibles</option><option value="busy">En entrega</option><option value="offline">Desconectados</option></select></label></div>
+        <details class="fleet-history"><summary>Historial GPS · últimas 24 horas</summary>
+          <label>Repartidor <select><option value="">Selecciona un repartidor</option></select></label>
+          <p role="status">Selecciona un repartidor para consultar sus capturas.</p>
+          <div class="trail-map" hidden></div>
+          <div class="trail-controls" hidden><button type="button" class="btn btn-outline">Reproducir</button>
+          <label>Captura<input type="range" min="0" value="0"></label> <output></output></div>
+        </details>
         <div id="drivers-grid" class="drivers-grid"></div>
       </section>
 
@@ -185,7 +193,15 @@
         <div class="partner-layout"><aside class="partner-directory"><label for="partner-search">Buscar establecimiento</label>
           <input type="search" id="partner-search" placeholder="Nombre del restaurante"><div id="partner-list"></div></aside>
           <section class="partner-detail"><header><h2 id="partner-name">Pedidos por establecimiento</h2><p id="partner-address"></p><a id="partner-call" class="btn btn-outline hidden">Llamar</a></header>
-          <div id="partner-board" aria-live="polite"></div></section></div>
+          <div id="partner-board" aria-live="polite"></div>
+          <details id="partner-extras"><summary>Horarios, carta y novedades del despacho</summary>
+          <p id="partner-feedback" role="status"></p>
+          <form id="partner-hours-form"><label>Horario de atención<input name="hours" maxlength="400" placeholder="Ej. lun–sáb, 8 a. m. a 6 p. m."></label><button class="btn btn-outline">Guardar horario</button></form>
+          <div id="partner-entries"></div>
+          <form id="partner-entry-form"><label>Tipo<select name="kind"><option value="product">Producto</option><option value="promotion">Promoción</option><option value="story">Estado</option></select></label>
+          <label>Nombre<input name="title" required maxlength="120"></label><label>Precio (COP)<input type="number" min="0" step="1" name="price"></label>
+          <label>Enlace a foto (opcional)<input type="url" name="image" placeholder="https://"></label><button class="btn btn-primary">Agregar</button></form>
+          </details></section></div>
       </section>
       <!-- Reportes View -->
       <section id="view-reportes" class="hidden">
@@ -255,6 +271,7 @@
             </div>
           </div>
 
+          <section class="chart-card"><h3>Pedidos con destino geolocalizado por zona</h3><p id="report-zones" aria-live="polite"></p></section>
           <!-- Cierre de caja -->
           <div class="cash-section">
             <div class="toolbar">
@@ -471,7 +488,7 @@
     </main>
 
     <button id="ai-assistant-backdrop" class="ai-assistant-backdrop hidden" type="button" aria-label="Cerrar asistente"></button>
-    <aside id="ai-assistant" class="ai-assistant hidden" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="ai-assistant-title">
+
 
     <!-- Ghosty Voice Panel -->
     <div id="ghosty-voice-panel" class="ghosty-voice-panel hidden">
@@ -488,6 +505,7 @@
 
     <!-- Ghosty Suggestions (floating) -->
     <div id="ghosty-suggestions" class="ghosty-suggestions hidden"></div>
+      <aside id="ai-assistant" class="ai-assistant hidden" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="ai-assistant-title">
       <div class="ai-assistant-head">
         <div>
           <span class="ai-eyebrow">COPILOTO OPERATIVO</span>
@@ -761,6 +779,8 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="/socket.io/socket.io.js"></script>
   <script src="/js/walkie-talkie.js"></script>
+  <script src="/js/partner-details.js"></script>
+  <script src="/js/fleet-history.js"></script>
   <script src="/js/dispatcher.js"></script>
   <script src="/js/dispatcher-enhancements.js"></script>
   <script src="/js/contacts-ui.js"></script>
