@@ -686,6 +686,30 @@
     });
   });
 
+  const mobileMore=document.getElementById('mobile-more');
+  const moreButton=document.querySelector('[data-mobile-target="mas"]');
+  function setMobileMenu(open){mobileMore.hidden=!open;moreButton.setAttribute('aria-expanded',String(open));}
+  function markMobileNav(key){
+    for(const b of document.querySelectorAll('[data-mobile-target]')){
+      if (b.dataset.mobileTarget===key) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current');
+    }
+  }
+  for(const b of document.querySelectorAll('[data-mobile-target]')){
+    b.onclick=()=>{
+      const key=b.dataset.mobileTarget;
+      if(key==='mas'){setMobileMenu(mobileMore.hidden);return;}
+      setMobileMenu(false);
+      document.querySelector('[data-tab="'+(key==='repartidores'?key:'pedidos')+'"]').click();
+      markMobileNav(key);
+      const target={inicio:'.ops-title',ordenes:'.dispatch-side',chat:'.dispatch-chat',repartidores:'#view-repartidores'}[key];
+      document.querySelector(target)?.scrollIntoView({block:'start'});
+    };
+  }
+  for(const b of mobileMore.querySelectorAll('button')) b.onclick=()=>{
+    document.querySelector('[data-tab="'+b.dataset.mobilePage+'"]').click();
+    markMobileNav('mas');setMobileMenu(false);
+  };
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!mobileMore.hidden){setMobileMenu(false);moreButton.focus();}});
   // ─── Coverage zones ─────────────────────────────────────────────────────────
   let zones = [];
   let zoneMap = null;

@@ -13,7 +13,11 @@ export async function checkScreens({origin, admin, rider, rest, order, r}) {
   const errors=[];
   page.on('console',msg=>{if(msg.type()==='error' && msg.text().includes('repartidor')) console.warn(msg.text())});
   page.on('pageerror',e=>{console.warn(e.stack);errors.push(e.message);});
-  async function shot(name){if(dir)await page.screenshot({path:join(dir,name+'.png'),timeout:10000});}
+  async function shot(name){
+    if(!dir)return;
+    await page.waitForFunction(()=>!document.querySelector('#toast-container .toast') && !document.querySelector('#ghost-welcome:not(.hidden)'),null,{timeout:12000});
+    await page.screenshot({path:join(dir,name+'.png'),animations:'disabled',timeout:10000});
+  }
   try{
     await page.goto(origin,{waitUntil:'domcontentloaded'});
     await page.evaluate(({admin,rider,rest})=>{
@@ -60,7 +64,7 @@ export async function checkScreens({origin, admin, rider, rest, order, r}) {
     await page.waitForFunction(()=>document.querySelector('#summary-total-revenue').textContent.replace(/\D/g,'')==='3000');
     await shot('04-reportes');
     await page.setViewportSize({width:390,height:844});
-    await tab('pedidos');
+    await page.locator('[data-mobile-target=inicio]').click();
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth+2),'overflow on mobile dispatch');
     await shot('06-admin-movil');
     await page.goto(origin+'/driver.html',{waitUntil:'domcontentloaded'});

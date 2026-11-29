@@ -87,6 +87,15 @@
       </div>
     </nav>
 
+    <nav class="ops-mobile-nav" aria-label="Despacho móvil">
+      <button data-mobile-target="inicio" aria-current="page"><i data-lucide="house"></i>Inicio</button>
+      <button data-mobile-target="ordenes"><i data-lucide="clipboard-list"></i>Pedidos</button>
+      <button data-mobile-target="repartidores"><i data-lucide="map-pin"></i>GPS</button>
+      <button data-mobile-target="chat"><i data-lucide="message-circle"></i>Chat</button>
+      <button data-mobile-target="mas" aria-controls="mobile-more" aria-expanded="false"><i data-lucide="menu"></i>Más</button>
+    </nav>
+    <div id="mobile-more" hidden><button data-mobile-page="restaurantes">Restaurantes</button><button data-mobile-page="reportes">Reportes</button>
+      <button data-mobile-page="actividad">Actividad</button><button data-mobile-page="contactos">Contactos</button><button data-mobile-page="config">Configuración</button></div>
     <!-- Content Views -->
     <main class="content">
       <!-- Pedidos + Mapa (Consola de despacho) -->
