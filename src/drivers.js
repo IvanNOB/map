@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs";
 import db, { isPostgres } from "../db/database.js";
 import { requireAuth, requireRole } from "./auth.js";
 import { logActivity } from "./activity.js";
+import config from "./config/index.js";
 
 const router = Router();
 
@@ -13,10 +14,10 @@ async function listDrivers() {
   const date7dAgo = isPostgres ? "(NOW() - INTERVAL '7 days')" : "date('now', '-7 days')";
   const dateOfCol = (col) => isPostgres ? `${col}::date` : `date(${col})`;
 
-  return db.all(
+  const rows = await db.all(
     `SELECT u.id, u.name, u.email,
             d.phone, d.vehicle, d.plate, d.status,
-            d.lat, d.lng, d.speed, d.last_seen,
+            d.lat, d.lng, d.speed, d.last_seen, d.last_location_at, d.gps_accuracy, d.heading,
             (SELECT ROUND(AVG(rating), 1) FROM orders WHERE driver_id = u.id AND rating IS NOT NULL) AS avg_rating,
             (SELECT COUNT(*) FROM orders WHERE driver_id = u.id AND status = 'delivered') AS deliveries,
             (SELECT COUNT(*) FROM orders WHERE driver_id = u.id AND status = 'delivered' AND ${dateOfCol('delivered_at')} = ${dateToday}) AS deliveries_today,
@@ -29,6 +30,19 @@ async function listDrivers() {
      WHERE u.role = 'driver'
      ORDER BY u.name`
   );
+
+  const now = Date.now();
+  return rows.map((driver) => {
+    const communicationAt = driver.last_seen ? Date.parse(driver.last_seen) : NaN;
+    const captureAt = driver.last_location_at ? Date.parse(driver.last_location_at) : NaN;
+    driver.connection_state = Number.isFinite(communicationAt) && now - communicationAt <= config.offlineThresholdSeconds * 1000
+      ? "online"
+      : "offline";
+    driver.gps_state = Number.isFinite(captureAt)
+      ? (now - captureAt <= 60_000 ? "fresh" : "stale")
+      : "unknown";
+    return driver;
+  });
 }
 
 // GET /api/drivers  (admin only) — list all drivers with status & location

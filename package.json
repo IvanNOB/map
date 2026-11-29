@@ -12,7 +12,9 @@
     "backup:firestore": "node scripts/firestore-backup.mjs backup",
     "restore:firestore": "node scripts/firestore-backup.mjs restore",
     "verify:firestore": "node scripts/verify-backup.mjs",
-    "test:backup-local": "node scripts/test-backup-local.mjs"
+    "test:backup-local": "node scripts/test-backup-local.mjs",
+    "test:gps": "node --test tests/location-protocol.test.js tests/location-service.test.js",
+    "test": "npm run test:gps && npm run test:backup-local"
   },
   "engines": {
     "node": ">=22"

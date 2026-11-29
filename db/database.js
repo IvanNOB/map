@@ -227,7 +227,10 @@ export async function init() {
         lat       DOUBLE PRECISION,
         lng       DOUBLE PRECISION,
         speed     DOUBLE PRECISION,
-        last_seen TIMESTAMP
+        last_seen TIMESTAMP,
+        last_location_at TIMESTAMP,
+        gps_accuracy DOUBLE PRECISION,
+        heading DOUBLE PRECISION
       );
 
       CREATE TABLE IF NOT EXISTS orders (
@@ -263,6 +266,14 @@ export async function init() {
         lng        DOUBLE PRECISION,
         timestamp  TIMESTAMP NOT NULL DEFAULT NOW()
       );
+
+      CREATE TABLE IF NOT EXISTS location_events (
+        event_id TEXT PRIMARY KEY, driver_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        lat DOUBLE PRECISION NOT NULL, lng DOUBLE PRECISION NOT NULL, speed DOUBLE PRECISION,
+        accuracy DOUBLE PRECISION, heading DOUBLE PRECISION, captured_at TIMESTAMP NOT NULL,
+        received_at TIMESTAMP NOT NULL DEFAULT NOW(), transport TEXT NOT NULL DEFAULT 'http'
+      );
+      CREATE INDEX IF NOT EXISTS idx_location_events_driver_time ON location_events(driver_id, captured_at);
 
       CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status);
       CREATE INDEX IF NOT EXISTS idx_orders_driver ON orders(driver_id);
@@ -355,6 +366,9 @@ export async function init() {
     try { await impl.exec("ALTER TABLE orders ADD COLUMN IF NOT EXISTS on_the_way_at TIMESTAMP"); } catch (_) {}
     try { await impl.exec("ALTER TABLE orders ADD COLUMN IF NOT EXISTS dropoff_confirmed INTEGER DEFAULT 0"); } catch (_) {}
     try { await impl.exec("ALTER TABLE orders ADD COLUMN IF NOT EXISTS archived INTEGER NOT NULL DEFAULT 0"); } catch (_) {}
+    try { await impl.exec("ALTER TABLE drivers ADD COLUMN IF NOT EXISTS last_location_at TIMESTAMP"); } catch (_) {}
+    try { await impl.exec("ALTER TABLE drivers ADD COLUMN IF NOT EXISTS gps_accuracy DOUBLE PRECISION"); } catch (_) {}
+    try { await impl.exec("ALTER TABLE drivers ADD COLUMN IF NOT EXISTS heading DOUBLE PRECISION"); } catch (_) {}
     try { await impl.exec("CREATE TABLE IF NOT EXISTS contact_labels (id SERIAL PRIMARY KEY, name TEXT NOT NULL, color TEXT NOT NULL DEFAULT '#d4af37', created_at TIMESTAMP NOT NULL DEFAULT NOW())"); } catch (_) {}
     try { await impl.exec("CREATE TABLE IF NOT EXISTS contacts (id SERIAL PRIMARY KEY, name TEXT NOT NULL, phone TEXT NOT NULL, label_id INTEGER REFERENCES contact_labels(id) ON DELETE SET NULL, notes TEXT, lat DOUBLE PRECISION, lng DOUBLE PRECISION, created_at TIMESTAMP NOT NULL DEFAULT NOW())"); } catch (_) {}
     try { await impl.exec("ALTER TABLE contacts ADD COLUMN IF NOT EXISTS lat DOUBLE PRECISION"); } catch (_) {}
@@ -382,6 +396,9 @@ export async function init() {
         lng       REAL,
         speed     REAL,
         last_seen TEXT,
+        last_location_at TEXT,
+        gps_accuracy REAL,
+        heading REAL,
         FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
       );
 
@@ -422,6 +439,14 @@ export async function init() {
         FOREIGN KEY (driver_id) REFERENCES users(id) ON DELETE SET NULL,
         FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE SET NULL
       );
+
+      CREATE TABLE IF NOT EXISTS location_events (
+        event_id TEXT PRIMARY KEY, driver_id INTEGER, lat REAL NOT NULL, lng REAL NOT NULL,
+        speed REAL, accuracy REAL, heading REAL, captured_at TEXT NOT NULL,
+        received_at TEXT NOT NULL DEFAULT (datetime('now')), transport TEXT NOT NULL DEFAULT 'http',
+        FOREIGN KEY (driver_id) REFERENCES users(id) ON DELETE SET NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_location_events_driver_time ON location_events(driver_id, captured_at);
 
       CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status);
       CREATE INDEX IF NOT EXISTS idx_orders_driver ON orders(driver_id);
@@ -512,6 +537,9 @@ export async function init() {
     try { await impl.exec("ALTER TABLE orders ADD COLUMN on_the_way_at TEXT"); } catch (_) {}
     try { await impl.exec("ALTER TABLE orders ADD COLUMN dropoff_confirmed INTEGER DEFAULT 0"); } catch (_) {}
     try { await impl.exec("ALTER TABLE orders ADD COLUMN archived INTEGER NOT NULL DEFAULT 0"); } catch (_) {}
+    try { await impl.exec("ALTER TABLE drivers ADD COLUMN last_location_at TEXT"); } catch (_) {}
+    try { await impl.exec("ALTER TABLE drivers ADD COLUMN gps_accuracy REAL"); } catch (_) {}
+    try { await impl.exec("ALTER TABLE drivers ADD COLUMN heading REAL"); } catch (_) {}
     try { await impl.exec("CREATE TABLE IF NOT EXISTS contact_labels (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, color TEXT NOT NULL DEFAULT '#d4af37', created_at TEXT NOT NULL DEFAULT (datetime('now')))"); } catch (_) {}
     try { await impl.exec("CREATE TABLE IF NOT EXISTS contacts (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, phone TEXT NOT NULL, label_id INTEGER, notes TEXT, created_at TEXT NOT NULL DEFAULT (datetime('now')), FOREIGN KEY (label_id) REFERENCES contact_labels(id) ON DELETE SET NULL)"); } catch (_) {}
     try { await impl.exec("ALTER TABLE contacts ADD COLUMN lat REAL"); } catch (_) {}

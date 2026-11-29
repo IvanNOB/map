@@ -689,12 +689,16 @@
   // ═══════════════════════════════════════════════════════════════════════════════
   toggleOnline.addEventListener('change', function () {
     if (toggleOnline.checked) {
-      statusLabel.textContent = 'En linea';
-      statusLabel.style.color = 'var(--success)';
-      // Auto-start GPS if not already sharing
-      if (!sharing) {
-        startSharing();
+      if (!consentLocation.checked) {
+        toggleOnline.checked = false;
+        statusLabel.textContent = "Activa el permiso GPS";
+        statusLabel.style.color = "var(--warning)";
+        showToast("Activa el permiso de ubicacion para conectarte.", "warning");
+        return;
       }
+      statusLabel.textContent = "En linea";
+      statusLabel.style.color = "var(--success)";
+      if (!sharing) startSharing();
     } else {
       statusLabel.textContent = 'Desconectado';
       statusLabel.style.color = 'var(--text-muted)';
@@ -704,11 +708,13 @@
 
   // ─── Location Sharing ──────────────────────────────────────────────────────
 
-  consentLocation.addEventListener('change', function () {
+  consentLocation.checked = localStorage.getItem("gps_consent") === "true";
+  consentLocation.addEventListener("change", function () {
+    localStorage.setItem("gps_consent", consentLocation.checked ? "true" : "false");
     btnShareLocation.disabled = !consentLocation.checked;
+    if (!consentLocation.checked && sharing) stopSharing();
   });
-  // Auto-enable GPS button (consent is auto-accepted)
-  btnShareLocation.disabled = false;
+  btnShareLocation.disabled = !consentLocation.checked;
 
   btnShareLocation.addEventListener('click', startSharing);
   btnStopLocation.addEventListener('click', stopSharing);
@@ -729,7 +735,7 @@
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'visible' && sharing) {
       acquireWakeLock();
-      if (lastPos) postLocation(lastPos.lat, lastPos.lng, lastPos.speed);
+      sendHeartbeat();
     }
   });
 
@@ -771,49 +777,153 @@
   var lastPos = null;
   var heartbeat = null;
 
-  function postLocation(lat, lng, speed) {
-    fetch('/api/location/ping', {
-      method: 'POST',
+  function setGpsReadout(message, state) {
+    if (!gpsReadout) return;
+    var statusText = document.getElementById("gps-status-text");
+    if (statusText) statusText.textContent = message;
+    else gpsReadout.textContent = message;
+    gpsReadout.dataset.state = state || "idle";
+    gpsReadout.setAttribute("aria-live", "polite");
+  }
+
+  function makeLocationEvent(lat, lng, speed, heading, accuracy) {
+    var eventId = (window.crypto && typeof window.crypto.randomUUID === "function")
+      ? window.crypto.randomUUID()
+      : "gps-" + Date.now() + "-" + Math.random().toString(36).slice(2, 12);
+    return {
+      event_id: eventId,
+      captured_at: new Date().toISOString(),
+      lat: lat,
+      lng: lng,
+      speed: Number.isFinite(speed) && speed >= 0 ? speed : 0,
+      heading: Number.isFinite(heading) ? heading : null,
+      accuracy: Number.isFinite(accuracy) && accuracy >= 0 ? accuracy : null,
+    };
+  }
+
+  async function transmitLocation(event) {
+    function sendHttp() {
+      return fetch("/api/location/ping", {
+        method: "POST",
+        headers: apiHeaders(),
+        body: JSON.stringify(event),
+        keepalive: true,
+      }).then(async function (response) {
+        var result = await response.json().catch(function () { return {}; });
+        if (!response.ok || !result.ok) throw new Error(result.error || "GPS confirmation failed");
+        return result;
+      });
+    }
+
+    if (socket && socket.connected && typeof socket.timeout === "function") {
+      return new Promise(function (resolve, reject) {
+        socket.timeout(5000).emit("driver:update", event, function (error, acknowledgement) {
+          if (error) return reject(error);
+          if (!acknowledgement || !acknowledgement.ok) return reject(new Error(acknowledgement && acknowledgement.error || "GPS acknowledgement missing"));
+          resolve(acknowledgement);
+        });
+      }).catch(function () { return sendHttp(); });
+    }
+    return sendHttp();
+  }
+
+  var flushingLocationOutbox = false;
+  async function flushLocationOutbox() {
+    if (!sharing || flushingLocationOutbox || !window.LocationOutbox || !navigator.onLine) return;
+    flushingLocationOutbox = true;
+    try {
+      var pending = await window.LocationOutbox.list();
+      for (var i = 0; i < pending.length; i++) {
+        try {
+          await transmitLocation(pending[i]);
+          await window.LocationOutbox.remove(pending[i].event_id);
+        } catch (_) {
+          break;
+        }
+      }
+    } catch (_) {
+      // GPS sending continues without a persistent queue if IndexedDB is unavailable.
+    } finally {
+      flushingLocationOutbox = false;
+    }
+  }
+
+  async function postLocation(event) {
+    setGpsReadout("Ubicacion recibida; esperando confirmacion", "pending");
+    try {
+      if (window.LocationOutbox) await window.LocationOutbox.enqueue(event);
+      var result = await transmitLocation(event);
+      if (window.LocationOutbox) await window.LocationOutbox.remove(event.event_id);
+      var latency = Math.max(0, Date.now() - Date.parse(result.received_at || new Date().toISOString()));
+      setGpsReadout("GPS confirmado; precision " + (event.accuracy == null ? "no reportada" : Math.round(event.accuracy) + " m") + " - " + latency + " ms", "online");
+      flushLocationOutbox();
+      return result;
+    } catch (error) {
+      setGpsReadout("Sin confirmacion del servidor; punto guardado para reintento", "error");
+      throw error;
+    }
+  }
+
+  function sendHeartbeat() {
+    fetch("/api/location/heartbeat", {
+      method: "POST",
       headers: apiHeaders(),
-      body: JSON.stringify({ lat: lat, lng: lng, speed: speed || 0 }),
       keepalive: true,
-    }).catch(function () {});
+    }).then(function () {
+      flushLocationOutbox();
+    }).catch(function () {
+      setGpsReadout("Conexion con el servidor interrumpida", "offline");
+    });
   }
 
   function startHeartbeat() {
     stopHeartbeat();
-    heartbeat = setInterval(function () {
-      if (lastPos) postLocation(lastPos.lat, lastPos.lng, lastPos.speed);
-    }, 15000);
+    sendHeartbeat();
+    heartbeat = setInterval(sendHeartbeat, 15000);
   }
   function stopHeartbeat() {
     if (heartbeat) { clearInterval(heartbeat); heartbeat = null; }
   }
 
-
-  function sendLocation(latitude, longitude, speed, heading, accuracy) {
-    var now = new Date().toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' });
+  function sendLocation(latitude, longitude, speed, heading, accuracy, capturedAt) {
+    var now = new Date().toLocaleTimeString("es-CO", { hour: "2-digit", minute: "2-digit" });
     var speedKmh = ((speed || 0) * 3.6).toFixed(0);
-    var speedEl = document.getElementById('gps-speed');
-    if (speedEl) speedEl.textContent = speedKmh + ' km/h';
-    gpsReadout.textContent = 'Precision: ' + (accuracy || 0).toFixed(0) + 'm · ' + now;
+    var speedEl = document.getElementById("gps-speed");
+    if (speedEl) speedEl.textContent = speedKmh + " km/h";
+    var point = {
+      lat: latitude,
+      lng: longitude,
+      speed: speed || 0,
+      heading: heading,
+      accuracy: accuracy,
+      captured_at: capturedAt ? new Date(capturedAt).toISOString() : new Date().toISOString(),
+    };
+    setGpsReadout("Precision: " + (accuracy || 0).toFixed(0) + " m | " + now, "pending");
     if (map) {
       var latlng = [latitude, longitude];
       if (positionMarker) positionMarker.setLatLng(latlng);
       else {
-        positionMarker = L.marker(latlng, { icon: pinIcon('driver', '🛵') }).addTo(map);
+        positionMarker = L.marker(latlng, { icon: pinIcon("driver", "\u{1F6F5}") }).addTo(map);
         map.setView(latlng, 15);
       }
     }
-    lastPos = { lat: latitude, lng: longitude, speed: speed || 0 };
-    postLocation(latitude, longitude, speed);
+    lastPos = point;
+    var event = makeLocationEvent(point.lat, point.lng, point.speed, point.heading, point.accuracy);
+    event.captured_at = point.captured_at;
+    postLocation(event).catch(function () {});
     updateDriverRoute(latitude, longitude);
   }
 
   function startSharing() {
+    if (sharing) return;
     if (!consentLocation.checked) return;
 
     var bg = bgPlugin();
+    if (!bg && !navigator.geolocation) {
+      setGpsReadout("Geolocalizacion no disponible", "error");
+      showToast("Geolocalizacion no disponible en este dispositivo.", "error");
+      return;
+    }
     sharing = true;
     btnShareLocation.classList.add('hidden');
     btnStopLocation.classList.remove('hidden');
@@ -830,12 +940,22 @@
       }, function (location, error) {
         if (error) {
           if (error.code === 'NOT_AUTHORIZED') {
+            setGpsReadout("Permiso GPS denegado", "error");
             showToast('Activa el permiso de ubicacion en "Permitir todo el tiempo"', 'warning');
+          } else {
+            setGpsReadout("GPS no disponible", "error");
           }
           return;
         }
-        if (location) sendLocation(location.latitude, location.longitude, location.speed, location.bearing, location.accuracy);
-      }).then(function (id) { bgWatcherId = id; });
+        if (location) sendLocation(location.latitude, location.longitude, location.speed, location.bearing, location.accuracy, location.time);
+      }).then(function (id) { bgWatcherId = id; }).catch(function () {
+        sharing = false;
+        stopHeartbeat();
+        btnShareLocation.classList.remove('hidden');
+        btnStopLocation.classList.add('hidden');
+        setGpsReadout("No se pudo iniciar el GPS", "error");
+        showToast("No se pudo iniciar el rastreo GPS.", "error");
+      });
       showToast('Rastreo en segundo plano activado. Permite la ubicacion "todo el tiempo".', 'success');
       return;
     }
@@ -847,9 +967,12 @@
     watchId = navigator.geolocation.watchPosition(
       function (pos) {
         var coords = pos.coords;
-        sendLocation(coords.latitude, coords.longitude, coords.speed, coords.heading, coords.accuracy);
+        sendLocation(coords.latitude, coords.longitude, coords.speed, coords.heading, coords.accuracy, pos.timestamp);
       },
-      function (err) { showToast('Error de geolocalizacion: ' + err.message, 'error'); },
+      function (err) {
+        setGpsReadout(err.code === 1 ? "Permiso GPS denegado" : "GPS no disponible", "error");
+        showToast('Error de geolocalizacion: ' + err.message, 'error');
+      },
       { enableHighAccuracy: true, maximumAge: 5000, timeout: 10000 }
     );
   }
@@ -867,13 +990,11 @@
     releaseWakeLock();
     stopHeartbeat();
     sharing = false;
+    if (window.LocationOutbox) window.LocationOutbox.clear();
     btnShareLocation.classList.remove('hidden');
     btnStopLocation.classList.add('hidden');
 
     fetch('/api/location/offline', { method: 'POST', headers: apiHeaders(), keepalive: true }).catch(function () {});
-    if (socket && socket.connected) {
-      socket.emit('driver:stop');
-    }
   }
 
 
@@ -881,7 +1002,7 @@
 
   function initMap() {
     if (map) return;
-    map = L.map('driver-map').setView([4.6097, -74.0817], 13);
+    map = L.map('driver-map').setView([1.33488, -74.84289], 13);
     window._driverMap = map; // Expose for invalidateSize from HTML
     var darkMatter = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
       attribution: '&copy; CartoDB', maxZoom: 19,
@@ -890,8 +1011,19 @@
       'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
       { attribution: 'Tiles &copy; Esri', maxZoom: 19 }
     );
+    var igacOrtho = L.tileLayer.wms(
+      'https://mapas2.igac.gov.co/image/services/orto/orto0colombia8b2024/ImageServer/WMSServer',
+      {
+        layers: 'orto0colombia8b2024',
+        format: 'image/png',
+        transparent: false,
+        version: '1.3.0',
+        maxZoom: 19,
+        attribution: '&copy; IGAC - Ortoimagen Colombia 2024',
+      }
+    );
     darkMatter.addTo(map);
-    L.control.layers({ '🌑 Dark Ghost': darkMatter, '🛰️ Satelital': satellite }, null, { position: 'topright' }).addTo(map);
+    L.control.layers({ 'Dark Ghost': darkMatter, 'Satelital': satellite, 'IGAC 2024': igacOrtho }, null, { position: 'topright' }).addTo(map);
 
     // Center on me button
     var CenterControl = L.Control.extend({

@@ -23,7 +23,7 @@
     initMap: function (containerId) {
       if (this.map) { this.map.invalidateSize(); return this.map; }
 
-      this.map = L.map(containerId).setView([4.6097, -74.0817], 13);
+      this.map = L.map(containerId).setView([1.33488, -74.84289], 13);
       window._driverMap = this.map;
 
       var darkMatter = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {

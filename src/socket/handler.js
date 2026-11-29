@@ -7,6 +7,8 @@ import { verifyToken } from "../auth.js";
 import { notifyAdmins } from "../notifications.js";
 import logger from "../config/logger.js";
 import metrics from "../config/metrics.js";
+import { acceptDriverLocation } from "../location-service.js";
+import { LocationPayloadError } from "../location-protocol.js";
 
 /**
  * Sets up Socket.IO authentication middleware and connection handlers.
@@ -62,53 +64,28 @@ export function setupSocketHandlers(io) {
     }
 
     // ─── Driver Location Update ──────────────────────────────────────────
-    socket.on("driver:update", async (payload) => {
+    socket.on("driver:update", async (payload, acknowledge) => {
       metrics.trackSocketEvent("driver:update");
-      if (!payload || typeof payload.lat !== "number" || typeof payload.lng !== "number") return;
-      if (user.role !== "driver") return;
-
-      const speed = typeof payload.speed === "number" ? payload.speed : 0;
+      const ack = typeof acknowledge === "function" ? acknowledge : () => {};
+      if (user.role !== "driver") {
+        ack({ ok: false, error: "Solo repartidores pueden reportar ubicaci?n" });
+        return;
+      }
 
       try {
-        await db.run(
-          `UPDATE drivers SET lat = ?, lng = ?, speed = ?, last_seen = datetime('now'), status = 'available' WHERE user_id = ?`,
-          [payload.lat, payload.lng, speed, user.id]
-        );
-
-        // Broadcast to admins
-        io.to("admins").emit("driver:location", {
-          id: user.id,
-          name: user.name,
-          lat: payload.lat,
-          lng: payload.lng,
-          speed,
-          last_seen: new Date().toISOString(),
-        });
-
-        // Record history for active orders
-        const activeOrders = await db.all(
-          "SELECT id, code FROM orders WHERE driver_id = ? AND status IN ('assigned', 'picked_up', 'on_the_way')",
-          [user.id]
-        );
-        for (const order of activeOrders) {
-          await db.run(
-            "INSERT INTO location_history (driver_id, order_id, lat, lng) VALUES (?, ?, ?, ?)",
-            [user.id, order.id, payload.lat, payload.lng]
-          );
-          io.to(`tracking:${order.code}`).emit("driver:location", {
-            id: user.id,
-            name: user.name,
-            lat: payload.lat,
-            lng: payload.lng,
-            speed,
-          });
-        }
+        const result = await acceptDriverLocation({ driver: user, payload, transport: "socket", io });
+        ack(result);
       } catch (err) {
+        if (err instanceof LocationPayloadError) {
+          ack({ ok: false, error: err.message, status: err.status });
+          return;
+        }
         logger.error("driver:update error", { error: err.message, userId: user.id });
+        ack({ ok: false, error: "No se pudo guardar la ubicaci?n" });
       }
     });
 
-    // ─── Chat ────────────────────────────────────────────────────────────
+    // ??? Chat ????????????????????????????????????????????????????????????
     socket.on("chat:send", async (payload) => {
       metrics.trackSocketEvent("chat:send");
       if (!payload || !payload.body || !String(payload.body).trim()) return;
@@ -184,13 +161,10 @@ export function setupSocketHandlers(io) {
     });
 
     // ─── Disconnect ──────────────────────────────────────────────────────
-    socket.on("disconnect", async () => {
+    socket.on("disconnect", () => {
       metrics.trackSocketDisconnect();
-      if (user.role === "driver") {
-        await db.run("UPDATE drivers SET status = 'offline', last_seen = datetime('now') WHERE user_id = ?", [user.id]);
-        io.to("admins").emit("driver:offline", { id: user.id });
-        notifyAdmins(io, "driver_offline", { id: user.id, name: user.name });
-      }
+      // A transient socket disconnect is not an offline event; HTTP GPS fallback may still be active.
+      // The heartbeat timeout marks stale drivers offline.
     });
   });
 

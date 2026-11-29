@@ -61,6 +61,7 @@ const PREFERRED_ORDER = [
   "orders",
   "order_proofs",
   "location_history",
+  "location_events",
   "messages",
   "push_subscriptions",
   "activity_log",
