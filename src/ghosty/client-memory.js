@@ -14,6 +14,10 @@ const router = Router();
 // ─── Initialize table ─────────────────────────────────────────────────────────
 
 export async function initClientMemory() {
+  if (db.isPostgres && process.env.DB_SCHEMA_MANAGED_EXTERNALLY === "true") {
+    await db.get("SELECT c.phone, a.client_id FROM client_memory c, client_addresses a LIMIT 0");
+    return;
+  }
   if (db.isPostgres) {
     await db.exec(`
       CREATE TABLE IF NOT EXISTS client_memory (
