@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const temp = mkdtempSync(join(tmpdir(), "ghost-gps-test-"));
+delete process.env.DATABASE_URL;
 process.env.DB_PATH = join(temp, "gps.sqlite");
 process.env.JWT_SECRET = "gps-test-secret-not-for-production";
 const { default: db, init } = await import("../db/database.js");
@@ -72,7 +73,8 @@ test("durably accepts one event, preserves busy state and deduplicates HTTP retr
   const history = await db.get("SELECT COUNT(*) AS n FROM location_history WHERE order_id = ?", [orderId]);
   assert.equal(receipts.n, 1);
   assert.equal(history.n, 1);
-  assert.equal(emitted.length, 2);
+  assert.equal(emitted.length, 1);
+  assert.equal(emitted[0].room, "admins");
   assert.ok(emitted.every((item) => item.data.event_id === firstPayload.event_id));
 });
 
@@ -97,5 +99,6 @@ test("an older queued point is stored but cannot move the live marker backwards"
   assert.equal(Date.parse(afterPoint.last_location_at), Date.parse(before.last_location_at));
   const history = await db.get("SELECT COUNT(*) AS n FROM location_history WHERE order_id = ?", [orderId]);
   assert.equal(history.n, 2);
-  assert.equal(emitted.length, 2);
+  assert.equal(emitted.length, 1);
+  assert.equal(emitted[0].room, "admins");
 });

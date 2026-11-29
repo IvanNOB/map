@@ -194,7 +194,7 @@ startGhostyPolling(io);
 await initPush();
 startCronJobs(io);
 
-httpServer.listen(config.port, () => {
+httpServer.listen(config.port, process.env.BIND_HOST || undefined, () => {
   logger.info("Server started", {
     port: config.port,
     database: isPostgres ? "PostgreSQL" : "SQLite",

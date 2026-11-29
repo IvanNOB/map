@@ -1,0 +1,10 @@
+import {readFileSync, writeFileSync} from "node:fs";
+const path = "capacitor.config.json";
+const config = JSON.parse(readFileSync(path));
+const targets = new Map([["com.agencia.domicilios","driver"],["com.servicioghost.restaurante","restaurant"]]);
+const page = targets.get(config.appId);
+if (!page) throw new Error("Identificador de aplicación desconocido");
+config.appId += ".qa";
+config.appName += " QA";
+config.server = {...config.server, url:`http://localhost:39854/${page}.html`,cleartext:true};
+writeFileSync(path,JSON.stringify(config,null,2) + "\n");

@@ -46,7 +46,10 @@ function startLocationEventCleanup() {
     ? "DELETE FROM location_events WHERE received_at < NOW() - INTERVAL '2 days'"
     : "DELETE FROM location_events WHERE received_at < datetime('now', '-2 days')";
   setInterval(async () => {
-    try { await db.run(sql); }
+    try {
+      await db.run(sql);
+      await db.run(sql.replace("location_events","driver_location_sessions").replace("received_at","last_seen"));
+    }
     catch (err) { logger.error("GPS receipt cleanup error", { error: err.message }); }
   }, 6 * 60 * 60 * 1000);
 }

@@ -65,7 +65,7 @@ export default function createOrdersRouter(io) {
   }
 
   // date(col) = ?  vs  col::date = ?::date
-  const dateEq = (col) => (db.isPostgres ? `${col}::date = ?::date` : `date(${col}) = ?`);
+  const dateEq = (col) => (db.isPostgres ? `(${col} - interval '5 hours')::date = ?::date` : `date(${col}, '-5 hours') = ?`);
 
   // ─── GET /api/orders ───────────────────────────────────────────────────────
 
@@ -116,7 +116,7 @@ export default function createOrdersRouter(io) {
   // NOTE: Must be defined BEFORE /:id to avoid "stats" being treated as an id
 
   router.get("/stats", requireAuth, requireRole("admin"), async (req, res) => {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = new Date(Date.now()-5*3600000).toISOString().slice(0, 10);
 
     const ordersToday = (
       await db.get(`SELECT ${COUNT_INT} as count FROM orders WHERE ${dateEq("created_at")}`, [today])
@@ -158,9 +158,11 @@ export default function createOrdersRouter(io) {
   // ─── GET /api/orders/:id/route ─────────────────────────────────────────────
 
   router.get("/:id/route", requireAuth, async (req, res) => {
-    const order = await db.get("SELECT id FROM orders WHERE id = ?", [req.params.id]);
+    const order = await db.get("SELECT id,driver_id FROM orders WHERE id = ?", [req.params.id]);
     if (!order) return res.status(404).json({ error: "Orden no encontrada" });
 
+    if (req.user.role !== "admin" && !(req.user.role === "driver" && order.driver_id === req.user.id))
+      return res.status(403).json({error:"Ruta restringida"});
     const route = await db.all(
       "SELECT lat, lng, timestamp FROM location_history WHERE order_id = ? ORDER BY timestamp ASC",
       [req.params.id]
@@ -256,10 +258,23 @@ export default function createOrdersRouter(io) {
       pickup_lng = prof ? prof.lng : pickup_lng;
     }
 
+    if (req.user.role === "admin" && req.body.restaurant_id != null) {
+      const requested = Number(req.body.restaurant_id);
+      if (!Number.isSafeInteger(requested) || !await db.get("SELECT user_id FROM restaurants WHERE user_id = ?", [requested]))
+        return res.status(400).json({error:"Restaurante no registrado"});
+      restaurant_id = requested;
+    }
     if (!customer_name) {
       return res.status(400).json({ error: "El nombre del cliente es obligatorio" });
     }
 
+    let initialDriver = null;
+    if (req.body.initial_driver_id != null) {
+      initialDriver = Number(req.body.initial_driver_id);
+      if (req.user.role !== "admin") return res.status(403).json({error:"Solo despacho puede asignar"});
+      if (!Number.isSafeInteger(initialDriver) || !await db.get("SELECT user_id FROM drivers WHERE user_id=? AND status!='offline'",[initialDriver]))
+        return res.status(400).json({error:"El repartidor ya no está disponible"});
+    }
     // Normalize phone to +57 format
     const normalizedPhone = normalizePhone(customer_phone);
 
@@ -271,8 +286,8 @@ export default function createOrdersRouter(io) {
       try {
         const info = await db.run(
           `INSERT INTO orders (code, customer_name, customer_phone, pickup_address, pickup_lat, pickup_lng,
-                               dropoff_address, dropoff_lat, dropoff_lng, items, notes, amount, payment_method)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                               dropoff_address, dropoff_lat, dropoff_lng, items, notes, amount, payment_method, restaurant_id,driver_id,status,assigned_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [
             code,
             customer_name,
@@ -286,7 +301,7 @@ export default function createOrdersRouter(io) {
             items || null,
             notes || null,
             amount || getDeliveryFare(),
-            payment_method || "cash",
+            payment_method || "cash", restaurant_id,initialDriver,initialDriver ? "assigned" : "pending",initialDriver ? new Date().toISOString() : null,
           ]
         );
         order = await db.get("SELECT * FROM orders WHERE id = ?", [info.lastInsertRowid]);
@@ -339,19 +354,16 @@ export default function createOrdersRouter(io) {
       order = await db.get("SELECT * FROM orders WHERE id = ?", [order.id]);
     }
 
-    // Restaurant source (the order was sent by a restaurant)
-    if (restaurant_id) {
-      await db.run("UPDATE orders SET restaurant_id = ? WHERE id = ?", [restaurant_id, order.id]);
-      order = await db.get("SELECT * FROM orders WHERE id = ?", [order.id]);
-    }
-
     // Emit to admins
     io.to("admins").emit("order:new", order);
     notifyAdmins(io, "order_new", order);
     logActivity(req.user, "order_created", "Pedido " + order.code + " creado");
 
     // Emit to ALL online drivers so they can compete to accept it
-    io.to("drivers").emit("order:available", order);
+    if (initialDriver) {
+      io.to(`driver:${initialDriver}`).emit("order:assigned",order);
+      sendPush(initialDriver,{title:"Pedido asignado",body:order.code,url:"/driver.html"});
+    } else io.to("drivers").emit("order:available", order);
 
     // Push to all admins
     db.all("SELECT id FROM users WHERE role = 'admin'").then((admins) => {
@@ -359,7 +371,7 @@ export default function createOrdersRouter(io) {
     }).catch(() => {});
 
     // Push to all online drivers
-    db.all("SELECT user_id as id FROM drivers WHERE status = 'available'").then((onlineDrivers) => {
+    if (!initialDriver) db.all("SELECT user_id as id FROM drivers WHERE status = 'available'").then((onlineDrivers) => {
       onlineDrivers.forEach((d) => sendPush(d.id, { title: "Nuevo pedido disponible!", body: order.code + " - " + (order.dropoff_address || "Aceptar para ver detalles"), url: "/driver.html" }));
     }).catch(() => {});
 
@@ -449,7 +461,7 @@ export default function createOrdersRouter(io) {
     notifyDriver(io, driver_id, "order_assigned", updated);
 
     // Emit to tracking room
-    io.to(`tracking:${updated.code}`).emit("order:assigned", updated);
+    io.to(`tracking:${updated.code}`).emit("order:assigned", {code:updated.code,status:updated.status});
 
     logActivity(req.user, "order_assigned", "Pedido " + updated.code + " asignado a repartidor " + driver_id);
     sendPush(driver_id, { title: "Nuevo pedido asignado", body: updated.code + " - " + (updated.dropoff_address || "Sin direccion"), url: "/driver.html" });
@@ -519,7 +531,7 @@ export default function createOrdersRouter(io) {
     });
 
     // Emit to tracking room
-    io.to(`tracking:${updated.code}`).emit("order:assigned", updated);
+    io.to(`tracking:${updated.code}`).emit("order:assigned", {code:updated.code,status:updated.status});
 
     logActivity(req.user, "order_accepted", "Pedido " + updated.code + " aceptado por " + req.user.name);
     sendPush(req.user.id, { title: "Pedido aceptado!", body: updated.code + " es tuyo", url: "/driver.html" });
@@ -574,7 +586,7 @@ export default function createOrdersRouter(io) {
     io.to("admins").emit("order:assigned", updated);
     io.to(`driver:${chosen.id}`).emit("order:assigned", updated);
     notifyDriver(io, chosen.id, "order_assigned", updated);
-    io.to(`tracking:${updated.code}`).emit("order:assigned", updated);
+    io.to(`tracking:${updated.code}`).emit("order:assigned", {code:updated.code,status:updated.status});
 
     logActivity(req.user, "order_auto_assigned", "Pedido " + updated.code + " auto-asignado a " + chosen.name);
     sendPush(chosen.id, { title: "Nuevo pedido asignado", body: updated.code + " - " + (updated.dropoff_address || "Sin direccion"), url: "/driver.html" });
@@ -592,6 +604,7 @@ export default function createOrdersRouter(io) {
   // ─── POST /api/orders/:id/status ───────────────────────────────────────────
 
   router.post("/:id/status", requireAuth, async (req, res) => {
+    if (!["admin","driver"].includes(req.user.role)) return res.status(403).json({error:"Sin acceso al despacho"});
     const { status } = req.body || {};
     const order = await db.get("SELECT * FROM orders WHERE id = ?", [req.params.id]);
     if (!order) return res.status(404).json({ error: "Orden no encontrada" });
@@ -621,8 +634,8 @@ export default function createOrdersRouter(io) {
         req.params.id,
       ]);
     } else if (status === "picked_up") {
-      await db.run("UPDATE orders SET status = ?, picked_up_at = datetime('now') WHERE id = ?", [
-        status,
+      await db.run("UPDATE orders SET status = ?, picked_up_at = ? WHERE id = ?", [
+        status,new Date().toISOString(),
         req.params.id,
       ]);
     } else if (status === "on_the_way") {
@@ -640,7 +653,7 @@ export default function createOrdersRouter(io) {
     io.to("admins").emit("order:status", updated);
 
     // Emit to tracking room
-    io.to(`tracking:${updated.code}`).emit("order:status", updated);
+    io.to(`tracking:${updated.code}`).emit("order:status", {code:updated.code,status:updated.status});
 
     if (status === "delivered") {
       notifyAdmins(io, "order_delivered", updated);
@@ -654,7 +667,7 @@ export default function createOrdersRouter(io) {
   // ─── POST /api/orders/auto-clean ── archive old delivered/cancelled orders ──
   // Marks delivered/cancelled orders from previous days as archived (not deleted)
   router.post("/auto-clean", requireAuth, requireRole("admin"), async (req, res) => {
-    const today = new Date().toISOString().slice(0, 10); // YYYY-MM-DD
+    const today = new Date(Date.now()-5*3600000).toISOString().slice(0, 10); // YYYY-MM-DD
     const result = await db.run(
       `UPDATE orders SET archived = 1 WHERE status IN ('delivered', 'cancelled') AND date(created_at) < date(?) AND archived = 0`,
       [today]
@@ -692,7 +705,7 @@ export default function createOrdersRouter(io) {
     if (which === "delivered") cond = "WHERE status = 'delivered'";
     else if (which === "cancelled") cond = "WHERE status = 'cancelled'";
     else if (which === "old") {
-      const today = new Date().toISOString().slice(0, 10);
+      const today = new Date(Date.now()-5*3600000).toISOString().slice(0, 10);
       cond = "WHERE date(created_at) < date('" + today + "')";
     }
     // 'all' -> no condition

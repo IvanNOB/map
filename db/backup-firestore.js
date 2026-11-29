@@ -52,6 +52,8 @@ const PREFERRED_ORDER = [
   "users",
   "drivers",
   "restaurants",
+  "restaurant_hours",
+  "restaurant_entries",
   "contact_labels",
   "contacts",
   "zones",

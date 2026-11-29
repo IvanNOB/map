@@ -7,6 +7,7 @@ import { verifyToken } from "../auth.js";
 import { notifyAdmins } from "../notifications.js";
 import logger from "../config/logger.js";
 import metrics from "../config/metrics.js";
+import {sessionId,closeShift} from "../location-sessions.js";
 import { acceptDriverLocation } from "../location-service.js";
 import { LocationPayloadError } from "../location-protocol.js";
 
@@ -16,10 +17,14 @@ import { LocationPayloadError } from "../location-protocol.js";
  */
 export function setupSocketHandlers(io) {
   // ─── Authentication Middleware ───────────────────────────────────────────
-  io.use((socket, next) => {
+  io.use(async (socket, next) => {
     // Allow unauthenticated connections for order tracking
     const orderCode = socket.handshake.query?.order_code;
     if (orderCode) {
+      try {
+        if (typeof orderCode !== "string" || orderCode.length > 80 ||
+            !await db.get("SELECT id FROM orders WHERE code=?", [orderCode])) return next(new Error("Pedido no disponible"));
+      } catch { return next(new Error("Seguimiento no disponible")); }
       socket.data.trackingCode = orderCode;
       socket.data.user = null;
       return next();
@@ -68,7 +73,7 @@ export function setupSocketHandlers(io) {
       metrics.trackSocketEvent("driver:update");
       const ack = typeof acknowledge === "function" ? acknowledge : () => {};
       if (user.role !== "driver") {
-        ack({ ok: false, error: "Solo repartidores pueden reportar ubicaci?n" });
+        ack({ ok: false, error: "Solo repartidores pueden reportar ubicación" });
         return;
       }
 
@@ -81,12 +86,13 @@ export function setupSocketHandlers(io) {
           return;
         }
         logger.error("driver:update error", { error: err.message, userId: user.id });
-        ack({ ok: false, error: "No se pudo guardar la ubicaci?n" });
+        ack({ ok: false, error: "No se pudo guardar la ubicación" });
       }
     });
 
     // ??? Chat ????????????????????????????????????????????????????????????
     socket.on("chat:send", async (payload) => {
+      if (!["driver","admin"].includes(user.role)) return;
       metrics.trackSocketEvent("chat:send");
       if (!payload || !payload.body || !String(payload.body).trim()) return;
       const body = String(payload.body).trim().slice(0, 1000);
@@ -116,6 +122,7 @@ export function setupSocketHandlers(io) {
 
     // ─── Walkie-Talkie ───────────────────────────────────────────────────
     socket.on("walkie:audio", (payload) => {
+      if (!["driver","admin"].includes(user.role)) return;
       if (!payload || !payload.audio) return;
       const driverId = user.role === "driver" ? user.id : parseInt(payload.driverId, 10);
       if (!driverId) return;
@@ -137,6 +144,7 @@ export function setupSocketHandlers(io) {
     });
 
     socket.on("walkie:talking", (payload) => {
+      if (!["driver","admin"].includes(user.role)) return;
       const driverId = user.role === "driver" ? user.id : parseInt(payload?.driverId, 10);
       if (!driverId) return;
       const talkMsg = { talking: payload.talking, sender_id: user.id, sender_role: user.role, sender_name: user.name, driver_id: driverId };
@@ -148,15 +156,17 @@ export function setupSocketHandlers(io) {
     });
 
     // ─── Driver Stop / SOS ───────────────────────────────────────────────
-    socket.on("driver:stop", async () => {
+    socket.on("driver:stop", async (payload) => {
       if (user.role !== "driver") return;
-      await db.run("UPDATE drivers SET status = 'offline', last_seen = datetime('now') WHERE user_id = ?", [user.id]);
-      io.to("admins").emit("driver:offline", { id: user.id });
-      notifyAdmins(io, "driver_offline", { id: user.id, name: user.name });
+      try {await closeShift(user.id,sessionId(payload?.session_id),io);}
+      catch(err){ logger.error("driver:stop", {userId:user.id,error:err.message}); }
     });
 
     socket.on("driver:sos", (payload) => {
-      io.to("admins").emit("driver:sos", { id: user.id, name: user.name, ...payload });
+      if (user.role !== "driver") return;
+      const lat = payload?.lat, lng = payload?.lng;
+      const position = Number.isFinite(lat) && Math.abs(lat)<=90 && Number.isFinite(lng) && Math.abs(lng)<=180 ? {lat,lng} : {};
+      io.to("admins").emit("driver:sos", { ...position, id:user.id, name:user.name });
       notifyAdmins(io, "driver_sos", { id: user.id, name: user.name });
     });
 

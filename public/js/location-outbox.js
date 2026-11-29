@@ -43,14 +43,17 @@
   }
 
   async function enqueue(event) {
-    const current = await list();
-    if (current.some(function (item) { return item.event_id === event.event_id; })) return;
-    const item = Object.assign({}, event, { expires_at: Date.now() + MAX_AGE_MS });
-    while (current.length >= MAX_EVENTS) {
-      const oldest = current.shift();
-      await remove(oldest.event_id);
-    }
-    await withStore("readwrite", function (store) { return store.put(item); });
+    await withStore("readwrite", function (store) {
+      const request=store.getAll();
+      request.onsuccess=function(){
+        const now=Date.now();
+        const valid=request.result.filter(p=>p.expires_at>now && p.event_id!==event.event_id)
+          .sort((a,b)=>a.captured_at.localeCompare(b.captured_at));
+        for(const p of request.result) if(p.expires_at<=now)store.delete(p.event_id);
+        for(const p of valid.slice(0,Math.max(0,valid.length-MAX_EVENTS+1)))store.delete(p.event_id);
+        store.put({...event,expires_at:now+MAX_AGE_MS});
+      };
+    });
   }
 
   async function remove(eventId) {
@@ -58,8 +61,12 @@
     catch (_) {}
   }
 
-  async function clear() {
-    try { await withStore("readwrite", function (store) { return store.clear(); }); }
+  async function clear(session) {
+    if (!session) return;
+    try { await withStore("readwrite", function (store) {
+      const request=store.getAll();
+      request.onsuccess=()=>{for(const p of request.result) if(p.session_id===session)store.delete(p.event_id);};
+    }); }
     catch (_) {}
   }
 

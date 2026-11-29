@@ -632,6 +632,19 @@
 
   // ─── Tab Navigation ─────────────────────────────────────────────────────────
 
+  const fleetHistory = window.attachFleetHistory(apiFetch);
+  document.getElementById('ops-health').ontoggle=async function () {
+    if (!this.open) return;
+    const info=this.querySelector('p'); info.textContent='Consultando…';
+    try {
+      const t=performance.now(), res=await apiFetch('/api/health');
+      if(!res.ok)throw Error();
+      const health=await res.json();
+      info.textContent='Servidor '+(health.status==='healthy'?'en línea':'degradado')+' · '+health.database.type+
+        ' · Base de datos '+(health.database.status==='connected'?'conectada':'sin conexión')+' ('+health.database.latency_ms+' ms) · Respuesta '+Math.round(performance.now()-t)+' ms · Última copia '+
+        (health.backup?.last_backup_at ? new Date(health.backup.last_backup_at).toLocaleString('es-CO') : 'sin registro');
+    } catch {info.textContent='Sin respuesta del servidor.';}
+  };
   const tabBtns = document.querySelectorAll('.tab-btn');
   tabBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -647,6 +660,10 @@
       if (viewActividad) viewActividad.classList.toggle('hidden', tab !== 'actividad');
       const viewContactos = document.getElementById('view-contactos');
       if (viewContactos) viewContactos.classList.toggle('hidden', tab !== 'contactos');
+      document.getElementById('view-restaurantes').classList.toggle('hidden', tab !== 'restaurantes');
+      if (tab !== 'repartidores') fleetHistory.stop();
+      if (tab === 'restaurantes') loadRestaurants();
+      if (tab === 'reportes') btnLoadSummary.click();
       if (tab === 'pedidos') {
         initMap();
         loadDrivers().then(() => { refreshDriverMarkers(); renderChatContacts(); });
@@ -669,6 +686,30 @@
     });
   });
 
+  const mobileMore=document.getElementById('mobile-more');
+  const moreButton=document.querySelector('[data-mobile-target="mas"]');
+  function setMobileMenu(open){mobileMore.hidden=!open;moreButton.setAttribute('aria-expanded',String(open));}
+  function markMobileNav(key){
+    for(const b of document.querySelectorAll('[data-mobile-target]')){
+      if (b.dataset.mobileTarget===key) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current');
+    }
+  }
+  for(const b of document.querySelectorAll('[data-mobile-target]')){
+    b.onclick=()=>{
+      const key=b.dataset.mobileTarget;
+      if(key==='mas'){setMobileMenu(mobileMore.hidden);return;}
+      setMobileMenu(false);
+      document.querySelector('[data-tab="'+(key==='repartidores'?key:'pedidos')+'"]').click();
+      markMobileNav(key);
+      const target={inicio:'.ops-title',ordenes:'.dispatch-side',chat:'.dispatch-chat',repartidores:'#view-repartidores'}[key];
+      document.querySelector(target)?.scrollIntoView({block:'start'});
+    };
+  }
+  for(const b of mobileMore.querySelectorAll('button')) b.onclick=()=>{
+    document.querySelector('[data-tab="'+b.dataset.mobilePage+'"]').click();
+    markMobileNav('mas');setMobileMenu(false);
+  };
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!mobileMore.hidden){setMobileMenu(false);moreButton.focus();}});
   // ─── Coverage zones ─────────────────────────────────────────────────────────
   let zones = [];
   let zoneMap = null;
@@ -679,7 +720,7 @@
   function initZoneMap() {
     if (zoneMap) { zoneMap.invalidateSize(); return; }
     zoneMap = L.map('zone-map').setView([1.33488, -74.84289], 11);
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { attribution: '&copy; CartoDB', maxZoom: 19 }).addTo(zoneMap);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>', maxZoom: 19 }).addTo(zoneMap);
     zoneMap.on('click', (e) => {
       zoneNewCenter = e.latlng;
       if (zoneNewMarker) zoneNewMarker.setLatLng(e.latlng);
@@ -817,8 +858,83 @@
       if (!res.ok) return;
       restaurants = await res.json();
       renderRestaurantList();
+      for (const id of ['report-restaurant','order-restaurant']) {
+        const select = document.getElementById(id), value = select.value;
+        select.length = 1;
+        restaurants.forEach(r => select.add(new Option(r.name, String(r.id))));
+        select.value = value;
+      }
+      if (!document.getElementById('view-restaurantes').classList.contains('hidden')) showPartners();
     } catch {}
   }
+  const partnerDetails = window.attachPartnerDetails(apiFetch);
+  let selectedPartner = '', boardRequest = 0;
+  const board = document.getElementById('partner-board');
+  async function showPartners() {
+    const request = ++boardRequest;
+    const term = document.getElementById('partner-search').value.trim().toLocaleLowerCase();
+    const visible = restaurants.filter(r => r.name.toLocaleLowerCase().includes(term));
+    const partner = visible.find(r => String(r.id) === selectedPartner) || visible[0];
+    const list = document.getElementById('partner-list');
+    list.replaceChildren();
+    selectedPartner = partner ? String(partner.id) : '';
+    partnerDetails(selectedPartner);
+    for (const r of visible) {
+      const button = document.createElement('button');
+      button.textContent = r.name;
+      button.setAttribute('aria-pressed', String(r === partner));
+      button.onclick = () => { selectedPartner = String(r.id); showPartners(); };
+      list.append(button);
+    }
+    document.getElementById('partner-name').textContent = partner?.name || 'Sin establecimientos';
+    document.getElementById('partner-address').textContent = partner?.address || '';
+    const call = document.getElementById('partner-call');
+    call.classList.toggle('hidden', !partner?.phone);
+    call.href = 'tel:' + (partner?.phone || '').replace(/[^+\d]/g,'');
+    board.textContent = partner ? 'Cargando pedidos…' : 'No hay restaurantes para esta búsqueda.';
+    if (!partner) return;
+    try {
+      const response = await apiFetch('/api/restaurants/' + partner.id + '/board');
+      if (!response.ok) throw new Error('board');
+      const rows = await response.json();
+      if (request !== boardRequest) return;
+      board.replaceChildren();
+      for (const [status,label] of Object.entries({pending:'Nuevos',assigned:'Asignados',picked_up:'Recogidos',on_the_way:'En camino'})) {
+        const lane = document.createElement('section'), title = document.createElement('h3');
+        const group = rows.filter(o => o.status === status);
+        lane.dataset.status = status;
+        title.textContent = label + ' · ' + group.length;
+        lane.append(title);
+        if (!group.length) lane.append('Sin pedidos');
+        for (const order of group) {
+          const card = document.createElement('article'), code = document.createElement('strong');
+          code.textContent = order.code;
+          card.append(code,document.createTextNode(order.items || 'Sin artículos detallados'));
+          lane.append(card);
+        }
+        board.append(lane);
+      }
+    } catch { if (request === boardRequest) board.textContent = 'No se pudieron cargar los pedidos.'; }
+  }
+  document.getElementById('partner-search').addEventListener('input',showPartners);
+  document.getElementById('restaurant-manage').onclick = () => {
+    document.querySelector('[data-tab="config"]').click();
+    document.getElementById('r-name').focus();
+  };
+  document.getElementById('order-restaurant').onchange = event => {
+    const r = restaurants.find(r => String(r.id) === event.target.value);
+    if (r) {
+      const pickup = document.getElementById('pickup_address');
+      pickup.value = r.address || r.name;
+      pickup.dispatchEvent(new Event('input',{bubbles:true}));
+      document.getElementById('pickup_lat').value = r.lat ?? '';
+      document.getElementById('pickup_lng').value = r.lng ?? '';
+    }
+  };
+  document.querySelectorAll('[data-quick-note]').forEach(button => button.onclick = () => {
+    const field = formNewOrder.elements.notes;
+    field.value = [field.value.trim(),button.dataset.quickNote].filter(Boolean).join(' · ');
+  });
   function restaurantName(id) {
     const r = restaurants.find((x) => x.id === id);
     return r ? r.name : 'Restaurante';
@@ -952,7 +1068,7 @@
   function initPlaceMap() {
     if (placeMap) { placeMap.invalidateSize(); return; }
     placeMap = L.map('place-map').setView([1.33488, -74.84289], 12);
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { attribution: '&copy; CartoDB', maxZoom: 19 }).addTo(placeMap);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>', maxZoom: 19 }).addTo(placeMap);
     placeMap.on('click', (e) => {
       setPlaceCoords(e.latlng.lat, e.latlng.lng, true);
     });
@@ -1794,6 +1910,7 @@
       const res = await apiFetch('/api/drivers');
       if (res.ok) {
         drivers = await res.json();
+        fleetHistory.update(drivers);
         renderDrivers();
       }
     } catch {}
@@ -2173,8 +2290,8 @@
   function ensurePickerMap() {
     if (!pickerMap) {
       pickerMap = L.map('picker-map').setView([1.33488, -74.84289], 12);
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-        attribution: '&copy; CartoDB', maxZoom: 19,
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>', maxZoom: 19,
       }).addTo(pickerMap);
       pickerMap.on('click', (e) => {
         if (pickerStep === 'pickup') { placePickerMarker('pickup', e.latlng.lat, e.latlng.lng); pickerStep = 'dropoff'; }
@@ -2201,6 +2318,11 @@
   }
 
   function openOrderModal() {
+    const riderSelect = document.getElementById('initial-driver');
+    riderSelect.length = 1;
+    drivers.filter(d => d.status !== 'offline').forEach(d => riderSelect.add(new Option(d.name + (d.status === 'busy' ? ' · en entrega' : ''),d.id)));
+    document.getElementById('initial-driver-label').hidden = false;
+    document.getElementById('order-restaurant-label').hidden = false;
     editingOrderId = null;
     setOrderModalMode(false);
     formNewOrder.reset();
@@ -2215,6 +2337,8 @@
   function openEditOrder(orderId) {
     const o = orders.find((x) => x.id === orderId);
     if (!o) return;
+    document.getElementById('initial-driver-label').hidden = true;
+    document.getElementById('order-restaurant-label').hidden = true;
     editingOrderId = orderId;
     setOrderModalMode(true);
     formNewOrder.reset();
@@ -2248,6 +2372,16 @@
     }, 250);
   }
 
+  window.addEventListener('ghosty:draft',e=>{
+    openOrderModal();
+    const text=String(e.detail?.text || '').slice(0,500);
+    document.getElementById('order-import').value=text;
+    applyParsedOrder(text);
+    for (const key of ['customer_name','customer_phone','pickup_address','dropoff_address','items','notes']){
+      if(typeof e.detail?.fields?.[key]==='string') formNewOrder.elements[key].value=e.detail.fields[key];
+    }
+    revealAllOrderSteps();
+  });
   btnNewOrder.addEventListener('click', openOrderModal);
   btnCancelOrderForm.addEventListener('click', () => {
     modalNewOrder.classList.add('hidden');
@@ -2502,6 +2636,8 @@
     const fd = new FormData(formNewOrder);
     const num = (v) => { const n = parseFloat(v); return isNaN(n) ? undefined : n; };
     const body = {
+      initial_driver_id: editingOrderId == null ? Number(document.getElementById('initial-driver').value) || undefined : undefined,
+      restaurant_id: Number(fd.get('restaurant_id')) || undefined,
       customer_name: fd.get('customer_name'),
       customer_phone: fd.get('customer_phone'),
       pickup_address: fd.get('pickup_address'),
@@ -2692,14 +2828,14 @@
 
   // ─── Render Drivers ─────────────────────────────────────────────────────────
 
+  for (const id of ['fleet-search','fleet-status']) document.getElementById(id).addEventListener('input', renderDrivers);
   function renderDrivers() {
-    driversGrid.innerHTML = '';
-    if (drivers.length === 0) {
-      driversGrid.innerHTML = '<p style="color:var(--text-muted);padding:2rem;">No hay repartidores registrados</p>';
-      return;
-    }
-
-    drivers.forEach((d) => {
+    driversGrid.replaceChildren();
+    const term = document.getElementById('fleet-search').value.trim().toLocaleLowerCase();
+    const status = document.getElementById('fleet-status').value;
+    const visible = drivers.filter(d => (!status || d.status === status) && [d.name,d.plate].join(' ').toLocaleLowerCase().includes(term));
+    if (!visible.length) { driversGrid.textContent = 'Sin repartidores para esta selección.'; return; }
+    visible.forEach((d) => {
       const statusClass = d.status === 'available' ? 'online' : d.status === 'busy' ? 'busy' : 'offline';
       const statusText = d.status === 'available' ? 'Disponible' : d.status === 'busy' ? 'Ocupado' : 'Desconectado';
       const statusBadge = d.status === 'available' ? 'delivered' : d.status === 'busy' ? 'assigned' : 'cancelled';
@@ -2965,8 +3101,8 @@
     }
     map = L.map('map').setView([1.33488, -74.84289], 12);
 
-    const darkMatter = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-      attribution: '&copy; CartoDB', maxZoom: 19,
+    const streetLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>', maxZoom: 19,
     });
     const satellite = L.tileLayer(
       'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
@@ -2983,8 +3119,8 @@
         attribution: '&copy; IGAC - Ortoimagen Colombia 2024',
       }
     );
-    darkMatter.addTo(map);
-    L.control.layers({ 'Dark Ghost': darkMatter, 'Satelital': satellite, 'IGAC 2024': igacOrtho }, null, { position: 'topright' }).addTo(map);
+    streetLayer.addTo(map);
+    L.control.layers({ 'Calles': streetLayer, 'Satelital': satellite, 'IGAC 2024': igacOrtho }, null, { position: 'topright' }).addTo(map);
 
     // Legend
     const legend = L.control({ position: 'bottomleft' });
@@ -3079,8 +3215,8 @@
     const capturedText = captured && !Number.isNaN(captured.getTime())
       ? captured.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' })
       : 'sin captura confirmada';
-    const accuracyText = Number.isFinite(Number(d.gps_accuracy)) ? Math.round(Number(d.gps_accuracy)) + ' m' : 'no reportada';
-    const freshnessText = d.status === 'offline' ? 'Ultima ubicacion conocida - sin conexion' : 'GPS reciente';
+    const accuracyText = d.gps_accuracy != null && Number.isFinite(Number(d.gps_accuracy)) ? Math.round(Number(d.gps_accuracy)) + ' m' : 'no reportada';
+    const freshnessText = d.connection_state === 'offline' ? 'Última ubicación conocida · sin conexión' : d.gps_state === 'fresh' ? 'GPS reciente' : 'Última ubicación conocida';
     const tooltipContent = escapeHtml(d.name) + ' | ' + speedText + ' | ' + capturedText;
     const popupContent = '<strong>' + escapeHtml(d.name) + '</strong><br>Estado: ' + escapeHtml(freshnessText) +
       '<br>Vehiculo: ' + escapeHtml(d.vehicle || '-') + '<br>Velocidad: ' + speedText +
@@ -3124,7 +3260,7 @@
     const capturedText = data.captured_at
       ? new Date(data.captured_at).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' })
       : 'sin captura confirmada';
-    const accuracyText = Number.isFinite(Number(data.accuracy)) ? Math.round(Number(data.accuracy)) + ' m' : 'no reportada';
+    const accuracyText = data.accuracy != null && Number.isFinite(Number(data.accuracy)) ? Math.round(Number(data.accuracy)) + ' m' : 'no reportada';
     const tooltipContent = escapeHtml(data.name) + ' | ' + speedText + ' | ' + capturedText;
     const popupContent = '<strong>' + escapeHtml(data.name) + '</strong><br>GPS capturado: ' +
       escapeHtml(capturedText) + '<br>Precision: ' + escapeHtml(accuracyText) + '<br>' + speedText;
@@ -3213,6 +3349,11 @@
       }
     });
 
+    for (const evt of ['order:new','order:assigned','order:status','order:cancelled']) {
+      socket.on(evt, () => {
+        if (!document.getElementById('view-restaurantes').classList.contains('hidden')) showPartners();
+      });
+    }
     socket.on('order:new', (order) => {
       showToast('Nuevo pedido: ' + order.code, 'info');
       if (window.ghostAlert) window.ghostAlert({ beeps: 3 });
@@ -3421,20 +3562,21 @@
 
   // ─── Reports ───────────────────────────────────────────────────────────────
 
-  btnExportCsv.addEventListener('click', () => {
-    let url = '/api/reports/orders?format=csv';
-    if (reportFrom.value) url += '&from=' + reportFrom.value;
-    if (reportTo.value) url += '&to=' + reportTo.value;
-    // Trigger download with auth
-    downloadReport(url, 'reporte-pedidos.csv');
-  });
-
-  btnExportPdf.addEventListener('click', () => {
-    let url = '/api/reports/orders?format=pdf';
-    if (reportFrom.value) url += '&from=' + reportFrom.value;
-    if (reportTo.value) url += '&to=' + reportTo.value;
-    downloadReport(url, 'reporte-pedidos.pdf');
-  });
+  const reportRestaurant = document.getElementById('report-restaurant');
+  const businessDate = daysAgo => new Date(Date.now()-5*3600000-daysAgo*86400000).toISOString().slice(0,10);
+  reportFrom.value = businessDate(6);
+  reportTo.value = businessDate(0);
+  function reportParams() {
+    const params = new URLSearchParams();
+    if (reportFrom.value) params.set('from', reportFrom.value);
+    if (reportTo.value) params.set('to', reportTo.value);
+    if (reportRestaurant.value) params.set('restaurant_id', reportRestaurant.value);
+    return params;
+  }
+  for (const [button, format] of [[btnExportCsv,'csv'],[btnExportPdf,'pdf']]) {
+    button.addEventListener('click', () => downloadReport('/api/reports/orders?format=' + format + '&' + reportParams(),'reporte-pedidos.'+format));
+  }
+  for (const input of [reportFrom,reportTo,reportRestaurant]) input.addEventListener('change', () => btnLoadSummary.click());
 
   async function downloadReport(url, filename) {
     try {
@@ -3457,25 +3599,33 @@
     }
   }
 
+  let reportRequest = 0;
   btnLoadSummary.addEventListener('click', async () => {
-    let url = '/api/reports/summary?';
-    if (reportFrom.value) url += 'from=' + reportFrom.value + '&';
-    if (reportTo.value) url += 'to=' + reportTo.value + '&';
+    const request = ++reportRequest, query = reportParams().toString();
+    reportsSummary.classList.add('hidden');
+    document.getElementById('report-zones').textContent='';
+    document.getElementById('reports-charts').classList.add('hidden');
+    const comparison = document.getElementById('period-comparison');
+    comparison.textContent = 'Cargando reporte…';
     try {
-      const res = await apiFetch(url);
+      const res = await apiFetch('/api/reports/summary?' + query);
+      if (request !== reportRequest) return;
       if (res.ok) {
         const data = await res.json();
+        if (request !== reportRequest) return;
+        comparison.textContent = data.previous ? 'Período anterior · ' + data.previous.orders + ' pedidos · $' +
+          Number(data.previous.fees).toLocaleString('es-CO') + ' en tarifas de entrega' : '';
         document.getElementById('summary-total-orders').textContent = data.total_orders || 0;
         document.getElementById('summary-total-revenue').textContent = '$' + (data.total_revenue || 0).toLocaleString();
-        document.getElementById('summary-avg-time').textContent = data.avg_delivery_minutes ? Math.round(data.avg_delivery_minutes) : 0;
+        document.getElementById('summary-avg-time').textContent = data.avg_delivery_minutes == null ? '—' : Math.round(data.avg_delivery_minutes);
         const byStatus = data.orders_by_status || {};
         document.getElementById('summary-delivered').textContent = byStatus.delivered || 0;
         document.getElementById('summary-cancelled').textContent = byStatus.cancelled || 0;
         document.getElementById('summary-pending').textContent = byStatus.pending || 0;
         reportsSummary.classList.remove('hidden');
-        renderCharts(data);
+        renderCharts(data,query,request);
       } else {
-        showToast('Error al cargar el resumen', 'error');
+        comparison.textContent = 'No se pudo cargar el reporte. Revisa el rango de fechas.';
       }
     } catch {
       showToast('Error de conexion', 'error');
@@ -3483,8 +3633,8 @@
   });
 
   // ─── Charts (Chart.js) ──────────────────────────────────────────────────────
-  function renderCharts(data) {
-    if (typeof Chart === 'undefined') return;
+  function renderCharts(data,query,request) {
+    if (typeof Chart === 'undefined') { showToast('No se pudo cargar la biblioteca de gráficos','error'); return; }
     document.getElementById('reports-charts').classList.remove('hidden');
     const labels = ['Pendiente', 'Asignado', 'Recogido', 'En Camino', 'Entregado', 'Cancelado'];
     const keys = ['pending', 'assigned', 'picked_up', 'on_the_way', 'delivered', 'cancelled'];
@@ -3500,40 +3650,23 @@
       options: { plugins: { legend: { position: 'bottom', labels: { color: textColor, font: { size: 11 } } } } },
     });
 
-    const delivered = byStatus.delivered || 0;
-    const revenue = data.total_revenue || 0;
-    if (chartRevenue) chartRevenue.destroy();
-    chartRevenue = new Chart(document.getElementById('chart-revenue'), {
-      type: 'bar',
-      data: {
-        labels: ['Total Pedidos', 'Entregados', 'Ingresos ($K)'],
-        datasets: [{
-          label: 'Resumen',
-          data: [data.total_orders || 0, delivered, Math.round(revenue / 1000)],
-          backgroundColor: ['#3b82f6', '#22c55e', '#a855f7'],
-          borderRadius: 6,
-        }],
-      },
-      options: {
-        plugins: { legend: { display: false } },
-        scales: {
-          x: { ticks: { color: textColor }, grid: { display: false } },
-          y: { ticks: { color: textColor }, grid: { color: 'rgba(128,128,128,0.15)' } },
-        },
-      },
-    });
-
-    renderDashboardCharts(textColor);
+    renderDashboardCharts(textColor,query,request);
   }
 
-  // Advanced dashboard charts: orders by hour + driver ranking
-  async function renderDashboardCharts(textColor) {
-    if (typeof Chart === 'undefined') return;
+  async function renderDashboardCharts(textColor,query,request) {
     try {
-      const res = await apiFetch('/api/reports/dashboard');
-      if (!res.ok) return;
+      const res = await apiFetch('/api/reports/dashboard?' + query);
+      if (!res.ok) throw new Error('dashboard');
       const data = await res.json();
-
+      if (request !== reportRequest) return;
+      document.getElementById('report-zones').textContent=data.zones?.length
+        ? data.zones.map(z=>z.name+' · '+z.count).join('   /   ') : 'Sin destinos con zona registrada en este período.';
+      if (chartRevenue) chartRevenue.destroy();
+      chartRevenue = new Chart(document.getElementById('chart-revenue'), {
+        type:'bar', data:{labels:data.daily.map(row => String(row.day).slice(0,10)),
+          datasets:[{label:'Tarifas (COP)',data:data.daily.map(row => Number(row.amount)),backgroundColor:'#e8be4e'}]},
+        options:{plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true}}}
+      });
       const hours = data.orders_by_hour || [];
       if (chartHours) chartHours.destroy();
       chartHours = new Chart(document.getElementById('chart-hours'), {
@@ -3568,7 +3701,12 @@
           },
         },
       });
-    } catch {}
+    } catch {
+      if (request === reportRequest) {
+        document.getElementById('reports-charts').classList.add('hidden');
+        showToast('No se pudieron cargar los gráficos','error');
+      }
+    }
   }
 
   // ─── Auto Refresh ──────────────────────────────────────────────────────────

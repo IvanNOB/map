@@ -134,15 +134,15 @@
   function initMap() {
     if (map) return;
     map = L.map('tracking-map').setView([1.33488, -74.84289], 13);
-    var darkMatter = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-      attribution: '&copy; CartoDB', maxZoom: 19,
+    var streetLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>', maxZoom: 19,
     });
     var satellite = L.tileLayer(
       'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
       { attribution: 'Tiles &copy; Esri', maxZoom: 19 }
     );
-    darkMatter.addTo(map);
-    L.control.layers({ '🌑 Dark Ghost': darkMatter, '🛰️ Satelital': satellite }, null, { position: 'topright' }).addTo(map);
+    streetLayer.addTo(map);
+    L.control.layers({ 'Calles': streetLayer, '🛰️ Satelital': satellite }, null, { position: 'topright' }).addTo(map);
 
     // Legend
     var legend = L.control({ position: 'bottomleft' });

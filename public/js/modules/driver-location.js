@@ -26,10 +26,10 @@
       this.map = L.map(containerId).setView([1.33488, -74.84289], 13);
       window._driverMap = this.map;
 
-      var darkMatter = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-        attribution: '&copy; CartoDB', maxZoom: 19,
+      var streetLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>', maxZoom: 19,
       });
-      darkMatter.addTo(this.map);
+      streetLayer.addTo(this.map);
 
       return this.map;
     },

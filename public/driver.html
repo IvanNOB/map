@@ -2,7 +2,7 @@
 <html lang="es" data-theme="dark">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#0a0a0c">
   <link rel="manifest" href="/manifest-driver.json">
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
@@ -78,10 +78,10 @@
       <!-- GPS status bar -->
       <div class="drv-gps-bar" role="status" aria-live="polite">
         <span class="gps-icon" id="gps-status-icon">📍</span>
-        <span class="gps-text" id="gps-readout">GPS desactivado · <span id="gps-speed">0 km/h</span></span>
+        <span class="gps-text" id="gps-readout"><span id="gps-status-text">GPS desactivado</span> · <span id="gps-speed">0 km/h</span></span>
         <label class="gps-consent-control" for="consent-location">
           <input type="checkbox" id="consent-location">
-          Compartir ubicacion durante mi turno
+          Compartir ubicación durante mi turno
         </label>
         <button class="sos-btn" id="btn-sos">SOS</button>
       </div>
@@ -116,8 +116,8 @@
             <div class="weekly-value" id="weekly-avg-time">-- min</div>
           </div>
           <div class="drv-weekly-card">
-            <div class="weekly-title">Comision acumulada</div>
-            <div class="weekly-value" id="weekly-commission">$0</div>
+            <div class="weekly-title">Porcentaje de comisión</div>
+            <div class="weekly-value" id="weekly-commission">—</div>
           </div>
         </div>
       </div>
@@ -250,11 +250,9 @@
 
     // ─── Force map redraw on load ───────────────────────────────────────────
     // Leaflet needs invalidateSize when container becomes visible
-    setInterval(function() {
-      if (window._driverMap) {
-        window._driverMap.invalidateSize();
-      }
-    }, 2000); // Check every 2s until map renders correctly
+    if (window.ResizeObserver && mapSection) {
+      new ResizeObserver(function () { window._driverMap?.invalidateSize(); }).observe(mapSection);
+    }
     // Also on window resize
     window.addEventListener('resize', function() {
       if (window._driverMap) window._driverMap.invalidateSize();
@@ -275,22 +273,6 @@
         document.getElementById('dchat-send').click();
       });
     });
-
-    // ─── SOS Button ─────────────────────────────────────────────────────────
-    var sosBtn = document.getElementById('btn-sos');
-    if (sosBtn) {
-      sosBtn.addEventListener('click', function() {
-        if (confirm('Enviar alerta SOS a la central?')) {
-          // Will be handled by driver.js if socket is connected
-          if (window._driverSocket && window._driverSocket.connected) {
-            window._driverSocket.emit('sos', { timestamp: new Date().toISOString() });
-          }
-          alert('Alerta SOS enviada a la central');
-        }
-      });
-    }
-
- if (g) g.disabled = false;
 
     // ─── Avatar initial ─────────────────────────────────────────────────────
     function updateAvatar(name) {

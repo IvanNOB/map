@@ -9,6 +9,7 @@ router.get("/:driverId", requireAuth, async (req, res) => {
   const driverId = parseInt(req.params.driverId, 10);
   if (!driverId) return res.status(400).json({ error: "driverId invalido" });
 
+  if (!["admin","driver"].includes(req.user.role)) return res.status(403).json({error:"Chat restringido"});
   // Drivers can only read their own conversation
   if (req.user.role === "driver" && req.user.id !== driverId) {
     return res.status(403).json({ error: "No autorizado" });
