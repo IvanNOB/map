@@ -246,6 +246,14 @@ if (isPostgres) {
 /** Create tables and indexes. Call once at startup. */
 export async function init() {
   registerShutdownHandlers();
+  if (isPostgres && process.env.DB_SCHEMA_MANAGED_EXTERNALLY === "true") {
+    // The deployment role applies migrations. Verify the schema with runtime permissions.
+    await impl.get(`SELECT d.last_location_at, d.gps_accuracy, d.heading, o.restaurant_id,
+      e.captured_at, s.closed, h.hours, r.entry_key
+      FROM drivers d, orders o, location_events e, driver_location_sessions s,
+           restaurant_hours h, restaurant_entries r LIMIT 0`);
+    return;
+  }
   if (isPostgres) {
     await impl.exec(`
       CREATE TABLE IF NOT EXISTS users (
