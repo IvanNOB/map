@@ -6,8 +6,7 @@
  * Uso:  npm run test:backup-local
  *
  * Qué hace:
- *   1. Instala un Firestore falso (tests/firestore-stub) en lugar de
- *      firebase-admin, moviendo el paquete real a node_modules/.firebase-admin-real.
+ *   1. Carga el simulador de Firestore únicamente en el proceso de prueba.
  *   2. Arranca el servidor en modo SQLite, crea un repartidor y cambia un ajuste.
  *   3. Fuerza una copia con POST /api/backup/run y comprueba los documentos.
  *   4. Mata el proceso y BORRA el archivo SQLite (simula el disco efímero de
@@ -19,20 +18,17 @@
  * NUNCA toca `db/data.sqlite` ni datos reales.
  * ─────────────────────────────────────────────────────────────────────────────
  */
-import { spawn, execSync } from "node:child_process";
-import { existsSync, readFileSync, rmSync, cpSync, renameSync } from "node:fs";
+import { spawn } from "node:child_process";
+import { existsSync, readFileSync, rmSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { setTimeout as sleep } from "node:timers/promises";
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
-const MODULES = join(ROOT, "node_modules");
-const ADMIN = join(MODULES, "firebase-admin");
-const ADMIN_REAL = join(MODULES, ".firebase-admin-real");
-const STUB_SRC = join(ROOT, "tests", "firestore-stub");
-const DB = join(tmpdir(), "map-backup-test.sqlite");
-const STUB_DATA = join(tmpdir(), "map-backup-test-firestore.json");
+const TEMP = mkdtempSync(join(tmpdir(), "ghost-backup-"));
+const DB = join(TEMP,"data.sqlite");
+const STUB_DATA = join(TEMP,"firestore.json");
 const PORT = Number(process.env.TEST_PORT || 3122);
 const BASE = `http://127.0.0.1:${PORT}`;
 
@@ -45,33 +41,13 @@ function check(name, condition, extra = "") {
   console.log(`${condition ? "PASS" : "FAIL"} - ${name}${extra ? "  ::  " + extra : ""}`);
 }
 
-function installStub() {
-  if (!existsSync(join(ADMIN, "package.json"))) {
-    console.error("No está instalado node_modules/firebase-admin. Ejecuta primero: npm install");
-    process.exit(1);
-  }
-  if (existsSync(ADMIN_REAL)) rmSync(ADMIN_REAL, { recursive: true, force: true });
-  renameSync(ADMIN, ADMIN_REAL);
-  cpSync(STUB_SRC, ADMIN, { recursive: true });
-  console.log("Stub de firebase-admin instalado temporalmente.\n");
-}
-
-function restoreAdmin() {
-  try {
-    if (existsSync(ADMIN)) rmSync(ADMIN, { recursive: true, force: true });
-    if (existsSync(ADMIN_REAL)) renameSync(ADMIN_REAL, ADMIN);
-  } catch (err) {
-    console.error("\n⚠️  No se pudo restaurar node_modules/firebase-admin:", err.message);
-    console.error(`   Hazlo a mano: renombra "${ADMIN_REAL}" como "${ADMIN}".`);
-  }
-}
-
 function startServer() {
-  child = spawn(process.execPath, ["server.js"], {
+  child = spawn(process.execPath, ["--experimental-loader", "./tests/firestore-stub/loader.mjs", "server.js"], {
     cwd: ROOT,
     env: {
       ...process.env,
       PORT: String(PORT),
+      BIND_HOST: "127.0.0.1",
       NODE_ENV: "production",
       DB_PATH: DB,
       // Sin DATABASE_URL → modo SQLite, para poder borrar el archivo y probar la restauración.
@@ -94,10 +70,10 @@ function startServer() {
 
 async function stopServer() {
   if (!child) return;
-  try {
-    execSync(`taskkill /PID ${child.pid} /T /F`, { stdio: "ignore" });
-  } catch (_) {
-    /* ya estaba detenido */
+  if (child.exitCode === null && child.signalCode === null) {
+    const exited = new Promise(resolve => child.once("exit",resolve));
+    child.kill("SIGKILL");
+    await exited;
   }
   child = null;
   await sleep(1500);
@@ -145,7 +121,7 @@ function readStubData() {
   return existsSync(STUB_DATA) ? JSON.parse(readFileSync(STUB_DATA, "utf8")) : null;
 }
 
-installStub();
+
 
 try {
   if (existsSync(DB)) rmSync(DB);
@@ -239,7 +215,7 @@ try {
   check("La prueba se ejecutó sin excepciones", false, err.stack);
 } finally {
   await stopServer();
-  restoreAdmin();
+
   if (existsSync(DB)) rmSync(DB);
   if (existsSync(STUB_DATA)) rmSync(STUB_DATA);
 }

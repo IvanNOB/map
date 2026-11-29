@@ -158,9 +158,11 @@ export default function createOrdersRouter(io) {
   // ─── GET /api/orders/:id/route ─────────────────────────────────────────────
 
   router.get("/:id/route", requireAuth, async (req, res) => {
-    const order = await db.get("SELECT id FROM orders WHERE id = ?", [req.params.id]);
+    const order = await db.get("SELECT id,driver_id FROM orders WHERE id = ?", [req.params.id]);
     if (!order) return res.status(404).json({ error: "Orden no encontrada" });
 
+    if (req.user.role !== "admin" && !(req.user.role === "driver" && order.driver_id === req.user.id))
+      return res.status(403).json({error:"Ruta restringida"});
     const route = await db.all(
       "SELECT lat, lng, timestamp FROM location_history WHERE order_id = ? ORDER BY timestamp ASC",
       [req.params.id]
@@ -256,10 +258,23 @@ export default function createOrdersRouter(io) {
       pickup_lng = prof ? prof.lng : pickup_lng;
     }
 
+    if (req.user.role === "admin" && req.body.restaurant_id != null) {
+      const requested = Number(req.body.restaurant_id);
+      if (!Number.isSafeInteger(requested) || !await db.get("SELECT user_id FROM restaurants WHERE user_id = ?", [requested]))
+        return res.status(400).json({error:"Restaurante no registrado"});
+      restaurant_id = requested;
+    }
     if (!customer_name) {
       return res.status(400).json({ error: "El nombre del cliente es obligatorio" });
     }
 
+    let initialDriver = null;
+    if (req.body.initial_driver_id != null) {
+      initialDriver = Number(req.body.initial_driver_id);
+      if (req.user.role !== "admin") return res.status(403).json({error:"Solo despacho puede asignar"});
+      if (!Number.isSafeInteger(initialDriver) || !await db.get("SELECT user_id FROM drivers WHERE user_id=? AND status!='offline'",[initialDriver]))
+        return res.status(400).json({error:"El repartidor ya no está disponible"});
+    }
     // Normalize phone to +57 format
     const normalizedPhone = normalizePhone(customer_phone);
 
@@ -271,8 +286,8 @@ export default function createOrdersRouter(io) {
       try {
         const info = await db.run(
           `INSERT INTO orders (code, customer_name, customer_phone, pickup_address, pickup_lat, pickup_lng,
-                               dropoff_address, dropoff_lat, dropoff_lng, items, notes, amount, payment_method)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                               dropoff_address, dropoff_lat, dropoff_lng, items, notes, amount, payment_method, restaurant_id,driver_id,status,assigned_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [
             code,
             customer_name,
@@ -286,7 +301,7 @@ export default function createOrdersRouter(io) {
             items || null,
             notes || null,
             amount || getDeliveryFare(),
-            payment_method || "cash",
+            payment_method || "cash", restaurant_id,initialDriver,initialDriver ? "assigned" : "pending",initialDriver ? new Date().toISOString() : null,
           ]
         );
         order = await db.get("SELECT * FROM orders WHERE id = ?", [info.lastInsertRowid]);
@@ -339,19 +354,16 @@ export default function createOrdersRouter(io) {
       order = await db.get("SELECT * FROM orders WHERE id = ?", [order.id]);
     }
 
-    // Restaurant source (the order was sent by a restaurant)
-    if (restaurant_id) {
-      await db.run("UPDATE orders SET restaurant_id = ? WHERE id = ?", [restaurant_id, order.id]);
-      order = await db.get("SELECT * FROM orders WHERE id = ?", [order.id]);
-    }
-
     // Emit to admins
     io.to("admins").emit("order:new", order);
     notifyAdmins(io, "order_new", order);
     logActivity(req.user, "order_created", "Pedido " + order.code + " creado");
 
     // Emit to ALL online drivers so they can compete to accept it
-    io.to("drivers").emit("order:available", order);
+    if (initialDriver) {
+      io.to(`driver:${initialDriver}`).emit("order:assigned",order);
+      sendPush(initialDriver,{title:"Pedido asignado",body:order.code,url:"/driver.html"});
+    } else io.to("drivers").emit("order:available", order);
 
     // Push to all admins
     db.all("SELECT id FROM users WHERE role = 'admin'").then((admins) => {
@@ -359,7 +371,7 @@ export default function createOrdersRouter(io) {
     }).catch(() => {});
 
     // Push to all online drivers
-    db.all("SELECT user_id as id FROM drivers WHERE status = 'available'").then((onlineDrivers) => {
+    if (!initialDriver) db.all("SELECT user_id as id FROM drivers WHERE status = 'available'").then((onlineDrivers) => {
       onlineDrivers.forEach((d) => sendPush(d.id, { title: "Nuevo pedido disponible!", body: order.code + " - " + (order.dropoff_address || "Aceptar para ver detalles"), url: "/driver.html" }));
     }).catch(() => {});
 
@@ -592,6 +604,7 @@ export default function createOrdersRouter(io) {
   // ─── POST /api/orders/:id/status ───────────────────────────────────────────
 
   router.post("/:id/status", requireAuth, async (req, res) => {
+    if (!["admin","driver"].includes(req.user.role)) return res.status(403).json({error:"Sin acceso al despacho"});
     const { status } = req.body || {};
     const order = await db.get("SELECT * FROM orders WHERE id = ?", [req.params.id]);
     if (!order) return res.status(404).json({ error: "Orden no encontrada" });
@@ -621,8 +634,8 @@ export default function createOrdersRouter(io) {
         req.params.id,
       ]);
     } else if (status === "picked_up") {
-      await db.run("UPDATE orders SET status = ?, picked_up_at = datetime('now') WHERE id = ?", [
-        status,
+      await db.run("UPDATE orders SET status = ?, picked_up_at = ? WHERE id = ?", [
+        status,new Date().toISOString(),
         req.params.id,
       ]);
     } else if (status === "on_the_way") {
@@ -640,7 +653,7 @@ export default function createOrdersRouter(io) {
     io.to("admins").emit("order:status", updated);
 
     // Emit to tracking room
-    io.to(`tracking:${updated.code}`).emit("order:status", updated);
+    io.to(`tracking:${updated.code}`).emit("order:status", {code:updated.code,status:updated.status});
 
     if (status === "delivered") {
       notifyAdmins(io, "order_delivered", updated);

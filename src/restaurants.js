@@ -16,6 +16,16 @@ router.get("/", requireAuth, requireRole("admin"), async (req, res) => {
   res.json(rows);
 });
 
+// Active kitchen board is independent of the dispatcher order filter.
+router.get("/:id/board", requireAuth, requireRole("admin"), async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isSafeInteger(id) || id < 1) return res.status(400).json({error:"Restaurante inválido"});
+  const rows = await db.all(`SELECT code, items, status, created_at FROM orders
+    WHERE restaurant_id = ? AND archived = 0 AND status IN ('pending','assigned','picked_up','on_the_way')
+    ORDER BY created_at, id`, [id]);
+  res.json(rows);
+});
+
 // GET /api/restaurants/me - own profile (restaurant)
 router.get("/me", requireAuth, async (req, res) => {
   if (req.user.role !== "restaurant") return res.status(403).json({ error: "Solo restaurantes" });

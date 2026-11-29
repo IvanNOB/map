@@ -35,14 +35,14 @@ router.get("/:code", async (req, res) => {
 
   if (order.driver_id) {
     driver = await db.get(
-      `SELECT u.name, d.vehicle, d.plate, d.lat, d.lng
+      `SELECT u.name, d.vehicle, d.plate, d.lat, d.lng, d.last_location_at
        FROM users u
        JOIN drivers d ON d.user_id = u.id
        WHERE u.id = ?`,
       [order.driver_id]
     );
 
-    if (driver && !isActive) {
+    if (driver && (!isActive || !order.picked_up_at || !driver.last_location_at || Date.parse(driver.last_location_at) < Date.parse(order.picked_up_at))) {
       driver.lat = null;
       driver.lng = null;
     }
@@ -61,11 +61,11 @@ router.get("/:code", async (req, res) => {
   }
 
   // Fetch location history (route) for this order
-  const route = await db.all(
+  const route = isActive && order.picked_up_at ? await db.all(
     `SELECT lat, lng, timestamp FROM location_history
-     WHERE order_id = ? ORDER BY timestamp ASC`,
-    [order.id]
-  );
+     WHERE order_id = ? AND driver_id = ? AND ${db.isPostgres ? "timestamp >= ?::timestamp" : "julianday(timestamp) >= julianday(?)"} ORDER BY timestamp ASC`,
+    [order.id,order.driver_id,order.picked_up_at]
+  ) : [];
 
   const proof = await db.get("SELECT order_id FROM order_proofs WHERE order_id = ?", [order.id]);
 

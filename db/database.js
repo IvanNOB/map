@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync, existsSync } from "fs";
+import { readFileSync, writeFileSync, renameSync, existsSync } from "fs";
 import { fileURLToPath } from "url";
 import { dirname, join } from "path";
 
@@ -104,6 +104,22 @@ if (isPostgres) {
 
   impl = {
     isPostgres: true,
+    // The first statement claims a unique event. A duplicate skips all side effects.
+    async eventBatch(statements) {
+      const client = await pool.connect();
+      try {
+        await client.query("BEGIN");
+        const results = [];
+        for (const [sql, params] of statements) {
+          const result = await client.query(translate(sql), params);
+          results.push({changes:result.rowCount, rows:result.rows});
+          if (results.length === 1 && !result.rowCount) break;
+        }
+        await client.query("COMMIT");
+        return results;
+      } catch (error) { await client.query("ROLLBACK"); throw error; }
+      finally { client.release(); }
+    },
     async run(sql, params = []) {
       let s = translate(sql);
       const isInsert = /^\s*insert/i.test(sql);
@@ -158,6 +174,29 @@ if (isPostgres) {
 
   impl = {
     isPostgres: false,
+    async eventBatch(statements) {
+      const results = [];
+      raw.run("BEGIN");
+      try {
+        for (const [sql, params] of statements) {
+          const stmt = raw.prepare(sql);
+          const rows = [];
+          try {
+            stmt.bind(params);
+            while (stmt.step()) rows.push(stmt.getAsObject());
+          } finally { stmt.free(); }
+          results.push({changes:raw.getRowsModified(), rows});
+          if (results.length === 1 && !results[0].changes) break;
+        }
+        raw.run("COMMIT");
+      } catch (error) { raw.run("ROLLBACK"); throw error; }
+      // sql.js is in memory. Finish the disk write before acknowledging the event.
+      dirty = true;
+      writeFileSync(DB_PATH + ".next", Buffer.from(raw.export()));
+      renameSync(DB_PATH + ".next", DB_PATH);
+      dirty = false;
+      return results;
+    },
     async run(sql, params = []) {
       raw.run(sql, params.length ? params : undefined);
       dirty = true;
@@ -548,6 +587,10 @@ export async function init() {
     try { await impl.exec("ALTER TABLE places ADD COLUMN image TEXT"); } catch (_) {}
     impl._save();
   }
+  await impl.exec(`CREATE INDEX IF NOT EXISTS idx_orders_restaurant_created ON orders(restaurant_id, created_at);
+    CREATE INDEX IF NOT EXISTS idx_orders_created ON orders(created_at);
+    CREATE INDEX IF NOT EXISTS idx_location_receipts_time ON location_events(received_at);`);
+
 }
 
 /** SQL fragment for an integer COUNT(*) (pg returns bigint as string otherwise). */

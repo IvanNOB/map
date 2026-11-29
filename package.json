@@ -14,7 +14,7 @@
     "verify:firestore": "node scripts/verify-backup.mjs",
     "test:backup-local": "node scripts/test-backup-local.mjs",
     "test:gps": "node --test tests/location-protocol.test.js tests/location-service.test.js",
-    "test": "npm run test:gps && npm run test:backup-local"
+    "test": "npm run test:gps && node tests/operations-e2e.mjs && npm run test:backup-local"
   },
   "engines": {
     "node": ">=22"

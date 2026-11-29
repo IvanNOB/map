@@ -250,9 +250,11 @@
   // Sends driver:sos socket event with current position, vibrates long
   // ═══════════════════════════════════════════════════════════════════════════════
   function triggerSOS() {
-    var pos = lastPos || { lat: 0, lng: 0 };
+    if (!socket?.connected) { showToast("Sin conexión con la central", "error"); return; }
+    if (!confirm("¿Enviar una alerta SOS a la central?")) return;
+    var pos = sharing && lastPos ? {lat:lastPos.lat,lng:lastPos.lng} : {};
     if (socket && socket.connected) {
-      socket.emit('driver:sos', { lat: pos.lat, lng: pos.lng, timestamp: new Date().toISOString() });
+      socket.emit('driver:sos', { ...pos, timestamp: new Date().toISOString() });
     }
     showToast('SOS enviado a la central', 'warning');
     if (navigator.vibrate) navigator.vibrate(1000);
@@ -279,6 +281,7 @@
         showLogin();
       }
     } catch (e) {
+      console.error("No se pudo iniciar la interfaz del repartidor",e);
       showLogin();
     }
   }
@@ -300,7 +303,7 @@
     initSOSButton();
     initBatteryMonitor();
     initActiveOrderBar();
-    initWeeklyTab();
+    document.querySelector('[data-panel="panel-semana"]').onclick = loadWeeklyEarnings;
     scheduleEndOfDaySummary();
     showTutorialIfNeeded();
     // Request notification permission + subscribe to push
@@ -345,6 +348,8 @@
 
   function logout() {
     stopSharing();
+    consentLocation.checked = false;
+    btnShareLocation.disabled = true;
     token = '';
     localStorage.removeItem('driver_token');
     currentUser = null;
@@ -708,9 +713,9 @@
 
   // ─── Location Sharing ──────────────────────────────────────────────────────
 
-  consentLocation.checked = localStorage.getItem("gps_consent") === "true";
+  consentLocation.checked = false;
   consentLocation.addEventListener("change", function () {
-    localStorage.setItem("gps_consent", consentLocation.checked ? "true" : "false");
+
     btnShareLocation.disabled = !consentLocation.checked;
     if (!consentLocation.checked && sharing) stopSharing();
   });
@@ -773,6 +778,7 @@
   }
   setTimeout(updateBgStatus, 1200);
 
+  var gpsSession = 0;
   var bgWatcherId = null;
   var lastPos = null;
   var heartbeat = null;
@@ -830,10 +836,12 @@
   var flushingLocationOutbox = false;
   async function flushLocationOutbox() {
     if (!sharing || flushingLocationOutbox || !window.LocationOutbox || !navigator.onLine) return;
+    const session = gpsSession;
     flushingLocationOutbox = true;
     try {
       var pending = await window.LocationOutbox.list();
       for (var i = 0; i < pending.length; i++) {
+        if (!sharing || session !== gpsSession) break;
         try {
           await transmitLocation(pending[i]);
           await window.LocationOutbox.remove(pending[i].event_id);
@@ -849,17 +857,24 @@
   }
 
   async function postLocation(event) {
-    setGpsReadout("Ubicacion recibida; esperando confirmacion", "pending");
+    const session = gpsSession;
+    setGpsReadout("Ubicación recibida; esperando confirmacion", "pending");
     try {
-      if (window.LocationOutbox) await window.LocationOutbox.enqueue(event);
+      let queued = false;
+      if (window.LocationOutbox) {
+        try { await window.LocationOutbox.enqueue(event); queued = true; } catch { /* Send live if storage is unavailable. */ }
+      }
+      if (!sharing || session !== gpsSession) { if (queued) await window.LocationOutbox.remove(event.event_id); return; }
+      const sent = performance.now();
       var result = await transmitLocation(event);
       if (window.LocationOutbox) await window.LocationOutbox.remove(event.event_id);
-      var latency = Math.max(0, Date.now() - Date.parse(result.received_at || new Date().toISOString()));
-      setGpsReadout("GPS confirmado; precision " + (event.accuracy == null ? "no reportada" : Math.round(event.accuracy) + " m") + " - " + latency + " ms", "online");
+      if (!sharing || session !== gpsSession) return;
+      var latency = Math.round(performance.now() - sent);
+      setGpsReadout("GPS confirmado; precision " + (event.accuracy == null ? "no reportada" : Math.round(event.accuracy) + " m") + " - " + latency + " ms · " + (result.transport || "GPS"), "online");
       flushLocationOutbox();
       return result;
     } catch (error) {
-      setGpsReadout("Sin confirmacion del servidor; punto guardado para reintento", "error");
+      if (session === gpsSession) setGpsReadout("Sin confirmación del servidor", "error");
       throw error;
     }
   }
@@ -924,6 +939,7 @@
       showToast("Geolocalizacion no disponible en este dispositivo.", "error");
       return;
     }
+    var session = ++gpsSession;
     sharing = true;
     btnShareLocation.classList.add('hidden');
     btnStopLocation.classList.remove('hidden');
@@ -938,6 +954,7 @@
         stale: false,
         distanceFilter: 20,
       }, function (location, error) {
+        if (session !== gpsSession || !sharing) return;
         if (error) {
           if (error.code === 'NOT_AUTHORIZED') {
             setGpsReadout("Permiso GPS denegado", "error");
@@ -948,7 +965,11 @@
           return;
         }
         if (location) sendLocation(location.latitude, location.longitude, location.speed, location.bearing, location.accuracy, location.time);
-      }).then(function (id) { bgWatcherId = id; }).catch(function () {
+      }).then(function (id) {
+        if (session !== gpsSession || !sharing) return bg.removeWatcher({ id });
+        bgWatcherId = id;
+      }).catch(function () {
+        if (session !== gpsSession) return;
         sharing = false;
         stopHeartbeat();
         btnShareLocation.classList.remove('hidden');
@@ -966,6 +987,7 @@
     acquireWakeLock();
     watchId = navigator.geolocation.watchPosition(
       function (pos) {
+        if (session !== gpsSession || !sharing) return;
         var coords = pos.coords;
         sendLocation(coords.latitude, coords.longitude, coords.speed, coords.heading, coords.accuracy, pos.timestamp);
       },
@@ -978,6 +1000,12 @@
   }
 
   function stopSharing() {
+    gpsSession++;
+    lastPos = null;
+    toggleOnline.checked = false;
+    document.getElementById("online-toggle").classList.remove("active");
+    statusLabel.textContent = "Conectarme";
+    setGpsReadout("GPS detenido", "offline");
     var bg = bgPlugin();
     if (bg && bgWatcherId) {
       bg.removeWatcher({ id: bgWatcherId });
@@ -1004,8 +1032,8 @@
     if (map) return;
     map = L.map('driver-map').setView([1.33488, -74.84289], 13);
     window._driverMap = map; // Expose for invalidateSize from HTML
-    var darkMatter = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-      attribution: '&copy; CartoDB', maxZoom: 19,
+    var streetLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>', maxZoom: 19,
     });
     var satellite = L.tileLayer(
       'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
@@ -1022,8 +1050,8 @@
         attribution: '&copy; IGAC - Ortoimagen Colombia 2024',
       }
     );
-    darkMatter.addTo(map);
-    L.control.layers({ 'Dark Ghost': darkMatter, 'Satelital': satellite, 'IGAC 2024': igacOrtho }, null, { position: 'topright' }).addTo(map);
+    streetLayer.addTo(map);
+    L.control.layers({ 'Calles': streetLayer, 'Satelital': satellite, 'IGAC 2024': igacOrtho }, null, { position: 'topright' }).addTo(map);
 
     // Center on me button
     var CenterControl = L.Control.extend({
@@ -1125,7 +1153,7 @@
 
   async function loadEarnings() {
     if (!currentUser) return;
-    var today = new Date().toISOString().slice(0, 10);
+    var today = new Date(Date.now()-5*3600000).toISOString().slice(0, 10);
     try {
       var res = await fetch('/api/reports/my-earnings?from=' + today + '&to=' + today, { headers: apiHeaders() });
       if (!res.ok) return;
@@ -1134,7 +1162,7 @@
       var d = document.getElementById('earn-deliveries');
       var p = document.getElementById('earn-pct');
       if (v) v.textContent = '$' + Number(e.earning || 0).toLocaleString();
-      if (d) d.textContent = (e.deliveries || 0) + ' entregas';
+      if (d) d.textContent = e.deliveries || 0;
       if (p) p.textContent = 'Comision ' + (e.commission_pct || 0) + '%';
     } catch (err) {}
   }
@@ -1469,15 +1497,7 @@
   // Red circular button fixed at bottom-right of map, sends driver:sos event
   // ═══════════════════════════════════════════════════════════════════════════════
   function initSOSButton() {
-    if (document.getElementById('sos-btn')) return;
-    var mapSection = document.querySelector('.drv-map-section');
-    if (!mapSection) return;
-    var btn = document.createElement('button');
-    btn.id = 'sos-btn';
-    btn.textContent = 'SOS';
-    btn.style.cssText = 'position:absolute;bottom:80px;right:12px;z-index:900;width:50px;height:50px;border-radius:50%;background:#ef4444;color:#fff;font-weight:900;font-size:0.8rem;border:3px solid #fff;cursor:pointer;box-shadow:0 4px 12px rgba(239,68,68,0.5);';
-    btn.addEventListener('click', triggerSOS);
-    mapSection.appendChild(btn);
+    document.getElementById('btn-sos').onclick = triggerSOS;
   }
 
 
@@ -1528,79 +1548,20 @@
   // FEATURE 4: WEEKLY HISTORY TAB ("📊 Mi Semana")
   // Third tab showing total earnings, deliveries, avg delivery time for the week
   // ═══════════════════════════════════════════════════════════════════════════════
-  function initWeeklyTab() {
-    // Add a third tab button
-    var tabsContainer = document.querySelector('.drv-tabs');
-    if (!tabsContainer || document.getElementById('tab-weekly')) return;
-
-    var weekTab = document.createElement('button');
-    weekTab.className = 'drv-tab';
-    weekTab.id = 'tab-weekly';
-    weekTab.setAttribute('data-panel', 'panel-weekly');
-    weekTab.textContent = '📊 Mi Semana';
-    tabsContainer.appendChild(weekTab);
-
-    // Create the panel
-    var bottom = document.querySelector('.drv-bottom');
-    if (!bottom) return;
-    var panel = document.createElement('div');
-    panel.id = 'panel-weekly';
-    panel.className = 'drv-panel hidden';
-    panel.innerHTML = '<div id="weekly-stats" style="padding:0.5rem;"><p style="color:var(--text-muted);text-align:center;">Cargando datos de la semana...</p></div>';
-    bottom.appendChild(panel);
-
-    // Bind tab click (same logic as other tabs in driver.html)
-    weekTab.addEventListener('click', function () {
-      document.querySelectorAll('.drv-tab').forEach(function (t) { t.classList.remove('active'); });
-      weekTab.classList.add('active');
-      document.querySelectorAll('.drv-panel').forEach(function (p) { p.classList.add('hidden'); });
-      panel.classList.remove('hidden');
-      loadWeeklyStats();
-    });
-  }
-
-  async function loadWeeklyStats() {
-    var container = document.getElementById('weekly-stats');
-    if (!container || !currentUser) return;
-
-    // Calculate Monday of this week
-    var now = new Date();
-    var day = now.getDay(); // 0=Sun
-    var diffToMon = (day === 0 ? 6 : day - 1);
-    var monday = new Date(now);
-    monday.setDate(now.getDate() - diffToMon);
-    var fromStr = monday.toISOString().slice(0, 10);
-    var toStr = now.toISOString().slice(0, 10);
-
+  async function loadWeeklyEarnings() {
+    const local = new Date(Date.now() - 5*3600000);
+    const end = local.toISOString().slice(0,10);
+    local.setUTCDate(local.getUTCDate() - (local.getUTCDay()+6)%7);
     try {
-      var res = await fetch('/api/reports/my-earnings?from=' + fromStr + '&to=' + toStr, { headers: apiHeaders() });
-      if (!res.ok) { container.innerHTML = '<p style="color:var(--text-muted);text-align:center;">Error cargando datos</p>'; return; }
-      var data = await res.json();
-
-      var earning = Number(data.earning || 0).toLocaleString();
-      var deliveries = data.deliveries || 0;
-      var avgTime = data.avg_delivery_minutes ? Math.round(data.avg_delivery_minutes) + ' min' : 'N/A';
-
-      container.innerHTML =
-        '<div style="display:flex;gap:0.8rem;flex-wrap:wrap;justify-content:center;padding:1rem 0;">' +
-          '<div style="text-align:center;flex:1;min-width:100px;padding:1rem;background:var(--bg-alt);border-radius:12px;border:1px solid var(--border);">' +
-            '<div style="font-size:1.4rem;font-weight:700;color:var(--gold);">$' + earning + '</div>' +
-            '<div style="font-size:0.7rem;color:var(--text-muted);margin-top:0.3rem;">GANANCIA SEMANAL</div>' +
-          '</div>' +
-          '<div style="text-align:center;flex:1;min-width:100px;padding:1rem;background:var(--bg-alt);border-radius:12px;border:1px solid var(--border);">' +
-            '<div style="font-size:1.4rem;font-weight:700;color:var(--success);">' + deliveries + '</div>' +
-            '<div style="font-size:0.7rem;color:var(--text-muted);margin-top:0.3rem;">ENTREGAS</div>' +
-          '</div>' +
-          '<div style="text-align:center;flex:1;min-width:100px;padding:1rem;background:var(--bg-alt);border-radius:12px;border:1px solid var(--border);">' +
-            '<div style="font-size:1.4rem;font-weight:700;color:var(--primary);">' + avgTime + '</div>' +
-            '<div style="font-size:0.7rem;color:var(--text-muted);margin-top:0.3rem;">PROMEDIO ENTREGA</div>' +
-          '</div>' +
-        '</div>';
-    } catch (e) {
-      container.innerHTML = '<p style="color:var(--text-muted);text-align:center;">Error de conexion</p>';
-    }
+      const res = await apiFetch('/api/reports/my-earnings?from=' + local.toISOString().slice(0,10) + '&to=' + end);
+      if (!res.ok) throw Error();
+      const data = await res.json();
+      document.getElementById('weekly-earnings').textContent = '$' + data.earning.toLocaleString('es-CO');
+      document.getElementById('weekly-deliveries').textContent = data.deliveries;
+      document.getElementById('weekly-avg-time').textContent = data.minutes == null ? 'Sin datos' : Math.round(data.minutes)+' min';
+      document.getElementById('weekly-commission').textContent = data.commission_pct+' %';
+    } catch { showToast('No se pudo cargar el resumen semanal','error'); }
   }
-
 
   // ═══════════════════════════════════════════════════════════════════════════════
   // FEATURE 13: END-OF-DAY SUMMARY
@@ -1691,8 +1652,8 @@
           '</div>' +
         '</div>';
 
-      document.getElementById('tut-skip').addEventListener('click', closeTutorial);
-      document.getElementById('tut-next').addEventListener('click', function () {
+      overlay.querySelector('#tut-skip').addEventListener('click', closeTutorial);
+      overlay.querySelector('#tut-next').addEventListener('click', function () {
         if (currentSlide < slides.length - 1) {
           currentSlide++;
           renderSlide();

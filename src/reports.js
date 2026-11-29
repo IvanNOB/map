@@ -4,24 +4,23 @@ import db, { COUNT_INT } from "../db/database.js";
 import { requireAuth, requireRole } from "./auth.js";
 import { getSettingsMap } from "./settings.js";
 
+import { reportPeriod } from "./report-period.js";
 const router = Router();
+router.use(["/orders","/summary","/dashboard"], (req,res,next) => {
+  try { req.period = reportPeriod(req.query); next(); }
+  catch (error) { res.status(400).json({error: error.message}); }
+});
 
 // date(col) = ?  vs  col::date = ?::date
 const dateEq = (col) => (db.isPostgres ? `${col}::date = ?::date` : `date(${col}) = ?`);
 
 // ─── GET /api/reports/dashboard - advanced stats (admin) ────────────────────
 router.get("/dashboard", requireAuth, requireRole("admin"), async (req, res) => {
-  const today = new Date().toISOString().slice(0, 10);
-
-  // Orders per hour (today)
-  const hourExpr = db.isPostgres
-    ? "EXTRACT(HOUR FROM created_at)::int"
-    : "CAST(strftime('%H', created_at) AS INTEGER)";
+  const { where, params } = req.period;
+  const local = db.isPostgres ? "o.created_at - interval '5 hours'" : "datetime(o.created_at, '-5 hours')";
+  const hourExpr = db.isPostgres ? `EXTRACT(HOUR FROM (${local}))::int` : `CAST(strftime('%H', ${local}) AS INTEGER)`;
   const hourRows = await db.all(
-    `SELECT ${hourExpr} AS hour, ${COUNT_INT} AS count
-     FROM orders WHERE ${dateEq("created_at")}
-     GROUP BY ${hourExpr} ORDER BY hour`,
-    [today]
+    `SELECT ${hourExpr} AS hour, COUNT(*) AS count FROM orders o ${where} GROUP BY 1 ORDER BY 1`, params
   );
   const ordersByHour = Array(24).fill(0);
   for (const r of hourRows) {
@@ -30,15 +29,13 @@ router.get("/dashboard", requireAuth, requireRole("admin"), async (req, res) => 
   }
 
   // Driver ranking (by deliveries, all time)
-  const ranking = await db.all(
-    `SELECT u.name,
-            (SELECT ${COUNT_INT} FROM orders o WHERE o.driver_id = u.id AND o.status = 'delivered') AS deliveries,
-            (SELECT ROUND(AVG(rating), 1) FROM orders o WHERE o.driver_id = u.id AND o.rating IS NOT NULL) AS avg_rating
-     FROM users u WHERE u.role = 'driver'
-     ORDER BY deliveries DESC`
-  );
-
+  const ranking = await db.all(`SELECT u.name, COUNT(*) AS deliveries, AVG(o.rating) AS avg_rating
+    FROM orders o JOIN users u ON u.id=o.driver_id ${where} AND o.status='delivered'
+    GROUP BY u.id,u.name ORDER BY deliveries DESC,u.name`, params);
+  const daily = await db.all(`SELECT date(${local}) AS day, SUM(o.amount) AS amount
+    FROM orders o ${where} AND o.status='delivered' GROUP BY 1 ORDER BY 1`, params);
   res.json({
+    daily,
     orders_by_hour: ordersByHour,
     driver_ranking: ranking.map((r) => ({
       name: r.name,
@@ -108,21 +105,20 @@ router.get("/my-earnings", requireAuth, async (req, res) => {
   const settings = await getSettingsMap();
   const pct = Number(settings.driver_commission_pct) || 0;
 
-  const { from, to } = req.query;
-  let where = "WHERE status = 'delivered' AND driver_id = ?";
-  const params = [req.user.id];
-  if (from) { where += " AND delivered_at >= ?"; params.push(from); }
-  if (to) { where += " AND delivered_at <= ?"; params.push(to + " 23:59:59"); }
-
-  const agg = await db.get(
-    `SELECT ${COUNT_INT} AS deliveries, COALESCE(SUM(amount), 0) AS total FROM orders ${where}`,
-    params
-  );
+  let period;
+  try { period = reportPeriod({from:req.query.from,to:req.query.to}); }
+  catch (e) { return res.status(400).json({error:e.message}); }
+  const where = period.where.replaceAll("o.created_at","o.delivered_at");
+  const duration = db.isPostgres ? "EXTRACT(EPOCH FROM (delivered_at-assigned_at))/60"
+    : "(julianday(delivered_at)-julianday(assigned_at))*1440";
+  const agg = await db.get(`SELECT COUNT(*) AS deliveries, COALESCE(SUM(amount),0) AS total, AVG(${duration}) AS minutes
+    FROM orders o ${where} AND status='delivered' AND driver_id=?`, [...period.params,req.user.id]);
   const total = Number(agg.total) || 0;
   res.json({
     deliveries: Number(agg.deliveries) || 0,
     total: Math.round(total),
     earning: Math.round(total * pct / 100),
+    minutes: agg.minutes==null ? null : Number(agg.minutes),
     commission_pct: pct,
   });
 });
@@ -137,18 +133,9 @@ router.get("/orders", requireAuth, requireRole("admin"), async (req, res) => {
            o.status, o.amount, o.payment_method, o.created_at, o.delivered_at
     FROM orders o
     LEFT JOIN users u ON u.id = o.driver_id
-    WHERE 1=1
+    ${req.period.where}
   `;
-  const params = [];
-
-  if (from) {
-    query += " AND o.created_at >= ?";
-    params.push(from);
-  }
-  if (to) {
-    query += " AND o.created_at <= ?";
-    params.push(to + " 23:59:59");
-  }
+  const params = req.period.params;
 
   query += " ORDER BY o.created_at DESC";
 
@@ -165,47 +152,19 @@ router.get("/orders", requireAuth, requireRole("admin"), async (req, res) => {
 // ─── GET /api/reports/summary?from=DATE&to=DATE ─────────────────────────────
 
 router.get("/summary", requireAuth, requireRole("admin"), async (req, res) => {
-  const { from, to } = req.query;
-
-  let whereClause = "WHERE 1=1";
-  const params = [];
-
-  if (from) {
-    whereClause += " AND created_at >= ?";
-    params.push(from);
-  }
-  if (to) {
-    whereClause += " AND created_at <= ?";
-    params.push(to + " 23:59:59");
-  }
-
-  const totalOrders = (
-    await db.get(`SELECT ${COUNT_INT} as count FROM orders ${whereClause}`, params)
-  ).count;
-
-  const totalRevenue = (
-    await db.get(
-      `SELECT COALESCE(SUM(amount), 0) as total FROM orders ${whereClause} AND status = 'delivered'`,
-      params
-    )
-  ).total;
-
-  // Average delivery time in minutes (dialect-specific)
-  const avgExpr = db.isPostgres
-    ? "AVG(EXTRACT(EPOCH FROM (delivered_at - assigned_at)) / 60)"
-    : "AVG((julianday(delivered_at) - julianday(assigned_at)) * 24 * 60)";
-
-  const avgDeliveryMinutes = (
-    await db.get(
-      `SELECT ${avgExpr} as avg_minutes
-       FROM orders ${whereClause} AND status = 'delivered' AND delivered_at IS NOT NULL AND assigned_at IS NOT NULL`,
-      params
-    )
-  ).avg_minutes;
-
+  const {where: whereClause, params} = req.period;
+  const duration = db.isPostgres
+    ? "EXTRACT(EPOCH FROM (delivered_at - assigned_at))/60"
+    : "(julianday(delivered_at)-julianday(assigned_at))*1440";
+  const summary = period => db.get(`SELECT COUNT(*) AS orders,
+    COALESCE(SUM(CASE WHEN status='delivered' THEN amount ELSE 0 END),0) AS fees,
+    AVG(CASE WHEN status='delivered' THEN ${duration} END) AS minutes FROM orders o ${period.where}`, period.params);
+  const prior = reportPeriod(req.query,true);
+  const [current, previous] = await Promise.all([summary(req.period), prior ? summary(prior) : null]);
+  const {orders:totalOrders, fees:totalRevenue, minutes:avgDeliveryMinutes} = current;
   // Orders by status
   const statusRows = await db.all(
-    `SELECT status, ${COUNT_INT} as count FROM orders ${whereClause} GROUP BY status`,
+    `SELECT status, ${COUNT_INT} as count FROM orders o ${whereClause} GROUP BY status`,
     params
   );
 
@@ -215,6 +174,7 @@ router.get("/summary", requireAuth, requireRole("admin"), async (req, res) => {
   }
 
   res.json({
+    previous,
     total_orders: Number(totalOrders),
     total_revenue: Number(totalRevenue),
     avg_delivery_minutes: avgDeliveryMinutes ? Math.round(Number(avgDeliveryMinutes) * 10) / 10 : null,
@@ -282,12 +242,12 @@ function generatePDF(res, orders, from, to) {
 
   // Summary stats
   const totalOrders = orders.length;
-  const totalRevenue = orders.reduce((sum, o) => sum + (o.amount || 0), 0);
+  const totalRevenue = orders.filter(o => o.status === "delivered").reduce((sum, o) => sum + Number(o.amount || 0), 0);
   const delivered = orders.filter((o) => o.status === "delivered").length;
 
   doc.fontSize(11).text(`Total de ordenes: ${totalOrders}`);
   doc.text(`Ordenes entregadas: ${delivered}`);
-  doc.text(`Ingresos totales: $${totalRevenue.toFixed(2)}`);
+  doc.text(`Tarifas de domicilios entregados: $${totalRevenue.toFixed(2)}`);
   doc.moveDown(1);
 
   // Table header
@@ -318,7 +278,7 @@ function generatePDF(res, orders, from, to) {
       o.status,
       `$${(o.amount || 0).toFixed(2)}`,
       o.payment_method || "",
-      o.created_at?.slice(0, 16) || "",
+      String(o.created_at instanceof Date ? o.created_at.toISOString() : o.created_at).slice(0, 16) || "",
     ];
     const y = doc.y;
     row.forEach((val, i) => {

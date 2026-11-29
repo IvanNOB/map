@@ -15,8 +15,8 @@
   <link rel="stylesheet" href="/css/assistant.css">
   <link rel="stylesheet" href="/css/place-picker.css">
   <link rel="stylesheet" href="/css/ghosty.css">
-  <link rel="stylesheet" href="/css/ops-theme.css">
   <link rel="stylesheet" href="/css/panel-dashboard.css">
+  <link rel="stylesheet" href="/css/ops-theme.css">
   <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 </head>
@@ -55,10 +55,11 @@
   <div id="app" class="app-container hidden">
     <!-- Navbar -->
     <nav class="navbar">
-      <span class="navbar-brand"><span class="brand-logo">👻</span> Servicio Ghost</span>
+      <span class="navbar-brand"><img class="ops-mark" src="/icon.svg" alt=""> Servicio Ghost</span>
       <div class="navbar-tabs">
-        <button class="tab-btn active" data-tab="pedidos">Pedidos y Mapa</button>
+        <button class="tab-btn active" data-tab="pedidos">Despacho</button>
         <button class="tab-btn" data-tab="repartidores">Repartidores</button>
+        <button class="tab-btn" data-tab="restaurantes">Restaurantes</button>
         <button class="tab-btn" data-tab="reportes">Reportes</button>
         <button class="tab-btn" data-tab="actividad">Actividad</button>
         <button class="tab-btn" data-tab="contactos">Contactos</button>
@@ -90,22 +91,23 @@
     <main class="content">
       <!-- Pedidos + Mapa (Consola de despacho) -->
       <section id="view-pedidos">
+        <header class="ops-title"><h1>Centro de operaciones</h1><span>Cartagena del Chairá</span></header>
+            <div class="dispatch-stats">
+              <div class="mini-stat primary"><span class="mini-val" id="stat-active">0</span><span class="mini-lbl"><i data-lucide="package"></i> Activos</span></div>
+              <div class="mini-stat success"><span class="mini-val" id="stat-drivers">0</span><span class="mini-lbl"><i data-lucide="bike"></i> Disponibles</span></div>
+              <div class="mini-stat warning"><span class="mini-val" id="stat-deliveries">0</span><span class="mini-lbl"><i data-lucide="circle-check-big"></i> Entregas hoy</span></div>
+              <div class="mini-stat purple"><span class="mini-val" id="stat-revenue">$0</span><span class="mini-lbl"><i data-lucide="wallet"></i> Ingresos hoy</span></div>
+            </div>
+
         <div class="dispatch">
           <!-- IZQUIERDA: Pedidos -->
           <aside class="dispatch-side">
             <div class="dispatch-side-head">
               <h2>📦 Pedidos</h2>
               <div class="dispatch-actions">
-                <button class="btn btn-primary btn-sm" id="btn-new-order">+ Nuevo</button>
+                <button class="btn btn-primary btn-sm" id="btn-new-order">+ Nuevo pedido</button>
                 <button class="btn btn-outline btn-sm" id="btn-clear-orders" title="Eliminar pedidos"><i data-lucide="trash-2"></i></button>
               </div>
-            </div>
-
-            <div class="dispatch-stats">
-              <div class="mini-stat primary"><span class="mini-val" id="stat-active">0</span><span class="mini-lbl"><i data-lucide="package"></i> Activos</span></div>
-              <div class="mini-stat success"><span class="mini-val" id="stat-drivers">0</span><span class="mini-lbl"><i data-lucide="bike"></i> Disponibles</span></div>
-              <div class="mini-stat warning"><span class="mini-val" id="stat-deliveries">0</span><span class="mini-lbl"><i data-lucide="circle-check-big"></i> Entregas hoy</span></div>
-              <div class="mini-stat purple"><span class="mini-val" id="stat-revenue">$0</span><span class="mini-lbl"><i data-lucide="wallet"></i> Ingresos hoy</span></div>
             </div>
 
             <div class="search-box">
@@ -174,9 +176,17 @@
           <h2 style="font-size:1.1rem;">Repartidores</h2>
           <button class="btn btn-primary btn-sm" id="btn-new-driver" style="margin-left:auto;">+ Nuevo Repartidor</button>
         </div>
+        <div class="ops-filters"><label>Buscar repartidor<input type="search" id="fleet-search" placeholder="Nombre o placa"></label><label>Disponibilidad<select id="fleet-status"><option value="">Todos</option><option value="available">Disponibles</option><option value="busy">En entrega</option><option value="offline">Desconectados</option></select></label></div>
         <div id="drivers-grid" class="drivers-grid"></div>
       </section>
 
+      <section id="view-restaurantes" class="hidden">
+        <header class="ops-title"><h1>Restaurantes</h1><button class="btn btn-outline" id="restaurant-manage">Administrar cuentas</button></header>
+        <div class="partner-layout"><aside class="partner-directory"><label for="partner-search">Buscar establecimiento</label>
+          <input type="search" id="partner-search" placeholder="Nombre del restaurante"><div id="partner-list"></div></aside>
+          <section class="partner-detail"><header><h2 id="partner-name">Pedidos por establecimiento</h2><p id="partner-address"></p><a id="partner-call" class="btn btn-outline hidden">Llamar</a></header>
+          <div id="partner-board" aria-live="polite"></div></section></div>
+      </section>
       <!-- Reportes View -->
       <section id="view-reportes" class="hidden">
         <div class="toolbar">
@@ -192,12 +202,14 @@
               <label for="report-to">Hasta</label>
               <input type="date" id="report-to">
             </div>
+            <div class="form-group"><label for="report-restaurant">Establecimiento</label><select id="report-restaurant"><option value="">Todos</option></select></div>
             <div class="report-actions">
               <button class="btn btn-warning btn-sm" id="btn-export-csv">Exportar CSV</button>
               <button class="btn btn-warning btn-sm" id="btn-export-pdf">Exportar PDF</button>
               <button class="btn btn-primary btn-sm" id="btn-load-summary">Ver Resumen</button>
             </div>
           </div>
+          <p id="period-comparison" role="status"></p>
           <div id="reports-summary" class="summary-grid hidden">
             <div class="summary-card">
               <div class="summary-value" id="summary-total-orders">0</div>
@@ -205,7 +217,7 @@
             </div>
             <div class="summary-card">
               <div class="summary-value" id="summary-total-revenue">$0</div>
-              <div class="summary-label">Ingresos Totales</div>
+              <div class="summary-label">Tarifas de entregas (COP)</div>
             </div>
             <div class="summary-card">
               <div class="summary-value" id="summary-avg-time">0</div>
@@ -230,15 +242,15 @@
               <canvas id="chart-status"></canvas>
             </div>
             <div class="chart-card">
-              <h3>Resumen financiero</h3>
+              <h3>Tarifas de entregas por día (COP)</h3>
               <canvas id="chart-revenue"></canvas>
             </div>
             <div class="chart-card">
-              <h3>Pedidos por hora (hoy)</h3>
+              <h3>Pedidos por hora · Colombia</h3>
               <canvas id="chart-hours"></canvas>
             </div>
             <div class="chart-card">
-              <h3>Ranking de repartidores</h3>
+              <h3>Entregas por repartidor</h3>
               <canvas id="chart-ranking"></canvas>
             </div>
           </div>
@@ -512,7 +524,7 @@
   </div>
 
   <!-- New Order Modal -->
-  <div id="modal-new-order" class="modal-overlay hidden">
+  <div id="modal-new-order" role="dialog" aria-modal="true" aria-labelledby="order-modal-title" class="modal-overlay hidden">
     <div class="modal" style="max-width:680px;">
       <h2 id="order-modal-title"><i data-lucide="zap"></i> Nuevo Pedido</h2>
       <form id="form-new-order" class="order-wizard">
@@ -539,6 +551,7 @@
           </div>
         </div>
 
+        <label class="form-group" id="order-restaurant-label">Establecimiento<select id="order-restaurant" name="restaurant_id"><option value="">Recogida manual</option></select></label>
         <!-- Recogida (aparece al escribir el cliente) -->
         <div class="order-step" data-step="recogida" id="wizard-recogida">
           <div class="form-row">
@@ -592,6 +605,8 @@
           </div>
         </div>
 
+        <div class="ops-notes" aria-label="Notas rápidas"><button type="button" data-quick-note="Llamar antes">Llamar antes</button><button type="button" data-quick-note="Llevar cambio">Llevar cambio</button></div>
+        <label class="form-group" id="initial-driver-label">Asignar al crear<select id="initial-driver"><option value="">Dejar pendiente de asignación</option></select></label>
         <!-- Mapa: opcional, se despliega con un toggle -->
         <button type="button" class="order-map-toggle" id="btn-toggle-map">
           <span class="order-map-toggle-caret">▸</span> <i data-lucide="map"></i> Ubicar en el mapa <span class="order-section-hint">(opcional)</span>
