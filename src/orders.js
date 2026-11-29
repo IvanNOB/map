@@ -65,7 +65,7 @@ export default function createOrdersRouter(io) {
   }
 
   // date(col) = ?  vs  col::date = ?::date
-  const dateEq = (col) => (db.isPostgres ? `${col}::date = ?::date` : `date(${col}) = ?`);
+  const dateEq = (col) => (db.isPostgres ? `(${col} - interval '5 hours')::date = ?::date` : `date(${col}, '-5 hours') = ?`);
 
   // ─── GET /api/orders ───────────────────────────────────────────────────────
 
@@ -116,7 +116,7 @@ export default function createOrdersRouter(io) {
   // NOTE: Must be defined BEFORE /:id to avoid "stats" being treated as an id
 
   router.get("/stats", requireAuth, requireRole("admin"), async (req, res) => {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = new Date(Date.now()-5*3600000).toISOString().slice(0, 10);
 
     const ordersToday = (
       await db.get(`SELECT ${COUNT_INT} as count FROM orders WHERE ${dateEq("created_at")}`, [today])
@@ -667,7 +667,7 @@ export default function createOrdersRouter(io) {
   // ─── POST /api/orders/auto-clean ── archive old delivered/cancelled orders ──
   // Marks delivered/cancelled orders from previous days as archived (not deleted)
   router.post("/auto-clean", requireAuth, requireRole("admin"), async (req, res) => {
-    const today = new Date().toISOString().slice(0, 10); // YYYY-MM-DD
+    const today = new Date(Date.now()-5*3600000).toISOString().slice(0, 10); // YYYY-MM-DD
     const result = await db.run(
       `UPDATE orders SET archived = 1 WHERE status IN ('delivered', 'cancelled') AND date(created_at) < date(?) AND archived = 0`,
       [today]
@@ -705,7 +705,7 @@ export default function createOrdersRouter(io) {
     if (which === "delivered") cond = "WHERE status = 'delivered'";
     else if (which === "cancelled") cond = "WHERE status = 'cancelled'";
     else if (which === "old") {
-      const today = new Date().toISOString().slice(0, 10);
+      const today = new Date(Date.now()-5*3600000).toISOString().slice(0, 10);
       cond = "WHERE date(created_at) < date('" + today + "')";
     }
     // 'all' -> no condition

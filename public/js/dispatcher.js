@@ -2348,6 +2348,16 @@
     }, 250);
   }
 
+  window.addEventListener('ghosty:draft',e=>{
+    openOrderModal();
+    const text=String(e.detail?.text || '').slice(0,500);
+    document.getElementById('order-import').value=text;
+    applyParsedOrder(text);
+    for (const key of ['customer_name','customer_phone','pickup_address','dropoff_address','items','notes']){
+      if(typeof e.detail?.fields?.[key]==='string') formNewOrder.elements[key].value=e.detail.fields[key];
+    }
+    revealAllOrderSteps();
+  });
   btnNewOrder.addEventListener('click', openOrderModal);
   btnCancelOrderForm.addEventListener('click', () => {
     modalNewOrder.classList.add('hidden');
@@ -3315,6 +3325,11 @@
       }
     });
 
+    for (const evt of ['order:new','order:assigned','order:status','order:cancelled']) {
+      socket.on(evt, () => {
+        if (!document.getElementById('view-restaurantes').classList.contains('hidden')) showPartners();
+      });
+    }
     socket.on('order:new', (order) => {
       showToast('Nuevo pedido: ' + order.code, 'info');
       if (window.ghostAlert) window.ghostAlert({ beeps: 3 });
@@ -3578,7 +3593,7 @@
           Number(data.previous.fees).toLocaleString('es-CO') + ' en tarifas de entrega' : '';
         document.getElementById('summary-total-orders').textContent = data.total_orders || 0;
         document.getElementById('summary-total-revenue').textContent = '$' + (data.total_revenue || 0).toLocaleString();
-        document.getElementById('summary-avg-time').textContent = data.avg_delivery_minutes ? Math.round(data.avg_delivery_minutes) : 0;
+        document.getElementById('summary-avg-time').textContent = data.avg_delivery_minutes == null ? '—' : Math.round(data.avg_delivery_minutes);
         const byStatus = data.orders_by_status || {};
         document.getElementById('summary-delivered').textContent = byStatus.delivered || 0;
         document.getElementById('summary-cancelled').textContent = byStatus.cancelled || 0;

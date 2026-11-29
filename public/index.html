@@ -499,7 +499,10 @@
       <div class="ghosty-voice-body">
         <div id="ghosty-voice-status" class="ghosty-voice-status idle">Listo</div>
         <div id="ghosty-transcript" class="ghosty-transcript">Presiona el botón y habla...</div>
-        <div id="ghosty-response" class="ghosty-response"></div>
+        <form id="ghosty-command"><label for="ghosty-text">Consultar o preparar un pedido</label>
+        <input id="ghosty-text" maxlength="500" placeholder="¿Cuántos pedidos hay hoy?" required>
+        <button class="btn btn-primary">Consultar</button> <button type="button" id="ghosty-mic" class="btn btn-outline">Dictar</button></form>
+        <div id="ghosty-response" role="status" class="ghosty-response"></div>
       </div>
     </div>
 

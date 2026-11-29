@@ -9,31 +9,31 @@ const router = Router();
 
 /** Returns drivers joined with their user info + average rating + stats. */
 async function listDrivers() {
-  // Use different date functions for PostgreSQL vs SQLite
-  const dateToday = isPostgres ? "CURRENT_DATE" : "date('now')";
-  const date7dAgo = isPostgres ? "(NOW() - INTERVAL '7 days')" : "date('now', '-7 days')";
-  const dateOfCol = (col) => isPostgres ? `${col}::date` : `date(${col})`;
-
+  const today = new Date(Date.now()-5*3600000).toISOString().slice(0,10) + " 05:00:00";
+  const week = new Date(Date.now()-7*86400000).toISOString().slice(0,19).replace("T"," ");
   const rows = await db.all(
-    `SELECT u.id, u.name, u.email,
-            d.phone, d.vehicle, d.plate, d.status,
-            d.lat, d.lng, d.speed, d.last_seen, d.last_location_at, d.gps_accuracy, d.heading,
-            (SELECT ROUND(AVG(rating), 1) FROM orders WHERE driver_id = u.id AND rating IS NOT NULL) AS avg_rating,
-            (SELECT COUNT(*) FROM orders WHERE driver_id = u.id AND status = 'delivered') AS deliveries,
-            (SELECT COUNT(*) FROM orders WHERE driver_id = u.id AND status = 'delivered' AND ${dateOfCol('delivered_at')} = ${dateToday}) AS deliveries_today,
-            (SELECT COUNT(*) FROM orders WHERE driver_id = u.id AND status = 'delivered' AND delivered_at >= ${date7dAgo}) AS deliveries_week,
-            (SELECT COALESCE(SUM(amount), 0) FROM orders WHERE driver_id = u.id AND status = 'delivered') AS total_earnings,
-            (SELECT COALESCE(SUM(amount), 0) FROM orders WHERE driver_id = u.id AND status = 'delivered' AND ${dateOfCol('delivered_at')} = ${dateToday}) AS earnings_today,
-            (SELECT COALESCE(SUM(amount), 0) FROM orders WHERE driver_id = u.id AND status = 'delivered' AND delivered_at >= ${date7dAgo}) AS earnings_week
-     FROM users u
-     JOIN drivers d ON d.user_id = u.id
-     WHERE u.role = 'driver'
-     ORDER BY u.name`
+    `WITH totals AS (
+      SELECT driver_id, ROUND(AVG(rating),1) AS avg_rating,
+        COUNT(CASE WHEN status='delivered' THEN 1 END) AS deliveries,
+        COUNT(CASE WHEN status='delivered' AND delivered_at>=? THEN 1 END) AS deliveries_today,
+        COUNT(CASE WHEN status='delivered' AND delivered_at>=? THEN 1 END) AS deliveries_week,
+        SUM(CASE WHEN status='delivered' THEN amount ELSE 0 END) AS total_earnings,
+        SUM(CASE WHEN status='delivered' AND delivered_at>=? THEN amount ELSE 0 END) AS earnings_today,
+        SUM(CASE WHEN status='delivered' AND delivered_at>=? THEN amount ELSE 0 END) AS earnings_week
+      FROM orders WHERE driver_id IS NOT NULL GROUP BY driver_id
+    )
+    SELECT u.id,u.name,u.email,d.phone,d.vehicle,d.plate,d.status,d.lat,d.lng,d.speed,
+      d.last_seen,d.last_location_at,d.gps_accuracy,d.heading,t.avg_rating,
+      COALESCE(t.deliveries,0) AS deliveries, COALESCE(t.deliveries_today,0) AS deliveries_today,
+      COALESCE(t.deliveries_week,0) AS deliveries_week,COALESCE(t.total_earnings,0) AS total_earnings,
+      COALESCE(t.earnings_today,0) AS earnings_today,COALESCE(t.earnings_week,0) AS earnings_week
+      FROM users u JOIN drivers d ON d.user_id=u.id LEFT JOIN totals t ON t.driver_id=u.id
+      WHERE u.role='driver' ORDER BY u.name`, [today,week,today,week]
   );
 
   const now = Date.now();
   return rows.map((driver) => {
-    const communicationAt = driver.last_seen ? Date.parse(driver.last_seen) : NaN;
+    const communicationAt = driver.last_seen ? Date.parse(typeof driver.last_seen==='string' && /^\d{4}-\d{2}-\d{2} /.test(driver.last_seen) ? driver.last_seen.replace(' ','T')+'Z' : driver.last_seen) : NaN;
     const captureAt = driver.last_location_at ? Date.parse(driver.last_location_at) : NaN;
     driver.connection_state = Number.isFinite(communicationAt) && now - communicationAt <= config.offlineThresholdSeconds * 1000
       ? "online"

@@ -13,7 +13,7 @@ router.use(["/orders","/summary","/dashboard"], (req,res,next) => {
 });
 
 // date(col) = ?  vs  col::date = ?::date
-const dateEq = (col) => (db.isPostgres ? `${col}::date = ?::date` : `date(${col}) = ?`);
+const dateEq = (col) => (db.isPostgres ? `(${col}-interval '5 hours')::date = ?::date` : `date(${col}, '-5 hours') = ?`);
 
 // ─── GET /api/reports/dashboard - advanced stats (admin) ────────────────────
 router.get("/dashboard", requireAuth, requireRole("admin"), async (req, res) => {
@@ -60,7 +60,7 @@ router.get("/dashboard", requireAuth, requireRole("admin"), async (req, res) => 
 
 // ─── GET /api/reports/cash?date=YYYY-MM-DD ── daily cash reconciliation (admin)
 router.get("/cash", requireAuth, requireRole("admin"), async (req, res) => {
-  const date = req.query.date || new Date().toISOString().slice(0, 10);
+  const date = req.query.date || new Date(Date.now()-5*3600000).toISOString().slice(0, 10);
   const settings = await getSettingsMap();
   const pct = Number(settings.driver_commission_pct) || 0;
 
@@ -312,7 +312,7 @@ function generatePDF(res, orders, from, to) {
 // ─── POST /api/reports/save-cash-close ── auto-save daily cash close ─────────
 router.post("/save-cash-close", requireAuth, requireRole("admin"), async (req, res) => {
   try {
-    const date = (req.body && req.body.date) || new Date().toISOString().slice(0, 10);
+    const date = (req.body && req.body.date) || new Date(Date.now()-5*3600000).toISOString().slice(0, 10);
     // Just acknowledge — the cash data is always available via GET /api/reports/cash?date=
     // This endpoint is called automatically at the start of each day to log the close
     const settings = await getSettingsMap();

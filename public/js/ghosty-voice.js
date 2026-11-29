@@ -141,10 +141,9 @@
         ghostyResponse.classList.remove('error');
 
         // If Ghosty created an order, show it
-        if (data.action === 'create_order' && data.orderData) {
-          ghostyResponse.textContent += '\n\n📦 Pedido creado: ' +
-            (data.orderData.customer_name || 'Cliente') + ' → ' +
-            (data.orderData.dropoff_address || '?');
+        if (data.action === 'draft_order') {
+          ghostyPanel.classList.add('hidden');
+          window.dispatchEvent(new CustomEvent('ghosty:draft',{detail:{text:data.text,fields:data.orderData}}));
         }
 
         // Speak the response
@@ -314,7 +313,14 @@
 
   // ─── Bind events ───────────────────────────────────────────────────────────
 
-  btnGhostyVoice.addEventListener('click', toggleListening);
+  btnGhostyVoice.addEventListener('click', () => {
+    ghostyPanel.classList.remove('hidden'); document.getElementById('ghosty-text').focus();
+  });
+  document.getElementById('ghosty-mic').onclick=toggleListening;
+  document.getElementById('ghosty-command').onsubmit=e=>{
+    e.preventDefault();const field=document.getElementById('ghosty-text');
+    processVoiceCommand(field.value.trim());
+  };
   if (btnGhostyClose) btnGhostyClose.addEventListener('click', closePanel);
 
   // Keyboard shortcut: Ctrl+Shift+G to toggle Ghosty voice

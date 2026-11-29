@@ -78,6 +78,12 @@ try {
   assert.deepEqual((await track()).route,[]);
   assert.deepEqual(await api('/restaurants/'+r.id+'/board',admin),[]);
   const q='?restaurant_id='+r.id+'&from=2020-01-01&to=2040-01-01';
+  const driverStats=(await api('/drivers',admin)).find(d=>d.id===driver.id);
+  assert.equal(Number(driverStats.deliveries_today),1);
+  assert.equal(Number(driverStats.earnings_today),3000);
+  const draft=await api('/ghosty/voice',admin,{command:'Crea un pedido de prueba'});
+  assert.equal(draft.action,'draft_order');
+  assert.match((await api('/ghosty/voice',admin,{command:'Cuántos pedidos hay hoy'})).reply,/creados hoy: 1/);
   const summary=await api('/reports/summary'+q,admin);
   assert.equal(summary.total_revenue,3000);
   assert.equal(summary.total_orders,1);
