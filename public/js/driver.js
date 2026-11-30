@@ -249,17 +249,28 @@
   // FEATURE 7: SOS BUTTON
   // Sends driver:sos socket event with current position, vibrates long
   // ═══════════════════════════════════════════════════════════════════════════════
-  function triggerSOS() {
-    if (!socket?.connected) { showToast("Sin conexión con la central", "error"); return; }
-    if (!confirm("¿Enviar una alerta SOS a la central?")) return;
-    var pos = sharing && lastPos ? {lat:lastPos.lat,lng:lastPos.lng} : {};
-    if (socket && socket.connected) {
-      socket.emit('driver:sos', { ...pos, timestamp: new Date().toISOString() });
+  async function sendSOS() {
+    const status = document.getElementById('sos-result');
+    const confirmButton = document.getElementById('sos-confirm');
+    if (!socket?.connected) {
+      status.textContent = 'Sin conexión con la central.';
+      return;
     }
-    showToast('SOS enviado a la central', 'warning');
-    if (navigator.vibrate) navigator.vibrate(1000);
+    confirmButton.disabled = true;
+    status.textContent = 'Enviando alerta…';
+    const position = sharing && lastPos ? {lat:lastPos.lat,lng:lastPos.lng} : {};
+    try {
+      const result = await socket.timeout(6000).emitWithAck('driver:sos', position);
+      status.textContent = result?.ok
+        ? (result.dispatchers ? 'Alerta enviada a la central.' : 'Servidor recibió la alerta. No hay paneles de central conectados.')
+        : 'No se pudo enviar la alerta.';
+      if (result?.ok) navigator.vibrate?.(1000);
+    } catch {
+      status.textContent = 'No se confirmó el envío. Revisa tu conexión.';
+    } finally {
+      confirmButton.disabled = false;
+    }
   }
-
 
   // ─── Auth ───────────────────────────────────────────────────────────────────
 
@@ -1563,7 +1574,12 @@
   // Red circular button fixed at bottom-right of map, sends driver:sos event
   // ═══════════════════════════════════════════════════════════════════════════════
   function initSOSButton() {
-    document.getElementById('btn-sos').onclick = triggerSOS;
+    const dialog = document.getElementById('sos-dialog');
+    document.getElementById('btn-sos').onclick = () => {
+      document.getElementById('sos-result').textContent = '';
+      dialog.showModal();
+    };
+    document.getElementById('sos-confirm').onclick = sendSOS;
   }
 
 

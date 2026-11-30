@@ -50,3 +50,7 @@
 #app .drv-content:not([data-screen="panel-inicio"]) > :not(.drv-panel) {display:none}
 #app .drv-content[data-screen="panel-gps"] > :is(.drv-gps-bar,.drv-map-section,.drv-gps-cta) {display:flex}
 #app .drv-content[data-screen="panel-inicio"] .drv-gps-cta {display:none}
+#sos-dialog {width:min(340px,90vw);padding:18px;border:1px solid #ff7772;border-radius:13px;color:#fff;background:#161618;margin:auto}
+#sos-dialog::backdrop {background:#000b}
+#sos-dialog p {margin:.75rem 0}
+#sos-dialog form {display:flex;justify-content:flex-end;gap:8px}

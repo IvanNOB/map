@@ -162,12 +162,16 @@ export function setupSocketHandlers(io) {
       catch(err){ logger.error("driver:stop", {userId:user.id,error:err.message}); }
     });
 
-    socket.on("driver:sos", (payload) => {
-      if (user.role !== "driver") return;
+    socket.on("driver:sos", (payload, ack) => {
+      if (user.role !== "driver") {
+        if (typeof ack === "function") ack({ok:false});
+        return;
+      }
       const lat = payload?.lat, lng = payload?.lng;
       const position = Number.isFinite(lat) && Math.abs(lat)<=90 && Number.isFinite(lng) && Math.abs(lng)<=180 ? {lat,lng} : {};
       io.to("admins").emit("driver:sos", { ...position, id:user.id, name:user.name });
       notifyAdmins(io, "driver_sos", { id: user.id, name: user.name });
+      if (typeof ack === "function") ack({ok:true,dispatchers:io.sockets.adapter.rooms.get("admins")?.size || 0});
     });
 
     // ─── Disconnect ──────────────────────────────────────────────────────

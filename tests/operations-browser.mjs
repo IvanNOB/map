@@ -32,7 +32,18 @@ export async function checkScreens({origin, admin, rider, rest, order, driver, r
     assert.equal(await page.locator('#pickup_address').inputValue(),'Punto de prueba');
     await page.locator('#dropoff_address').fill('Punto B');
     await shot('02-nuevo-pedido');
+    await page.evaluate(async token => {
+      const driverSocket = io({auth:{token},forceNew:true});
+      await new Promise((resolve,reject)=>{driverSocket.once('connect',resolve);driverSocket.once('connect_error',reject);});
+      window.qaOffer = new Promise(resolve => driverSocket.once('order:available', order => {
+        driverSocket.disconnect();
+        resolve(order);
+      }));
+    },rider);
     await page.locator('#btn-submit-order').click();
+    const offered = await page.evaluate(() => window.qaOffer);
+    assert.ok(offered.id);
+
     await page.locator('#modal-new-order').waitFor({state:'hidden'});
     await page.locator('#orders-list .order-card').first().waitFor();
     await shot('01-despacho');
@@ -80,6 +91,19 @@ export async function checkScreens({origin, admin, rider, rest, order, driver, r
     assert.equal(await page.locator('#consent-location').isChecked(),false);
     await page.locator('#tut-skip').click();
     await shot('07-repartidor');
+    await page.evaluate(async token => {
+      const central = io({auth:{token}, forceNew:true});
+      await new Promise((resolve,reject) => {central.once('connect',resolve);central.once('connect_error',reject);});
+      window.qaSOS = new Promise(resolve => central.once('driver:sos', data => {central.disconnect();resolve(data);}));
+    },admin);
+    await page.locator('#btn-sos').click();
+    await page.locator('#sos-confirm').click();
+    await page.waitForFunction(() => document.querySelector('#sos-result').textContent.includes('Alerta enviada'));
+    const sos = await page.evaluate(() => window.qaSOS);
+    assert.equal(sos.id,driver.id);
+    assert.equal(sos.lat,undefined);
+    await page.locator('#sos-dialog button[autofocus]').click();
+
     await ctx.grantPermissions(['geolocation'],{origin});
     await ctx.setGeolocation({latitude:1.34,longitude:-74.84,accuracy:5});
     await page.locator('#consent-location').check();

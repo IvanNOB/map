@@ -16,6 +16,13 @@
   <link rel="stylesheet" href="/css/ride-home.css">
 </head>
 <body>
+  <dialog id="sos-dialog" aria-labelledby="sos-title">
+    <h2 id="sos-title">Enviar alerta SOS</h2>
+    <p>¿Quieres avisar a la central de despacho?</p>
+    <p id="sos-result" role="status"></p>
+    <form method="dialog"><button class="btn btn-outline" autofocus>Cerrar</button>
+      <button type="button" id="sos-confirm" class="btn btn-danger">Enviar SOS</button></form>
+  </dialog>
   <div id="toast-container" class="toast-container"></div>
 
   <!-- Login -->

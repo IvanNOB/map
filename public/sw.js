@@ -1,5 +1,5 @@
 /* Service Worker - Servicio Ghost PWA */
-const CACHE = "domicilios-v80";
+const CACHE = "domicilios-v81";
 const ASSETS = [
   "/",
   "/index.html",
