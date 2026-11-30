@@ -866,21 +866,36 @@
     };
   }
 
+  function nativeGpsHttp() {
+    const cap=window.Capacitor;
+    if (!cap || typeof cap.isNativePlatform!=='function' || !cap.isNativePlatform()) return null;
+    if (typeof cap.isPluginAvailable==='function' && !cap.isPluginAvailable('CapacitorHttp')) return null;
+    return cap.Plugins?.CapacitorHttp || null;
+  }
+
+  async function gpsHttpPost(path,data) {
+    const native=nativeGpsHttp();
+    if (native && typeof native.post==='function') {
+      // Explicit native HTTP only for GPS, not for the rest of the web app.
+      const r=await native.post({url:new URL(path,window.location.origin).href,headers:apiHeaders(),data,connectTimeout:5000,readTimeout:8000,disableRedirects:true,responseType:'json'});
+      const result=typeof r.data==='string' ? JSON.parse(r.data) : r.data;
+      if(r.status<200 || r.status>=300 || !result?.ok) throw Error(result?.error || 'GPS HTTP '+r.status);
+      return result;
+    }
+    const response=await fetch(path,{method:'POST',headers:apiHeaders(),body:JSON.stringify(data),keepalive:true});
+    const result=await response.json().catch(()=>({}));
+    if(!response.ok || !result.ok) throw Error(result.error || 'GPS confirmation failed');
+    return result;
+  }
+
   async function transmitLocation(event) {
     function sendHttp() {
       if (!sharing || event.session_id !== shiftId) return Promise.reject(new Error("Turno cerrado"));
-      return fetch("/api/location/ping", {
-        method: "POST",
-        headers: apiHeaders(),
-        body: JSON.stringify(event),
-        keepalive: true,
-      }).then(async function (response) {
-        var result = await response.json().catch(function () { return {}; });
-        if (!response.ok || !result.ok) throw new Error(result.error || "GPS confirmation failed");
-        return result;
-      });
+      return gpsHttpPost('/api/location/ping',event);
     }
 
+    // Native transport avoids Android WebView network throttling in background.
+    if (nativeGpsHttp()) return sendHttp();
     if (socket && socket.connected && typeof socket.timeout === "function") {
       return new Promise(function (resolve, reject) {
         socket.timeout(5000).emit("driver:update", event, function (error, acknowledgement) {
@@ -895,7 +910,7 @@
 
   var flushingLocationOutbox = false;
   async function flushLocationOutbox() {
-    if (!sharing || flushingLocationOutbox || !window.LocationOutbox || !navigator.onLine) return;
+    if (!sharing || flushingLocationOutbox || !window.LocationOutbox || (!nativeGpsHttp() && !navigator.onLine)) return;
     const session = gpsSession;
     flushingLocationOutbox = true;
     try {
@@ -945,12 +960,7 @@
   function sendHeartbeat() {
     if (!sharing || !consentLocation.checked || !shiftId) return;
     const session=gpsSession;
-    fetch("/api/location/heartbeat", {
-      method: "POST",
-      headers: apiHeaders(),
-      keepalive: true, body:JSON.stringify({session_id:shiftId}),
-    }).then(function (r) {
-      if (!r.ok) throw Error();
+    gpsHttpPost('/api/location/heartbeat',{session_id:shiftId}).then(function () {
       if (session === gpsSession && sharing) flushLocationOutbox();
     }).catch(function () {
       if (session === gpsSession && sharing) setGpsReadout("Conexión interrumpida; GPS sigue activo", "offline");
@@ -1161,7 +1171,7 @@
     btnShareLocation.classList.remove('hidden');
     btnStopLocation.classList.add('hidden');
 
-    if (ended) fetch('/api/location/offline', { method: 'POST', headers: apiHeaders(), body:JSON.stringify({session_id:ended}), keepalive: true }).catch(function () {});
+    if (ended) gpsHttpPost('/api/location/offline',{session_id:ended}).catch(function () {});
   }
 
 

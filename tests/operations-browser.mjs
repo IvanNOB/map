@@ -177,8 +177,12 @@ export async function checkScreens({origin, admin, rider, rest, order, driver, r
     assert.equal(await page.locator('#gps-status-text').textContent(),'GPS detenido');
     // Simulate a native watcher failure and recovery, without a physical Android.
     await page.evaluate(() => {
-      window.qaWatch={starts:0,removed:0,original:window.Capacitor};
-      window.Capacitor={...(window.Capacitor||{}),Plugins:{...(window.Capacitor?.Plugins||{}),BackgroundGeolocation:{
+      window.qaWatch={starts:0,removed:0,nativePaths:[],original:window.Capacitor};
+      window.Capacitor={...(window.Capacitor||{}),isNativePlatform:()=>true,isPluginAvailable:()=>true,Plugins:{...(window.Capacitor?.Plugins||{}),CapacitorHttp:{post:async({url,headers,data})=>{
+        window.qaWatch.nativePaths.push(new URL(url).pathname);
+        const r=await fetch(url,{method:'POST',headers,body:JSON.stringify(data)});
+        return {status:r.status,data:await r.json()};
+      }},BackgroundGeolocation:{
         addWatcher:async(options,callback)=>{
           const id=++window.qaWatch.starts;
           if(id===1) setTimeout(()=>callback(null,{code:'TEMPORARY'}),50);
@@ -192,8 +196,9 @@ export async function checkScreens({origin, admin, rider, rest, order, driver, r
     await page.locator('#online-toggle').click();
     await page.waitForFunction(()=>window.qaWatch.starts===2 && document.querySelector('#gps-status-text')?.textContent.includes('GPS confirmado'),null,{timeout:15000});
     assert.equal(await page.evaluate(()=>window.qaWatch.removed),1);
+    assert.ok(await page.evaluate(()=>window.qaWatch.nativePaths.includes('/api/location/ping') && window.qaWatch.nativePaths.includes('/api/location/heartbeat')));
     await page.locator('#consent-location').uncheck();
-    await page.waitForFunction(()=>window.qaWatch.removed===2);
+    await page.waitForFunction(()=>window.qaWatch.removed===2 && window.qaWatch.nativePaths.includes('/api/location/offline'));
     assert.equal(await page.locator('#gps-status-text').textContent(),'GPS detenido');
     await page.evaluate(()=>{window.Capacitor=window.qaWatch.original;});
     console.log('PASS · recuperación del watcher nativo simulado y parada por consentimiento');
