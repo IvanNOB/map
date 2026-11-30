@@ -1,8 +1,10 @@
 {
   "version": "1.1.1",
   "versionCode": 3,
-  "releaseNotes": "Fix: icono de la app restaurado, walkie-talkie con microfono",
-  "apkUrl": "https://github.com/IvanNOB/map/releases/latest/download/repartidor.apk",
+  "channel": "mapa",
+  "releaseNotes": "Canal de actualizaciones de mapa.servicioghost.es. Actualización automática pausada hasta verificar el nuevo APK nativo.",
+  "apkUrl": "/apk/ghost-repartidor-mapa.apk",
   "minVersion": "1.0.0",
-  "forceUpdate": true
+  "forceUpdate": false,
+  "updateAvailable": false
 }

@@ -29,3 +29,12 @@ jobs:
         env:
           GHOST_QA_POSTGRES: '1'
         run: node tests/operations-e2e.mjs
+      - name: Capturas de despacho en Chromium
+        run: |
+          npm install --prefix "$RUNNER_TEMP/ghost-ui" --no-audit --no-fund playwright-core@1.55.0
+          GHOST_QA_PLAYWRIGHT="$RUNNER_TEMP/ghost-ui/node_modules/playwright-core/index.mjs" GHOST_QA_BROWSER="$(command -v google-chrome)" GHOST_QA_SCREENSHOTS="$RUNNER_TEMP/pantallas" node tests/operations-e2e.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pantallas-despacho
+          path: ${{ runner.temp }}/pantallas
+          if-no-files-found: error

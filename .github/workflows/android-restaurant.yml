@@ -52,6 +52,10 @@ jobs:
           chmod +x ./gradlew
           ./gradlew assembleDebug --no-daemon
 
+      - name: Verificar destino del APK
+        run: |
+          python3 -c 'import json,zipfile,sys; c=json.loads(zipfile.ZipFile(sys.argv[1]).read("assets/capacitor.config.json")); assert c["appId"]=="com.servicioghost.restaurante.mapa" and c["server"]["url"]=="https://mapa.servicioghost.es/restaurant.html"' mobile-restaurant/android/app/build/outputs/apk/debug/app-debug.apk
+
       - name: Subir el APK como artefacto descargable
         uses: actions/upload-artifact@v4
         with:

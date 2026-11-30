@@ -354,10 +354,10 @@
 
       function tick() {
         var now = new Date();
-        var h = String(now.getHours()).padStart(2, '0');
-        var m = String(now.getMinutes()).padStart(2, '0');
-        var s = String(now.getSeconds()).padStart(2, '0');
-        clock.textContent = h + ':' + m + ':' + s;
+        clock.textContent = now.toLocaleTimeString('es-CO',{timeZone:'America/Bogota'});
+        var day = document.createElement('small');
+        day.textContent = now.toLocaleDateString('es-CO',{weekday:'short',day:'numeric',month:'short',year:'numeric',timeZone:'America/Bogota'});
+        clock.appendChild(day);
       }
       tick();
       setInterval(tick, 1000);

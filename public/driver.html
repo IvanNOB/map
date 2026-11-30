@@ -12,14 +12,23 @@
   <link rel="stylesheet" href="/css/driver-rappi.css">
   <link rel="stylesheet" href="/css/ops-theme.css">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<link rel="stylesheet" href="/css/console.css">
+  <link rel="stylesheet" href="/css/ride-home.css">
 </head>
 <body>
+  <dialog id="sos-dialog" aria-labelledby="sos-title">
+    <h2 id="sos-title">Enviar alerta SOS</h2>
+    <p>¿Quieres avisar a la central de despacho?</p>
+    <p id="sos-result" role="status"></p>
+    <form method="dialog"><button class="btn btn-outline" autofocus>Cerrar</button>
+      <button type="button" id="sos-confirm" class="btn btn-danger">Enviar SOS</button></form>
+  </dialog>
   <div id="toast-container" class="toast-container"></div>
 
   <!-- Login -->
   <div id="login-screen" class="login-screen">
     <div class="login-card">
-      <div class="login-logo-wrap"><span class="brand-logo">👻</span></div>
+      <div class="login-logo-wrap"><img class="console-logo" src="/ghost-dispatch.webp" alt="Servicio Ghost"></div>
       <h1>Servicio Ghost</h1>
       <p>App del Repartidor</p>
       <form id="login-form">
@@ -41,12 +50,13 @@
   <div id="app" class="app-container hidden">
 
     <!-- 1. Header -->
-    <header class="drv-header">
-      <div class="drv-name">
-        <div class="drv-avatar" id="driver-avatar">G</div>
-        <span id="driver-name">Ghost</span>
-        <span id="sync-dot" class="sync-dot"></span>
-      </div>
+    <header class="drv-header"><img class="console-logo" src="/ghost-dispatch.webp" alt="Servicio Ghost">
+      <b class="ride-role">Repartidor</b>
+      <div class="drv-online-btn" id="online-toggle">
+          <div class="online-icon" id="online-icon">⏻</div>
+          <div class="online-text" id="status-label">Sin conexión</div>
+          <input type="checkbox" id="toggle-online" hidden>
+        </div>
       <div class="drv-actions">
         <div class="drv-settings">
           <button class="icon-btn" id="btn-settings" title="Ajustes">⚙️</button>
@@ -59,21 +69,7 @@
     </header>
 
     <!-- 2. Scrollable content -->
-    <div class="drv-content">
-
-      <!-- Earnings + Online toggle -->
-      <div class="drv-earnings-row">
-        <div class="drv-earnings-card">
-          <div class="earnings-label">Ganancia hoy</div>
-          <div class="earnings-value" id="earn-today">$0</div>
-          <div class="earnings-sub"><span id="earn-deliveries">0</span> entregas</div>
-        </div>
-        <div class="drv-online-btn" id="online-toggle">
-          <div class="online-icon" id="online-icon">⏻</div>
-          <div class="online-text" id="status-label">salir online</div>
-          <input type="checkbox" id="toggle-online" hidden>
-        </div>
-      </div>
+    <div class="drv-content" data-screen="panel-inicio">
 
       <!-- GPS status bar -->
       <div class="drv-gps-bar" role="status" aria-live="polite">
@@ -83,14 +79,43 @@
           <input type="checkbox" id="consent-location">
           Compartir ubicación durante mi turno
         </label>
-        <button class="sos-btn" id="btn-sos">SOS</button>
+
       </div>
 
+      <section class="ride-status" aria-label="Resumen del turno">
+        <div><strong id="ride-progress">Sin pedido activo</strong><small>Recoger → Entregar</small></div>
+        <div><strong id="ride-battery">—</strong><small>Batería del dispositivo</small></div>
+      </section>
+      <section class="ride-person"><div class="drv-name">
+        <div class="drv-avatar" id="driver-avatar">G</div>
+        <span id="driver-name">Ghost</span>
+        <span id="sync-dot" class="sync-dot"></span>
+      </div><small id="ride-id"></small></section>
+      <article id="ride-order" class="ride-order" aria-live="polite"></article>
       <!-- Map -->
       <section class="drv-map-section" id="map-section">
         <div id="driver-map"></div>
         <button class="map-expand-btn" id="btn-expand-map">⛶</button>
       </section>
+
+      <div id="ride-steps" class="ride-steps"></div>
+      <div class="ride-comms">
+        <section><button type="button" class="ride-chat-open" data-panel="panel-chat">Chat rápido <span id="chat-badge" class="nav-badge">0</span></button><div class="ride-replies">
+          <button type="button" data-ride-message="Estoy en camino">Estoy en camino</button>
+          <button type="button" data-ride-message="Ya recogí el pedido">Ya recogí</button>
+          <button type="button" data-ride-message="Llego en 5 minutos">Llego en 5 min</button>
+        </div></section>
+        <button type="button" class="sos-btn" id="btn-sos">SOS</button>
+      </div>
+      <!-- Earnings + Online toggle -->
+      <div class="drv-earnings-row">
+        <div class="drv-earnings-card">
+          <div class="earnings-label">Ganancia hoy</div>
+          <div class="earnings-value" id="earn-today">$0</div>
+          <div class="earnings-sub"><span id="earn-deliveries">0</span> entregas</div>
+        </div>
+
+      </div>
 
       <!-- GPS CTA -->
       <div class="drv-gps-cta" id="gps-cta">
@@ -99,10 +124,11 @@
       </div>
 
       <!-- Pedidos panel -->
-      <div id="panel-pedidos" class="drv-panel active">
-        <div id="driver-orders"></div>
+      <div id="panel-pedidos" class="drv-panel">
+        <h2 class="drv-shift-title">Mis pedidos</h2><div id="driver-orders"></div>
       </div>
 
+      <div id="panel-perfil" class="drv-panel"><h2>Perfil del repartidor</h2><p id="ride-profile"></p><button type="button" class="btn btn-outline" onclick="document.getElementById('btn-logout').click()">Cerrar sesión</button></div>
       <!-- Semana panel -->
       <div id="panel-semana" class="drv-panel">
         <div class="drv-weekly-stats">
@@ -166,20 +192,15 @@
     </div>
 
     <!-- 3. Bottom Navigation -->
-    <nav class="drv-bottom-nav">
-      <button class="drv-nav-item active" data-panel="panel-pedidos">
+    <nav class="drv-bottom-nav" aria-label="Menú del repartidor">
+      <button class="drv-nav-item active" data-panel="panel-inicio"><span class="nav-icon">⌂</span><span>Inicio</span></button>
+      <button class="drv-nav-item" data-panel="panel-pedidos">
         <span class="nav-icon">📦</span>
         <span>Pedidos</span>
       </button>
-      <button class="drv-nav-item" data-panel="panel-chat">
-        <span class="nav-icon">💬</span>
-        <span>Chat</span>
-        <span class="nav-badge" id="chat-badge">0</span>
-      </button>
-      <button class="drv-nav-item" data-panel="panel-semana">
-        <span class="nav-icon">📊</span>
-        <span>Semana</span>
-      </button>
+      <button class="drv-nav-item" data-panel="panel-gps"><span class="nav-icon">◎</span><span>GPS</span></button>
+      <button class="drv-nav-item" data-panel="panel-semana"><span class="nav-icon">◷</span><span>Historial</span></button>
+      <button class="drv-nav-item" data-panel="panel-perfil"><span class="nav-icon">♙</span><span>Perfil</span></button>
     </nav>
 
     <!-- Hidden elements for backwards compatibility -->
@@ -192,19 +213,23 @@
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/desk-media.js"></script>
   <script src="/js/walkie-talkie.js"></script>
   <script src="/js/location-outbox.js"></script>
-  <script src="/js/driver.js"></script>
+  <script src="/js/driver.js?v=ghost92"></script>
   <script src="/js/pwa.js"></script>
   <script>
     // ─── Bottom Navigation ──────────────────────────────────────────────────
-    document.querySelectorAll('.drv-nav-item').forEach(function(btn) {
+    document.querySelectorAll('.drv-nav-item, .ride-chat-open').forEach(function(btn) {
       btn.addEventListener('click', function() {
         document.querySelectorAll('.drv-nav-item').forEach(function(b) { b.classList.remove('active'); });
         btn.classList.add('active');
         var panel = btn.getAttribute('data-panel');
         document.querySelectorAll('.drv-panel').forEach(function(p) { p.classList.remove('active'); });
-        document.getElementById(panel).classList.add('active');
+        document.querySelector('.drv-content').dataset.screen = panel;
+        document.getElementById(panel)?.classList.add('active');
+        document.querySelector('.drv-content').scrollTop = 0;
+        requestAnimationFrame(() => window._driverMap?.invalidateSize());
         if (panel === 'panel-chat') {
           var badge = document.getElementById('chat-badge');
           if (badge) { badge.classList.remove('show'); badge.textContent = '0'; }
@@ -221,10 +246,10 @@
         onlineCb.dispatchEvent(new Event('change'));
         if (onlineCb.checked) {
           onlineBtn.classList.add('active');
-          document.getElementById('status-label').textContent = 'en linea';
+          document.getElementById('status-label').textContent = 'En línea';
         } else {
           onlineBtn.classList.remove('active');
-          document.getElementById('status-label').textContent = 'salir online';
+          document.getElementById('status-label').textContent = 'Sin conexión';
         }
       });
     }

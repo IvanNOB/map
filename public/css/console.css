@@ -1,0 +1,221 @@
+/* Dispatch consoles share the wordmark and brass-edged dark panels. */
+:root { --rim:#aa842c; --glint:#ffe17b; --console-surface:linear-gradient(154deg,#26251f 0,#151619 16%,#0b0c0e 65%,#151410); }
+.console-logo { width:clamp(115px,10vw,184px); height:auto; object-fit:contain; }
+#app .navbar { min-height:64px; height:auto; gap:14px; background:linear-gradient(#191a1b,#070809); border-bottom:1px solid var(--rim); }
+#app .navbar-brand { display:flex; align-items:center; gap:12px; }
+.navbar-brand small { font:500 14px/1.1 system-ui; color:#eee; border-left:1px solid var(--rim); padding-left:12px; }
+#app .navbar-tabs .tab-btn { flex:1; display:grid; justify-items:center; gap:3px; align-content:center; padding:5px; font-size:13px; min-height:50px; }
+#app .navbar-tabs .tab-btn svg { width:19px;height:19px }
+#app .navbar-tabs .tab-btn.active,.filter-btn.active { border:1px solid var(--glint); border-radius:9px; background:linear-gradient(#514119,#221c10); box-shadow:inset 0 0 12px #ecb92048; color:#fff3ba; }
+#app #view-pedidos>.ops-title { display:none; }
+#app #view-pedidos>.dispatch-stats { display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:10px 12px; }
+#app #view-pedidos .mini-stat { flex-direction:column-reverse; justify-content:center; min-height:70px; border:1px solid var(--rim); border-radius:12px; background:var(--console-surface);box-shadow:inset 0 0 15px #ffca2024; }
+#app .mini-stat .mini-lbl {font-size:.85rem;color:var(--text)}
+#app .mini-stat .mini-val {font-size:1.55rem;line-height:1.1}
+#app .btn-primary {background:linear-gradient(#ffe781,#ffd039 38%,#dba313);border:1px solid #ffdf72;color:#171306;font-weight:700}
+#app .dispatch-side,#app .dispatch-chat,#app .map-wrap,.order-block,.fleet-layout>aside,#app .fleet-history,#ops-health {border:1px solid var(--rim);border-radius:13px;background:var(--console-surface);box-shadow:inset 0 1px 1px #ffefb352;}
+#app .dispatch-chat {overflow:auto;gap:10px}
+#app .dispatch-chat .live-people {position:static;inset:auto;width:100%;max-width:none;max-height:none;flex:none;padding:0 0 12px;border:0;border-bottom:1px solid var(--rim);border-radius:0;background:transparent;box-shadow:none}
+#app .live-people-head,#app .dispatch-chat-title,#app .dispatch-side-head h2,.fleet-layout h3 {font-size:1.06rem;font-weight:700;color:#fff}
+#app .live-people-list {max-height:clamp(92px,22vh,215px);overflow:auto}
+#app .live-person,#app .order-card,#fleet-directory button {background:linear-gradient(150deg,#282723,#121315 40%,#0c0d0f);border:1px solid #887139;border-radius:10px;margin:5px 0;padding:10px;color:white}
+#app .order-card .order-code {color:#ffcf42;font-size:1.02rem}
+#app .order-actions {display:flex;flex-wrap:wrap;gap:4px}
+#app .order-actions .btn {padding:5px 8px}
+#app .filter-btn {border-radius:20px}
+#app .map-wrap {overflow:hidden;position:relative}
+.map-location {position:absolute;z-index:420;left:50px;top:10px;padding:7px 12px;border:1px solid var(--rim);border-radius:7px;background:#101113ed;color:#fff;font-size:13px;pointer-events:none}
+.leaflet-tooltip.driver-label {background:#111417f5;color:white;border:1px solid #d1b04a;border-radius:8px;padding:4px 9px;font-size:13px;line-height:1.2}
+.driver-label small {display:block;color:#e5d39e;font-size:10px}
+#map .pin-driver {width:31px;height:31px;border:2px solid #ffda54;background:#16191b;box-shadow:0 2px 5px #000}
+#modal-new-order .modal {width:min(1280px,96vw);max-width:1280px!important;max-height:94dvh;overflow:auto;border:2px solid var(--glint);border-radius:18px;box-shadow:0 0 14px #e4ab2a66;padding:clamp(12px,1.45vw,24px);background:linear-gradient(130deg,#1e1e1b,#0b0c0e 45%);}
+.order-banner {display:flex;align-items:center;gap:22px;padding-bottom:10px;border-bottom:1px solid var(--rim);margin-bottom:12px}
+.order-banner h2 {margin:0;font-size:clamp(1.25rem,2vw,2rem)}
+#form-new-order {display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:12px;align-items:start}
+.order-column {display:grid;gap:10px;min-width:0}
+.order-block {padding:12px;display:grid;gap:8px;min-width:0}
+.order-block h3 {font-size:1.06rem;margin:0 0 3px;color:#ffdf78}
+#form-new-order .order-import-row {display:flex;gap:6px}
+#form-new-order .order-import-row button {flex:1}
+#order-import {width:100%;min-height:97px;padding:12px;resize:vertical}
+#form-new-order .picker-map {height:clamp(125px,19vh,200px);border-radius:8px}
+#form-new-order .order-step.revealed {display:block;max-height:none;overflow:visible;opacity:1}
+#form-new-order .form-row {display:flex;flex-wrap:wrap;gap:8px}
+#form-new-order .form-group {margin:0;min-width:0}
+#form-new-order .modal-actions {grid-column:1/-1;width:100%;border-top:1px solid var(--rim);padding-top:10px;margin:0}
+#form-new-order .ops-notes button {min-height:30px}
+.fleet-layout {display:grid;grid-template-columns:minmax(180px,23fr) minmax(280px,51fr) minmax(210px,26fr);gap:8px}
+.fleet-layout>aside {padding:12px;min-width:0}
+.fleet-layout h3 {margin:0 0 10px}
+#fleet-directory button {display:grid;width:100%;text-align:left;gap:3px;cursor:pointer}
+#fleet-directory [aria-pressed=true] {border-color:var(--glint);box-shadow:inset 0 0 12px #bf94242e}
+#fleet-directory small {color:#ceb978}
+#fleet-map-host .dispatch-main,#fleet-map-host .map-wrap,#fleet-map-host #map {height:clamp(350px,56vh,620px)}
+.fleet-layout .drivers-grid {display:block}
+.drv-header .console-logo {width:clamp(90px,27vw,155px)}
+#app .drv-header {border-bottom:1px solid var(--rim);background:var(--console-surface);gap:6px}
+#app :is(.drv-gps-bar,.drv-earnings-card,.drv-online-btn,.drv-map-section,.drv-order-card,.drv-weekly-card) {border:1px solid var(--rim);border-radius:12px;background:var(--console-surface)}
+#app .drv-map-section {overflow:hidden}
+@media(min-width:901px){
+ #app #view-pedidos .dispatch {grid-template-columns:minmax(255px,27fr) minmax(280px,46fr) minmax(245px,27fr);height:max(420px,calc(100dvh - 220px));gap:8px}
+}
+@media(max-width:1120px){.navbar-brand small {display:none} #app .navbar {gap:6px}}
+@media(max-width:900px){.fleet-layout {grid-template-columns:1fr 1fr} #fleet-map-host {grid-column:1/-1;order:-1} #app #view-pedidos>.dispatch-stats {grid-template-columns:repeat(auto-fit,minmax(95px,1fr))}}
+@media(max-width:680px){
+ #app .navbar-tabs {display:none} #app .navbar .console-logo{width:110px} #app .navbar {min-height:50px}
+ #form-new-order,.fleet-layout {grid-template-columns:minmax(0,1fr)} .order-banner {gap:10px}
+ #app #view-pedidos>.dispatch-stats {margin:6px 0;grid-template-columns:repeat(3,minmax(0,1fr))}
+ #app #view-pedidos .mini-stat {min-height:57px;padding:7px}
+ #form-new-order .modal-actions {position:sticky;bottom:0;z-index:450;background:#101114;padding:8px}
+}
+#app .drv-panel .driver-order-card,#app .drv-bottom-nav {background:var(--console-surface);border:1px solid var(--rim);border-radius:14px}
+#app .drv-panel .order-main-action {background:linear-gradient(#ffdf64,#ffc21e);color:#201807;font-weight:750;border:1px solid var(--glint)}
+#app .drv-map-section {height:clamp(245px,34dvh,420px)}
+#app .drv-map-section #driver-map {height:100%}
+#app .drv-gps-bar {padding:10px}
+#app .drv-header .drv-name {min-width:0}
+#app .drv-header .drv-avatar {border:1px solid var(--glint)}
+@media(min-width:901px){#view-repartidores:not(.hidden){display:flex;flex-direction:column;gap:8px}#view-repartidores .fleet-history{order:1}}
+#app #view-pedidos .dispatch-side,#app #view-pedidos .dispatch-chat {width:auto;max-width:none}
+#form-new-order textarea#order-import {min-height:clamp(95px,12vh,145px)}
+#modal-new-order .modal {display:flex;flex-direction:column;overflow:hidden}
+#form-new-order {overflow:auto;min-height:0;align-content:start}
+#form-new-order>.modal-actions {position:sticky;bottom:0;align-self:end;z-index:451;background:#101114;padding:9px;border-radius:8px;box-shadow:0 -4px 12px #0005}
+@media(min-width:681px){
+ #form-new-order {grid-template-rows:minmax(0,1fr) auto;overflow:hidden}
+ #form-new-order>.order-column {max-height:100%;overflow-y:auto;scrollbar-width:thin}
+}
+#app .drv-map-section.expanded {height:65dvh}
+#app .drv-content:has(.order-main-action) #panel-pedidos.active {order:-1;max-height:42dvh;overflow-y:auto;flex-shrink:0}
+#app .drv-gps-bar {order:-2}
+#app .drv-header .drv-online-btn {display:flex;align-items:center;gap:4px;min-width:0;padding:4px 8px;border:1px solid var(--rim);border-radius:8px;flex:0 1 auto}
+#app .drv-header .online-icon {font-size:16px}
+#app .drv-header .online-text {font-size:12px}
+#app .drv-earnings-row {order:2}
+.drv-shift-title {font-weight:750;color:#ffdb62;font-size:1.05rem;margin:0 0 6px}
+#app .desk-nav {display:grid;place-content:center;justify-items:center;gap:4px;border:0;background:transparent;color:inherit;white-space:nowrap;font:inherit;font-size:13px;cursor:pointer}
+.desk-nav svg {width:19px;height:19px}
+.desk-filters,.desk-pages,.desk-comms,.desk-footer {display:flex;align-items:center;gap:7px}
+.desk-filters select,.desk-pages button,.desk-comms button,.desk-center,.desk-follow,#desk-ghost {color:#fff;background:linear-gradient(#252422,#0a0b0b);border:1px solid #ab914e;border-radius:8px;padding:6px 10px}
+.desk-filters select {width:50%;min-width:0;color-scheme:dark}
+.desk-comms button {flex:1;padding:6px 3px}
+.desk-pages {justify-content:center;margin-top:auto;padding:3px;color:#ffdb65}
+.desk-pages button:disabled {opacity:.4}
+.desk-center,.desk-follow {position:absolute;z-index:420;cursor:pointer}
+.desk-center {left:50px;top:48px}
+.desk-follow {bottom:23px;right:10px}
+.desk-follow input {accent-color:#ffcd25}
+.desk-footer {margin:8px 0}
+.desk-footer #ops-health {flex:1;margin:0}
+#desk-ghost {display:flex;align-items:center;gap:9px;font-weight:bold;border-color:#ffcc41}
+#desk-ghost img {width:56px;height:57px;object-fit:cover}
+#app .dispatch-filters .filter-btn {border-radius:20px}
+#app .order-card {border-color:#ab8c35;box-shadow:inset 0 1px 8px #e4bb322b}
+@media(min-width:901px){
+ #app #view-pedidos .mini-stat {position:relative;align-items:flex-start;padding-left:clamp(46px,4vw,75px)}
+ #app #view-pedidos .mini-lbl svg {position:absolute;left:12px;top:50%;transform:translateY(-50%);width:clamp(25px,2.3vw,40px);height:auto;color:#ffce36}
+ #app #view-pedidos .dispatch {height:max(445px,calc(100dvh - 247px))}
+ #app .desk-center {left:248px;top:10px}
+}
+@media(max-width:680px){.desk-footer{flex-wrap:wrap}.desk-center{top:49px}.desk-comms{flex-wrap:wrap}}
+#ops-health[open] {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#ops-health p {display:flex;flex:1;flex-wrap:wrap;gap:6px;margin:0}
+#ops-health p span {display:grid;flex:1;align-content:center;gap:2px;padding:6px 9px;border:1px solid #85713f;border-radius:7px;color:#c9c6bb;font-size:12px}
+#ops-health p strong {color:#fff;font-size:13px}
+#ops-health summary {cursor:pointer;font-weight:650}
+@media(min-width:901px){
+ #app #view-pedidos .dispatch-stats .mini-stat {padding:7px 10px 7px clamp(49px,4vw,76px);flex-direction:column-reverse;justify-content:center;align-items:start}
+ #app #view-pedidos .dispatch-stats .mini-lbl {order:0;font-size:clamp(13px,1vw,17px)}
+ #app #view-pedidos .dispatch-stats .mini-val {font-size:clamp(22px,1.8vw,32px);font-weight:750}
+ #app #view-pedidos .dispatch-chat .chat-panel {min-height:190px}
+ #app #view-pedidos .mini-stat.success {order:1}
+ #app #view-pedidos .mini-stat.purple {order:2}
+}
+#app .desk-chat-head {display:flex;align-items:center;gap:6px;padding:5px;border-bottom:1px solid #695728}
+.desk-chat-head .chat-header {flex:1;border:0}
+.desk-chat-head button,.desk-call-dialog button {background:linear-gradient(#242526,#080909);border:1px solid #9b864a;border-radius:7px;color:white;padding:5px}
+.desk-chat-head svg {width:18px;height:18px}
+.desk-call-dialog {width:min(440px,90vw);background:#151513;border:1px solid #edc852;color:white;border-radius:15px}
+.desk-call-dialog video {max-width:100%;max-height:50vh}
+.desk-merchant,.live-avatar img {border-radius:50%;border:2px solid #cdae53}
+.desk-merchant {float:left;display:grid;place-items:center;width:58px;height:58px;margin:2px 12px 4px 0;color:#ffda48;background:radial-gradient(#393321,#080909);font-weight:700}
+.desk-merchant img,.live-avatar img {width:100%;height:100%;border-radius:50%;object-fit:cover}
+#app .live-person .live-avatar {flex:0 0 42px;width:42px;height:42px;background:none;padding:0}
+#app .order-meta {clear:both}
+#app .order-actions [data-assign]{order:-1}
+#app .order-actions [data-copy-link],#app .order-actions [data-auto]{order:1}
+#app .live-name,#app .order-customer {font-size:1rem}
+#app .order-addresses strong {color:#ffd444}
+#app .chat-msg.mine {background:linear-gradient(#324c71,#233754)}
+#app .order-card.status-pending {border-color:#ddba42;box-shadow:inset 0 1px 10px #ffc22c32}
+@media(min-width:901px){
+ #app .navbar-tabs {flex:1;justify-content:space-evenly}
+ #app #desk-ghost img {width:74px;height:74px}
+ #live-clock {border:1px solid #645d47;border-radius:7px;padding:8px;color:#eee!important}
+}
+#live-clock small {display:block;font-size:10px;margin-top:2px}
+.desk-rider-pin,.desk-dot {--pin:#54de33}
+.on-delivery {--pin:#22b8f9}
+.disconnected,.desk-offline {--pin:#a6adb1}
+.desk-rider-pin span {display:grid;place-items:center;width:34px;height:34px;background:#08090a;border:3px solid var(--pin);border-radius:50%;box-shadow:0 2px 3px #000b;font-size:17px}
+.desk-rider-pin:after {content:'';display:block;margin:-2px auto 0;width:0;border:6px solid transparent;border-bottom:0;border-top:10px solid var(--pin)}
+.desk-dot,.desk-offline {display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--pin)}
+#map .map-legend {padding:9px 12px;color:#fff;background:#101210ed;border:1px solid #ae934a;border-radius:9px}
+#map .leaflet-control-layers-toggle {width:80px;background-position:6px center;text-decoration:none}
+#map .leaflet-control-layers-toggle:after {content:'Capas';color:#fff;display:block;padding:10px 0 0 34px}
+#desk-attach {border:0;background:transparent;color:#e5d6a1;padding:3px}
+#desk-attach svg {width:18px}
+.desk-more[open] {flex-basis:100%}
+.desk-more summary,.desk-restaurants summary {cursor:pointer;color:#e8d899;font-size:.8rem;padding:4px}
+#app .order-actions {align-items:center}
+@media(min-width:901px){
+ #app .content:has(#view-pedidos:not(.hidden)){padding:4px 7px}
+ #app #view-pedidos .dispatch {height:max(460px,calc(100dvh - 270px))}
+ #app #view-pedidos>.desk-footer {min-height:74px}
+ #app .desk-footer #ops-health[open] {display:grid;grid-template-columns:auto 1fr;align-items:center;padding:8px;min-width:0}
+ #ops-health::details-content {display:contents}
+ #ops-health p {width:100%;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+ #ops-health p span {min-width:0}
+ #app .dispatch-chat {gap:5px}
+ #app .live-person {margin:4px 0;padding:6px}
+ #app .live-name {white-space:normal}
+ #app .live-info small {font-size:.75rem}
+ #app .order-card .order-info {font-size:.95rem;line-height:1.35}
+ #app #quick-replies-row {max-height:40px;overflow:auto}
+ #app .chat-input-row {gap:3px;padding:5px}
+ #app .chat-input-row input {min-width:0}
+}
+
+/* Keep conversation readable even when the fleet list takes up the sidebar. */
+#app #view-pedidos .dispatch-chat > :not(.chat-panel) {flex-shrink:0}
+#app #view-pedidos .dispatch-chat .chat-panel {
+  flex:1 0 auto;
+  height:auto;
+  min-height:350px;
+  min-width:0;
+}
+#app #view-pedidos .dispatch-chat .chat-messages {
+  flex:1 0 210px;
+  min-height:210px;
+  overflow-y:auto;
+  overflow-x:hidden;
+  overscroll-behavior:contain;
+}
+#app #view-pedidos .dispatch-chat .chat-panel > :not(.chat-messages) {flex-shrink:0}
+#app #view-pedidos .dispatch-chat .chat-empty {padding:12px;line-height:1.5}
+#app #view-pedidos .dispatch-chat .chat-msg {overflow-wrap:anywhere;flex-shrink:0}
+#app #view-pedidos .dispatch-chat #quick-replies-row {
+  max-height:none;
+  flex-wrap:nowrap!important;
+  overflow-x:auto;
+  overflow-y:hidden;
+}
+#app #view-pedidos .dispatch-chat #quick-replies-row button {flex:0 0 auto}
+#app #view-pedidos .dispatch-chat .chat-input-row {flex-wrap:nowrap}
+#app #view-pedidos .dispatch-chat .chat-input-row input[type=text] {flex:1 1 0;min-width:0}
+#app #view-pedidos .dispatch-chat .desk-chat-head .chat-header {min-width:0;overflow-wrap:anywhere}
+#app #view-pedidos .dispatch-chat .desk-comms {flex-wrap:wrap}
+#app #view-pedidos .dispatch-chat .desk-comms button {min-width:0;flex:1 1 21%}
+@media(max-width:900px){
+  #app #view-pedidos .dispatch-chat {height:auto;max-height:none;overflow:visible}
+}

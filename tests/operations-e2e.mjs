@@ -105,6 +105,16 @@ try {
   await api('/location/ping',rider,{...point,event_id:randomUUID(),session_id:sessionA},409);
   await api('/location/offline',rider,{session_id:sessionB});
   console.log('PASS · pedido, asignación, permisos, ubicación, cierre, filtros y exportación');
+  const challenger = await api('/drivers',admin,{name:'Segunda moto',email:'segunda@example.invalid',password},201);
+  const challengerToken = await login('segunda@example.invalid',password);
+  const race = await api('/orders',admin,{customer_name:'Pedido competitivo de prueba',pickup_address:'Origen',dropoff_address:'Destino',amount:3000},201);
+  const accepted = await Promise.all([rider,challengerToken].map(token =>
+    fetch(origin+'/api/orders/'+race.id+'/accept',{method:'POST',headers:{Authorization:'Bearer '+token}})
+  ));
+  assert.deepEqual(accepted.map(result=>result.status).sort(),[200,409]);
+  const winner = accepted[0].ok ? driver.id : challenger.id;
+  assert.equal((await api('/orders',admin)).find(order=>order.id===race.id).driver_id,winner);
+  console.log('PASS · pedido competitivo: una sola asignación entre dos repartidores');
   if(process.env.GHOST_QA_BROWSER) {
     const {checkScreens} = await import('./operations-browser.mjs');
     await checkScreens({origin,admin,rider,rest,order,driver,r});

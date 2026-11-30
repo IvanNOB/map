@@ -12,8 +12,11 @@
   let orders = [];
   let drivers = [];
   let currentFilter = '';
+  let orderPage = 1;
+  let liveTracking = true;
   let map = null;
-  let driverMarkers = {};
+  let driverMarkers = Object.create(null);
+  let driverPoll = null;
   let socket = null;
   let assigningOrderId = null;
 
@@ -43,7 +46,10 @@
   }
   const ICON_PICKUP = () => pinIcon('pickup', '🟢');
   const ICON_DROPOFF = () => pinIcon('dropoff', '🔴');
-  const ICON_DRIVER = () => pinIcon('driver', '🛵');
+  const ICON_DRIVER = state => L.divIcon({
+    className:'desk-rider-pin '+ (state === 'busy' ? 'on-delivery' : state === 'offline' ? 'disconnected' : 'available'),
+    html:'<span aria-hidden="true">🛵</span>', iconSize:[35,42],iconAnchor:[17,42],popupAnchor:[0,-40]
+  });
 
   // ─── Notification sound (Web Audio, no file needed) ─────────────────────────
   function playBeep() {
@@ -640,11 +646,58 @@
       const t=performance.now(), res=await apiFetch('/api/health');
       if(!res.ok)throw Error();
       const health=await res.json();
-      info.textContent='Servidor '+(health.status==='healthy'?'en línea':'degradado')+' · '+health.database.type+
-        ' · Base de datos '+(health.database.status==='connected'?'conectada':'sin conexión')+' ('+health.database.latency_ms+' ms) · Respuesta '+Math.round(performance.now()-t)+' ms · Última copia '+
-        (health.backup?.last_backup_at ? new Date(health.backup.last_backup_at).toLocaleString('es-CO') : 'sin registro');
+      const readings = [
+        ['Servidor', health.status === 'healthy' ? 'En línea' : 'Degradado'],
+        ['Base de datos', health.database.status === 'connected' ? health.database.type + ' · ' + health.database.latency_ms + ' ms' : 'Sin conexión'],
+        ['Último respaldo', health.backup?.last_backup_at ? new Date(health.backup.last_backup_at).toLocaleString('es-CO',{timeZone:'America/Bogota'}) : 'Sin registro'],
+        ['GPS reciente', drivers.filter(d => d.gps_state === 'fresh').length + ' / ' + drivers.length],
+        ['Respuesta', Math.round(performance.now()-t) + ' ms']
+      ];
+      info.replaceChildren(...readings.map(([label,value]) => {
+        const cell = document.createElement('span'), strong = document.createElement('strong');
+        strong.textContent = value; cell.append(label,strong); return cell;
+      }));
     } catch {info.textContent='Sin respuesta del servidor.';}
   };
+  const desk = id => document.getElementById('desk-' + id);
+  desk('center').onclick = () => {
+    if (Object.keys(driverMarkers).length) fitDriversBounds();
+    else map?.setView([1.33488, -74.84289], 15);
+  };
+  desk('follow').onchange = e => { liveTracking = e.target.checked; if (liveTracking) refreshDriverMarkers(); };
+  desk('add').onclick = () => document.getElementById('btn-new-driver').click();
+  desk('ghost').onclick = () => document.getElementById('btn-ghosty-voice').click();
+  desk('chat').onclick = () => chatActiveDriver ? document.getElementById('chat-input').focus() : showToast('Elige un repartidor para conversar', 'warning');
+  desk('audio').onclick = () => { document.getElementById('btn-walkie-admin').focus(); showToast('Elige un repartidor y mantén pulsado el micrófono para hablar'); };
+  desk('phone').onclick = () => {
+    const d = drivers.find(d => d.id === chatActiveDriver);
+    const phone = String(d?.phone || '').replace(/[^0-9+]/g,'');
+    if(phone) location.href = 'tel:' + phone;
+    else showToast('Selecciona un repartidor con teléfono registrado','warning');
+  };
+  desk('locate').onclick = () => {
+    if (chatActiveDriver && driverMarkers[chatActiveDriver]) centerOnDriver(chatActiveDriver);
+    else showToast('Selecciona un repartidor con ubicación disponible', 'warning');
+  };
+  desk('request-gps').onclick = () => {
+    if (!chatActiveDriver) return showToast('Selecciona un repartidor','warning');
+    vibrateDriver(Number(chatActiveDriver));
+  };
+  desk('history').onclick = () => {
+    document.querySelector('[data-tab="repartidores"].tab-btn').click();
+    const history = document.querySelector('.fleet-history');
+    history.open = true;
+    const select = history.querySelector('select');
+    if (chatActiveDriver && Array.from(select.options).some(o => o.value === String(chatActiveDriver))) {
+      select.value = String(chatActiveDriver);
+      select.dispatchEvent(new Event('change'));
+    }
+    history.scrollIntoView({block:'center'});
+  };
+  desk('prev').onclick = () => { orderPage--; renderOrders(); };
+  desk('next').onclick = () => { orderPage++; renderOrders(); };
+  for (const id of ['period','sector']) desk(id).onchange = () => { orderPage = 1; renderOrders(); };
+  const deskDate = new Intl.DateTimeFormat('en-CA', {timeZone:'America/Bogota',year:'numeric',month:'2-digit',day:'2-digit'});
   const tabBtns = document.querySelectorAll('.tab-btn');
   tabBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -661,6 +714,11 @@
       const viewContactos = document.getElementById('view-contactos');
       if (viewContactos) viewContactos.classList.toggle('hidden', tab !== 'contactos');
       document.getElementById('view-restaurantes').classList.toggle('hidden', tab !== 'restaurantes');
+      const mapPanel = document.querySelector('.dispatch-main');
+      const dispatch = document.querySelector('#view-pedidos .dispatch');
+      if (tab === 'repartidores') document.getElementById('fleet-map-host').append(mapPanel);
+      else if (mapPanel.parentElement !== dispatch) dispatch.insertBefore(mapPanel, dispatch.querySelector('.dispatch-chat'));
+      if (tab === 'repartidores' || tab === 'pedidos') requestAnimationFrame(() => map?.invalidateSize());
       if (tab !== 'repartidores') fleetHistory.stop();
       if (tab === 'restaurantes') loadRestaurants();
       if (tab === 'reportes') btnLoadSummary.click();
@@ -734,6 +792,7 @@
       const res = await apiFetch('/api/zones');
       if (!res.ok) return;
       zones = await res.json();
+      renderOrders();
       renderZoneList();
       drawZoneCircles();
       drawZonesOnMainMap();
@@ -1732,7 +1791,7 @@
       return;
     }
     box.innerHTML = drivers.map((d) => {
-      const online = d.status !== 'offline' ? 'online' : '';
+      const online = driverIsOnline(d) ? 'online' : '';
       const active = chatActiveDriver === d.id ? 'active' : '';
       const unread = chatUnread[d.id] > 0
         ? '<span class="cc-unread">' + (chatUnread[d.id] > 9 ? '9+' : chatUnread[d.id]) + '</span>'
@@ -1859,8 +1918,9 @@
   async function loadData() {
     await Promise.all([loadOrders(), loadStats(), loadDrivers(), loadSettings(), loadZones(), loadBranches(), loadPlaces(), loadRestaurants()]);
     // The map now lives in the default "Pedidos y Mapa" console view, so init it on load.
+    document.getElementById('ops-health').open = true;
     initMap();
-    refreshDriverMarkers();
+    refreshDriverMarkers(true);
     renderChatContacts();
     renderRestaurantWaPanel();
   }
@@ -1886,8 +1946,8 @@
       const res = await apiFetch('/api/orders/stats');
       if (res.ok) {
         const s = await res.json();
-        statActive.textContent = s.active_orders;
-        statDrivers.textContent = s.available_drivers;
+        
+        
         statDeliveries.textContent = s.deliveries_today;
         statRevenue.textContent = '$' + (s.revenue_today || 0).toLocaleString();
       }
@@ -1896,7 +1956,7 @@
 
   async function loadOrders() {
     try {
-      const url = currentFilter ? '/api/orders?status=' + currentFilter : '/api/orders';
+      const url = '/api/orders';
       const res = await apiFetch(url);
       if (res.ok) {
         orders = await res.json();
@@ -1905,27 +1965,67 @@
     } catch {}
   }
 
+  function gpsTime(value) {
+    if (!value) return NaN;
+    return Date.parse(typeof value === 'string' && /^\d{4}-\d{2}-\d{2} /.test(value) ? value.replace(' ','T')+'Z' : value);
+  }
+
+  function driverIsOnline(d) {
+    return d.connection_state === 'online' && (d.status === 'available' || d.status === 'busy');
+  }
+
   async function loadDrivers() {
-    try {
-      const res = await apiFetch('/api/drivers');
-      if (res.ok) {
-        drivers = await res.json();
+    if (driverPoll) return driverPoll;
+    driverPoll = (async () => {
+      try {
+        const res = await apiFetch('/api/drivers', {cache:'no-store'});
+        if (!res.ok) return;
+        const snapshot = await res.json();
+        if (!currentUser) return;
+        const previous = new Map(drivers.map(d => [String(d.id),d]));
+        drivers = [...new Map(snapshot.map(d => {
+          const old = previous.get(String(d.id));
+          // A socket event may have arrived while the HTTP snapshot was in flight.
+          if (old && gpsTime(old.last_location_at) > (gpsTime(d.last_location_at)||0)) {
+            for (const key of ['lat','lng','speed','gps_accuracy','heading','last_location_at','gps_state','location_transport']) d[key]=old[key];
+          }
+          if (old && gpsTime(old.last_seen) > (gpsTime(d.last_seen)||0)) {
+            for (const key of ['last_seen','status','connection_state']) d[key]=old[key];
+          }
+          return [String(d.id),d];
+        })).values()];
         fleetHistory.update(drivers);
+        refreshDriverMarkers(false);
+        renderChatContacts();
         renderDrivers();
-      }
-    } catch {}
+      } catch {}
+    })();
+    try { await driverPoll; } finally {driverPoll=null;}
   }
 
   // ─── Render Orders ──────────────────────────────────────────────────────────
 
   function renderOrders() {
+    document.getElementById('console-pending').textContent = orders.filter(o => o.status === 'pending').length;
     ordersList.innerHTML = '';
 
     // Apply client-side search over the loaded orders
-    let list = orders;
+    const sectorOf = o => {
+      if (o.dropoff_lat == null || o.dropoff_lng == null) return '';
+      return zones.find(z => haversineKm(o.dropoff_lat, o.dropoff_lng, z.lat, z.lng) <= z.radius_km)?.name || '';
+    };
+    const sectors = [...new Set(orders.map(sectorOf).filter(Boolean))].sort();
+    const sector = desk('sector').value;
+    desk('sector').replaceChildren(new Option('Todos los sectores',''), ...sectors.map(s => new Option(s,s)));
+    if (sectors.includes(sector)) desk('sector').value = sector;
+    statActive.textContent = orders.filter(o => ['assigned','picked_up','on_the_way'].includes(o.status)).length;
+    const today = deskDate.format(Date.now());
+    let list = orders.filter(o => (!currentFilter || o.status === currentFilter) &&
+      (!desk('sector').value || sectorOf(o) === desk('sector').value) &&
+      (!desk('period').value || (Number.isFinite(Date.parse(o.created_at)) && deskDate.format(new Date(o.created_at)) === today)));
     if (searchTerm) {
       const q = searchTerm.toLowerCase();
-      list = orders.filter((o) =>
+      list = list.filter((o) =>
         (o.code && o.code.toLowerCase().includes(q)) ||
         (o.customer_name && o.customer_name.toLowerCase().includes(q)) ||
         (o.pickup_address && o.pickup_address.toLowerCase().includes(q)) ||
@@ -1933,6 +2033,12 @@
       );
     }
 
+    const pages = Math.max(1, Math.ceil(list.length / 2));
+    orderPage = Math.max(1, Math.min(orderPage, pages));
+    desk('page').textContent = orderPage + ' / ' + pages;
+    desk('prev').disabled = orderPage === 1;
+    desk('next').disabled = orderPage === pages;
+    list = list.slice((orderPage - 1) * 2, orderPage * 2);
     if (list.length === 0) {
       ordersList.innerHTML = '<p style="color:var(--text-muted);text-align:center;padding:2rem;">No hay pedidos</p>';
       renderOrderPins();
@@ -1953,10 +2059,13 @@
           <span class="badge badge-${escapeHtml(order.status)}">${escapeHtml(statusLabel(order.status))}</span>
         </div>
         <div class="order-info">
+          <span class="desk-merchant">${/atemporal coffee/i.test((order.restaurant_id ? restaurantName(order.restaurant_id) : '') || order.pickup_address || '') ? '<img alt="Atemporal Coffee" src="/atemporal-badge.webp">' : escapeHtml(((order.restaurant_id ? restaurantName(order.restaurant_id) : '') || order.pickup_address || '•').slice(0,2).toUpperCase())}</span>
           <div class="order-customer">${escapeHtml(order.customer_name)}</div>
           <div class="order-addresses">
-            <strong>🟢 Recogida:</strong> ${escapeHtml(order.pickup_address || '-')} &rarr; <strong>🔴 Entrega:</strong> ${escapeHtml(order.dropoff_address || '-')}
+            <strong aria-label="Recogida">↗</strong> ${escapeHtml(order.pickup_address || '-')} <br><strong aria-label="Entrega">⌖</strong> ${escapeHtml(order.dropoff_address || '-')}
           </div>
+          ${order.items ? '<div>' + escapeHtml(String(order.items)) + '</div>' : ''}
+          ${order.payment_method ? '<small>' + escapeHtml(({cash:'Efectivo',transfer:'Transferencia',card:'Tarjeta'})[order.payment_method] || order.payment_method) + '</small>' : ''}
           ${order.status === 'pending' ? nearestHintHtml(order) : ''}
           <div class="order-meta">
             ${dName ? '<span>Repartidor: ' + escapeHtml(dName) + '</span>' : ''}
@@ -1981,6 +2090,10 @@
         </div>
         ${order.rating ? '<div class="review-box">⭐ ' + escapeHtml(String(order.rating)) + '/5' + (order.review ? ' — &ldquo;' + escapeHtml(order.review) + '&rdquo;' : '') + '</div>' : ''}
       `;
+      const actions=card.querySelector('.order-actions'), more=document.createElement('details');
+      more.className='desk-more';const toggle=document.createElement('summary');toggle.textContent='Más';more.append(toggle);
+      for(const extra of actions.querySelectorAll('[data-auto],[data-copy-link]')) more.append(extra);
+      actions.append(more);
       ordersList.appendChild(card);
     });
 
@@ -2016,7 +2129,7 @@
     // Clic en la tarjeta (no en un boton) -> volar al pedido en el mapa
     ordersList.querySelectorAll('.order-card').forEach((card) => {
       card.addEventListener('click', (e) => {
-        if (e.target.closest('button, a, input, textarea, select')) return;
+        if (e.target.closest('button, a, input, textarea, select, summary')) return;
         focusOrderOnMap(parseInt(card.dataset.orderId));
       });
     });
@@ -2088,7 +2201,7 @@
     const input = document.getElementById('order-search');
     if (input) {
       input.addEventListener('input', () => {
-        searchTerm = input.value.trim();
+        orderPage = 1; searchTerm = input.value.trim();
         renderOrders();
       });
     }
@@ -2120,7 +2233,7 @@
     btn.addEventListener('click', () => {
       document.querySelectorAll('.filter-btn').forEach((b) => b.classList.remove('active'));
       btn.classList.add('active');
-      currentFilter = btn.dataset.filter;
+      orderPage = 1; currentFilter = btn.dataset.filter;
       loadOrders();
     });
   });
@@ -2328,7 +2441,7 @@
     formNewOrder.reset();
     modalNewOrder.classList.remove('hidden');
     resetPicker();
-    resetOrderWizard();
+    revealAllOrderSteps();
     loadCustomers();
     setTimeout(ensurePickerMap, 200);
   }
@@ -2829,19 +2942,23 @@
   // ─── Render Drivers ─────────────────────────────────────────────────────────
 
   for (const id of ['fleet-search','fleet-status']) document.getElementById(id).addEventListener('input', renderDrivers);
+  let selectedFleetId;
   function renderDrivers() {
     driversGrid.replaceChildren();
     const term = document.getElementById('fleet-search').value.trim().toLocaleLowerCase();
     const status = document.getElementById('fleet-status').value;
     const visible = drivers.filter(d => (!status || d.status === status) && [d.name,d.plate].join(' ').toLocaleLowerCase().includes(term));
+    const directory = document.getElementById('fleet-directory');
+    directory.replaceChildren();
+    if (!visible.some(d => d.id === selectedFleetId)) selectedFleetId = visible[0]?.id;
     if (!visible.length) { driversGrid.textContent = 'Sin repartidores para esta selección.'; return; }
     visible.forEach((d) => {
-      const statusClass = d.status === 'available' ? 'online' : d.status === 'busy' ? 'busy' : 'offline';
-      const statusText = d.status === 'available' ? 'Disponible' : d.status === 'busy' ? 'Ocupado' : 'Desconectado';
-      const statusBadge = d.status === 'available' ? 'delivered' : d.status === 'busy' ? 'assigned' : 'cancelled';
+      const statusClass = !driverIsOnline(d) ? 'offline' : d.status === 'busy' ? 'busy' : 'online';
+      const statusText = !driverIsOnline(d) ? 'Desconectado' : d.status === 'busy' ? 'Ocupado' : 'Disponible';
+      const statusBadge = !driverIsOnline(d) ? 'cancelled' : d.status === 'busy' ? 'assigned' : 'delivered';
       const speed = Math.round((d.speed || 0) * 3.6);
-      const isOnline = d.status !== 'offline';
-      const connectionText = d.connection_state === 'online' ? 'App conectada' : 'Sin comunicacion reciente';
+      const isOnline = driverIsOnline(d);
+      const connectionText = driverIsOnline(d) ? 'App conectada' : 'Sin comunicación reciente';
       const gpsText = d.gps_state === 'fresh' ? 'GPS reciente' : d.gps_state === 'stale' ? 'Ultimo GPS desactualizado' : 'Sin captura GPS';
       const gpsCapturedText = d.last_location_at
         ? new Date(d.last_location_at).toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' })
@@ -2849,6 +2966,13 @@
 
       const card = document.createElement('div');
       card.className = 'driver-card driver-card--' + statusClass;
+      const row = document.createElement('button');
+      row.type = 'button';
+      row.setAttribute('aria-pressed', String(d.id === selectedFleetId));
+      row.innerHTML = '<b>' + escapeHtml(d.name) + '</b><small>' + statusText + '</small>';
+      row.onclick = () => { selectedFleetId = d.id; renderDrivers(); centerOnDriver(d.id); };
+      directory.append(row);
+      card.hidden = d.id !== selectedFleetId;
       card.innerHTML = `
         <div class="driver-card-top">
           <div class="driver-card-identity">
@@ -2879,7 +3003,7 @@
         <div class="driver-card-actions">
           <button class="btn btn-outline btn-sm" data-edit-driver="${d.id}">Editar</button>
           <button class="btn btn-outline btn-sm" data-history-driver="${d.id}">📊 Historial</button>
-          <button class="btn btn-warning btn-sm" data-vibrate-driver="${d.id}" title="Enviar alerta para que active la ubicacion">📍 UBI</button>
+          <button class="btn btn-warning btn-sm" data-vibrate-driver="${d.id}" title="Solicitar una nueva captura durante el turno autorizado">📍 Solicitar GPS</button>
           <button class="btn btn-danger btn-sm" data-del-driver="${d.id}">Eliminar</button>
         </div>
       `;
@@ -2902,14 +3026,15 @@
 
   // ─── Vibrar/alertar repartidor para que active ubicación ────────────────────
   async function vibrateDriver(driverId) {
+    if (!Number.isSafeInteger(driverId) || driverId <= 0) return;
     try {
       const res = await apiFetch('/api/push/notify', {
         method: 'POST',
-        body: JSON.stringify({ driver_id: driverId, title: '📍 ACTIVA TU UBICACION', body: 'La central necesita tu ubicacion en tiempo real. Abre la app y activa el GPS.' }),
+        body: JSON.stringify({ driver_id: driverId, title: 'Ghost · Solicitud GPS', body: 'La central solicita una nueva ubicación. Si estás de turno, abre la app y comprueba tu GPS.' }),
       });
       const data = await res.json();
       if (res.ok) {
-        showToast('Alerta enviada al repartidor', 'success');
+        showToast('Solicitud enviada al servidor; espera una nueva captura GPS. No confirma recepción en el celular.', 'info');
       } else {
         showToast(data.error || 'No se pudo enviar la alerta', 'error');
       }
@@ -3119,7 +3244,12 @@
         attribution: '&copy; IGAC - Ortoimagen Colombia 2024',
       }
     );
-    streetLayer.addTo(map);
+    satellite.addTo(map);
+    let loadedTile = false;
+    satellite.on('tileload', () => { loadedTile = true; });
+    satellite.on('load', () => {
+      if (!loadedTile && map.hasLayer(satellite)) { map.removeLayer(satellite); streetLayer.addTo(map); }
+    });
     L.control.layers({ 'Calles': streetLayer, 'Satelital': satellite, 'IGAC 2024': igacOrtho }, null, { position: 'topright' }).addTo(map);
 
     // Legend
@@ -3127,9 +3257,10 @@
     legend.onAdd = function () {
       const div = L.DomUtil.create('div', 'map-legend');
       div.innerHTML =
+        '<strong>Leyenda</strong><div class="lg-row"><span class="desk-dot available"></span> Repartidor disponible</div><div class="lg-row"><span class="desk-dot on-delivery"></span> Repartidor en entrega</div>' +
         '<div class="lg-row"><span class="lg-dot lg-pickup"></span> Recogida</div>' +
         '<div class="lg-row"><span class="lg-dot lg-dropoff"></span> Entrega</div>' +
-        '<div class="lg-row"><span class="lg-dot lg-driver"></span> Repartidor</div>';
+        '<div class="lg-row"><span class="lg-dot desk-offline"></span> Última ubicación conocida</div>';
       return div;
     };
     legend.addTo(map);
@@ -3169,17 +3300,15 @@
   }
 
   // Remove and re-add all driver markers from the current `drivers` array
-  function refreshDriverMarkers() {
-    if (!map) return;
-    Object.keys(driverMarkers).forEach((id) => {
-      map.removeLayer(driverMarkers[id]);
-      delete driverMarkers[id];
-    });
-    drivers.forEach((d) => {
-      if (d.lat != null && d.lng != null) addDriverMarker(d);
-    });
+  function refreshDriverMarkers(fit = false) {
     renderLivePeople();
-    fitDriversBounds();
+    if (!liveTracking || !map) return;
+    const ids = new Set(drivers.map(d => String(d.id)));
+    Object.keys(driverMarkers).forEach(id => {
+      if (!ids.has(id)) removeDriverMarker({id});
+    });
+    drivers.forEach(addDriverMarker);
+    if (fit) fitDriversBounds();
   }
 
   // Draw pickup (green) + dropoff (red) markers and a connecting line for active orders
@@ -3209,30 +3338,47 @@
   }
 
   function addDriverMarker(d) {
-    if (!d.lat || !d.lng) return;
+    if (d.lat == null || d.lng == null || !Number.isFinite(Number(d.lat)) || !Number.isFinite(Number(d.lng))) return;
     const speedText = Math.round((d.speed || 0) * 3.6) + ' km/h';
     const captured = d.last_location_at ? new Date(d.last_location_at) : null;
     const capturedText = captured && !Number.isNaN(captured.getTime())
       ? captured.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' })
       : 'sin captura confirmada';
     const accuracyText = d.gps_accuracy != null && Number.isFinite(Number(d.gps_accuracy)) ? Math.round(Number(d.gps_accuracy)) + ' m' : 'no reportada';
-    const freshnessText = d.connection_state === 'offline' ? 'Última ubicación conocida · sin conexión' : d.gps_state === 'fresh' ? 'GPS reciente' : 'Última ubicación conocida';
-    const tooltipContent = escapeHtml(d.name) + ' | ' + speedText + ' | ' + capturedText;
+    const age = Math.max(0, Math.floor((Date.now() - gpsTime(d.last_location_at))/1000));
+    const freshnessText = !driverIsOnline(d)
+      ? 'Sin conexión · última ubicación'
+      : !Number.isFinite(age) || age > 60 ? 'GPS sin señal reciente'
+      : 'GPS hace ' + age + ' s';
+    const tooltipContent = escapeHtml(d.name);
     const popupContent = '<strong>' + escapeHtml(d.name) + '</strong><br>Estado: ' + escapeHtml(freshnessText) +
       '<br>Vehiculo: ' + escapeHtml(d.vehicle || '-') + '<br>Velocidad: ' + speedText +
       '<br>GPS capturado: ' + escapeHtml(capturedText) + '<br>Precision: ' + escapeHtml(accuracyText) +
       '<br><button class="btn btn-primary btn-sm" style="margin-top:6px;font-size:0.7rem;" data-save-driver="1">Guardar como lugar</button>';
-    const marker = L.marker([d.lat, d.lng], { icon: ICON_DRIVER() })
+    const disconnected = !driverIsOnline(d);
+    const state = disconnected || d.gps_state !== 'fresh' ? 'offline' : d.status;
+    const existing = driverMarkers[d.id];
+    if (existing) {
+      existing.setLatLng([d.lat,d.lng]);
+      if (existing._ghostState !== state) {existing.setIcon(ICON_DRIVER(state)); existing._ghostState=state;}
+      existing.setPopupContent(popupContent);
+      existing.setTooltipContent(tooltipContent);
+      existing.setOpacity(state === 'offline' ? 0.6 : 1);
+      return;
+    }
+    const marker = L.marker([d.lat, d.lng], { icon: ICON_DRIVER(state), title: d.name, alt: d.name })
       .bindPopup(popupContent)
-      .bindTooltip(tooltipContent, { permanent: true, direction: 'top', offset: [0, -16], className: 'driver-label' });
+      .bindTooltip(tooltipContent, { permanent: false, direction: 'top', offset: [0, -42], className: 'driver-label' });
     marker.on('popupopen', function (event) {
       const button = event.popup.getElement().querySelector('[data-save-driver]');
       if (button) button.addEventListener('click', function () {
-        window._saveDriverLocationAsPOI(d.lat, d.lng, d.name);
+        const pos=marker.getLatLng();
+        window._saveDriverLocationAsPOI(pos.lat, pos.lng, d.name);
       }, { once: true });
     });
     marker.addTo(map);
-    if (d.status === 'offline') marker.setOpacity(0.42);
+    marker._ghostState=state;
+    marker.setOpacity(state === 'offline' ? 0.6 : 1);
     driverMarkers[d.id] = marker;
   }
 
@@ -3254,51 +3400,31 @@
     } catch (e) { showToast('Error de conexion', 'error'); }
   };
 
-  function updateDriverMarker(data) {
-    if (!map) return;
-    const speedText = Math.round((data.speed || 0) * 3.6) + ' km/h';
-    const capturedText = data.captured_at
-      ? new Date(data.captured_at).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' })
-      : 'sin captura confirmada';
-    const accuracyText = data.accuracy != null && Number.isFinite(Number(data.accuracy)) ? Math.round(Number(data.accuracy)) + ' m' : 'no reportada';
-    const tooltipContent = escapeHtml(data.name) + ' | ' + speedText + ' | ' + capturedText;
-    const popupContent = '<strong>' + escapeHtml(data.name) + '</strong><br>GPS capturado: ' +
-      escapeHtml(capturedText) + '<br>Precision: ' + escapeHtml(accuracyText) + '<br>' + speedText;
-    if (driverMarkers[data.id]) {
-      driverMarkers[data.id].setLatLng([data.lat, data.lng]);
-      driverMarkers[data.id].setPopupContent(popupContent);
-      if (driverMarkers[data.id].getTooltip()) driverMarkers[data.id].setTooltipContent(tooltipContent);
-    } else {
-      const marker = L.marker([data.lat, data.lng], { icon: ICON_DRIVER() })
-        .bindPopup(popupContent)
-        .bindTooltip(tooltipContent, { permanent: true, direction: 'top', offset: [0, -16], className: 'driver-label' });
-      marker.addTo(map);
-      driverMarkers[data.id] = marker;
-    }
-    renderLivePeople();
-  }
-
   // ─── Live people panel (who is online right now) ────────────────────────────
   function renderLivePeople() {
     const box = document.getElementById('live-people-list');
     const countEl = document.getElementById('live-count');
     if (!box) return;
-    const online = drivers.filter((d) => d.lat && d.lng && d.status !== 'offline');
-    if (countEl) countEl.textContent = online.length;
+    const online = drivers;
+    const onlineCount = drivers.filter(driverIsOnline).length;
+    statDrivers.textContent = onlineCount + ' / ' + drivers.length;
+    if (countEl) countEl.textContent = onlineCount;
     if (online.length === 0) {
-      box.innerHTML = '<p class="live-empty">Nadie en línea por ahora.</p>';
+      box.innerHTML = '<p class="live-empty">Sin repartidores registrados.</p>';
       return;
     }
     box.innerHTML = online.map((d) => {
       const speed = Math.round((d.speed || 0) * 3.6);
       const speedClass = speed > 40 ? 'speed-fast' : speed > 0 ? 'speed-moving' : 'speed-stopped';
       return '<div class="live-person" data-center="' + d.id + '">' +
-        '<span class="live-avatar">🛵</span>' +
+        '<span class="live-avatar"><img src="/rider-badge.webp" alt=""></span>' +
         '<div class="live-info">' +
           '<span class="live-name">' + escapeHtml(d.name) + '</span>' +
-          '<span class="live-meta">' + escapeHtml(d.vehicle || 'Repartidor') + '</span>' +
+          '<small>' + Number(d.deliveries_today || 0) + ' domicilios · $' + Number(d.earnings_today || 0).toLocaleString('es-CO') + '</small>' +
+          '<span class="live-meta">' + escapeHtml(!driverIsOnline(d) ? 'Desconectado' : d.status === 'busy' ? 'En entrega' : 'Disponible') + '</span>' +
         '</div>' +
-        '<span class="live-speed ' + speedClass + '">' + speed + ' km/h</span>' +
+        '<span class="live-meta">' + (!driverIsOnline(d) ? 'Sin conexión' : d.gps_state === 'fresh' ? 'GPS reciente' : 'Sin GPS reciente') + '</span>' +
+        '<span class="live-speed ' + speedClass + '">' + (!driverIsOnline(d) ? '—' : speed + ' km/h') + '</span>' +
         '<button class="btn btn-outline btn-sm live-go" data-center="' + d.id + '">Ver</button>' +
       '</div>';
     }).join('');
@@ -3337,10 +3463,12 @@
   function initSocket() {
     if (socket) return;
     socket = io({ auth: { token } });
+    window.attachDeskMedia(socket, () => chatActiveDriver);
     window._appSocket = socket;
 
     socket.on('connect', () => {
       console.log('Socket conectado');
+      loadDrivers();
       const dot = document.getElementById('conn-dot');
       if (dot) dot.classList.add('online');
       // Initialize Walkie-Talkie for admin
@@ -3392,42 +3520,30 @@
     });
 
     socket.on('driver:location', (data) => {
-      updateDriverMarker(data);
-      // Reflect live online status in the drivers list
-      const d = drivers.find((x) => x.id === data.id);
-      if (d) {
-        d.lat = data.lat;
-        d.lng = data.lng;
-        d.speed = data.speed;
-        d.gps_accuracy = data.accuracy;
-        d.heading = data.heading;
-        d.last_location_at = data.captured_at;
-        d.last_seen = data.received_at;
-        d.location_transport = data.transport;
-        d.connection_state = 'online';
-        d.gps_state = 'fresh';
-        if (data.status) d.status = data.status;
-        if (driverMarkers[data.id]) driverMarkers[data.id].setOpacity(1);
-      } else {
-        // Driver came online after page load — refresh the list
-        loadDrivers();
-        return;
-      }
-      const viewRep = document.getElementById('view-repartidores');
-      if (viewRep && !viewRep.classList.contains('hidden')) renderDrivers();
+      const d = drivers.find(x => String(x.id) === String(data.id));
+      if (!d) { loadDrivers(); return; }
+      const captured = gpsTime(data.captured_at);
+      if (!Number.isFinite(captured) || Date.now()-captured>60000 || captured < (gpsTime(d.last_location_at)||0)) return;
+      Object.assign(d,{lat:data.lat,lng:data.lng,speed:data.speed,gps_accuracy:data.accuracy,
+        heading:data.heading,last_location_at:data.captured_at,last_seen:data.received_at,
+        location_transport:data.transport,connection_state:'online',gps_state:'fresh'});
+      if (data.status) d.status=data.status;
+      else if(d.status==='offline') d.status='available';
+      if (liveTracking && map) addDriverMarker(d);
+      renderLivePeople();
+      renderChatContacts();
+      if (!document.getElementById('view-repartidores').classList.contains('hidden')) renderDrivers();
     });
 
     socket.on('driver:offline', (data) => {
-      const d = drivers.find((x) => x.id === data.id);
+      const d = drivers.find(x => String(x.id) === String(data.id));
       if (d) {
-        d.status = 'offline';
-        d.connection_state = 'offline';
+        d.status='offline'; d.connection_state='offline';
+        if (liveTracking && map) addDriverMarker(d);
       }
-      if (driverMarkers[data.id]) driverMarkers[data.id].setOpacity(0.42);
       renderLivePeople();
+      renderChatContacts();
       loadDrivers();
-      const viewRep = document.getElementById('view-repartidores');
-      if (viewRep && !viewRep.classList.contains('hidden')) renderDrivers();
     });
 
     socket.on('driver:sos', (data) => {
@@ -3716,6 +3832,8 @@
       loadStats();
     }
   }, 30000);
+  setInterval(() => { if(currentUser && !document.hidden) loadDrivers(); }, 12000);
+  document.addEventListener('visibilitychange', () => { if(currentUser && !document.hidden) loadDrivers(); });
 
   // ─── Init ──────────────────────────────────────────────────────────────────
 

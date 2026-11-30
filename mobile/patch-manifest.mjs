@@ -18,6 +18,7 @@ const perms = [
   "android.permission.FOREGROUND_SERVICE_LOCATION",
   "android.permission.WAKE_LOCK",
   "android.permission.POST_NOTIFICATIONS",
+  "android.permission.CAMERA",
   "android.permission.RECORD_AUDIO",
   "android.permission.MODIFY_AUDIO_SETTINGS",
 ];
@@ -27,6 +28,10 @@ const toAdd = perms
   .map((p) => `    <uses-permission android:name="${p}" />`)
   .join("\n");
 
+if (!xml.includes('android.hardware.camera')) {
+  xml = xml.replace('</manifest>', '<uses-feature android:name="android.hardware.camera" android:required="false" />\n</manifest>');
+  writeFileSync(path, xml);
+}
 if (toAdd) {
   xml = xml.replace(/<manifest([^>]*)>/, `<manifest$1>\n${toAdd}`);
   writeFileSync(path, xml);

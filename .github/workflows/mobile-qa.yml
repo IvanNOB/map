@@ -1,4 +1,4 @@
-name: APK de pruebas de despacho
+name: APK Android para mapa público
 on:
   pull_request:
     branches: [main]
@@ -26,10 +26,20 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Preparar aplicación de pruebas para USB
+      - name: Configurar acceso móvil por HTTPS
         run: |
           npm install
-          node ../scripts/android-qa.mjs
+          node --input-type=module <<'NODE'
+          import {readFileSync,writeFileSync} from 'node:fs';
+          const path = 'capacitor.config.json';
+          const config = JSON.parse(readFileSync(path));
+          const pages = {'com.agencia.domicilios.mapa':'driver','com.servicioghost.restaurante.mapa':'restaurant'};
+          const page = pages[config.appId];
+          if (!page) throw new Error('ID inesperado');
+          config.appName = page === 'driver' ? 'Ghost Repartidor' : 'Ghost Restaurante';
+          config.server = {...config.server,url:'https://mapa.servicioghost.es/'+page+'.html',cleartext:false};
+          writeFileSync(path,JSON.stringify(config,null,2));
+          NODE
           npx cap add android
           npx cap sync android
           node patch-manifest.mjs
@@ -42,9 +52,9 @@ jobs:
           APK=app/build/outputs/apk/debug/app-debug.apk
           BUILD_TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           "$BUILD_TOOLS/apksigner" verify --verbose "$APK"
-          "$BUILD_TOOLS/aapt" dump badging "$APK" | head -1 | grep '\.qa'
+          "$BUILD_TOOLS/aapt" dump badging "$APK" | head -1 | grep '\.mapa'
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.app }}-qa
+          name: ${{ matrix.app }}-mapa
           path: ${{ matrix.app }}/android/app/build/outputs/apk/debug/app-debug.apk
-          retention-days: 7
+          retention-days: 30

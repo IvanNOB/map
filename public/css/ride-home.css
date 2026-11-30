@@ -1,0 +1,56 @@
+#app .drv-header {min-height:58px;padding:7px 11px;background:linear-gradient(#181819,#040405);border-bottom:1px solid #d8ab38;justify-content:space-between}
+#app .drv-header .console-logo {width:28%;max-width:155px}
+.ride-role {border-left:1px solid #edc64e;padding-left:7px;font-size:clamp(11px,3vw,17px)}
+#app #online-toggle {background:#080a08;border-color:#ffe041;color:white;min-height:37px;min-width:0;padding:5px}
+#app #online-toggle .online-icon {font-size:0;background:#a7aaad;width:10px;height:10px;border-radius:50%}
+#app #online-toggle.active .online-icon {background:#48ff00}
+#app .drv-content {gap:7px;padding:8px 9px calc(65px + env(safe-area-inset-bottom));background:#080809;max-width:780px;width:100%;align-self:center}
+#active-order-bar {display:none!important}
+#app .drv-content > * {order:0}
+#app :is(.ride-status>div,.ride-order,.ride-comms section,.drv-gps-bar,.drv-earnings-card) {border:1px solid #d6ad43;border-radius:11px;background:linear-gradient(155deg,#27251b,#0f1011 55%,#090909);box-shadow:inset 0 1px 3px #ffdb5750}
+#app .drv-gps-bar {display:flex;flex-wrap:wrap;gap:6px;padding:7px;color:#f3f3f3}
+#app .gps-consent-control {font-size:11px;width:100%;margin:0}
+.ride-status {display:grid;grid-template-columns:1fr 1fr;gap:7px;text-align:center}
+.ride-status>div {display:grid;gap:1px;padding:5px}
+.ride-status strong {font-size:13px;color:#ffda53}
+.ride-status small {font-size:10px}
+.ride-person {display:flex;align-items:center;justify-content:space-between;gap:6px}
+.ride-person .drv-name {display:flex;align-items:center;gap:7px;font-size:16px}
+.ride-person .drv-avatar {display:grid;place-items:center;width:38px;height:38px;border:2px solid #ffd946;border-radius:50%;background:#24211a;color:#ffd946}
+.ride-person>small {border:1px solid #777;border-radius:9px;background:#292929;padding:3px 6px;font-size:10px}
+.ride-order {overflow:hidden}
+.ride-order header,.ride-order footer {display:flex;align-items:center;justify-content:space-between;gap:6px;padding:7px 10px;background:linear-gradient(#3e3216,#171710)}
+.ride-order header {border-bottom:1px solid #e6b739}
+.ride-order header b,.ride-order footer strong {color:#ffdd4a}
+.ride-order header strong {font-size:clamp(13px,4vw,20px)}
+.ride-order p,.ride-address {padding:6px 10px;margin:0}
+.ride-address {display:grid;grid-template-columns:90px 1fr;gap:3px;font-size:12px;border-bottom:1px solid #3e3826;overflow-wrap:anywhere}
+.ride-address>b {color:#78ef31}
+.ride-address.ride-drop>b {color:#ff6862}
+.ride-address a {color:#ffe275}
+.ride-order footer {font-size:11px}
+#app .drv-map-section {height:clamp(155px,25vh,340px);border:1px solid #d8b24c;border-radius:11px;margin:0;flex-shrink:0}
+#app .drv-map-section.expanded {height:65dvh}
+.ride-steps,.ride-replies {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.ride-steps button,.ride-replies button,.ride-chat-open {background:linear-gradient(#211f16,#080809);color:#fff;border:1px solid #e9bf51;border-radius:8px;padding:5px;font:inherit;font-size:11px;min-height:32px}
+.ride-steps button {min-height:37px;font-weight:750;font-size:12px}
+.ride-steps button:enabled {background:linear-gradient(#ffed98,#ffc100);color:#151100;box-shadow:0 0 9px #ffcf434a}
+.ride-steps button:disabled {color:#b0a995}
+.ride-comms {display:grid;grid-template-columns:minmax(0,1fr) 52px;gap:7px;align-items:stretch}
+.ride-comms section {padding:4px 6px;min-width:0}
+.ride-chat-open {min-height:24px;border:0;padding:2px 5px;margin-bottom:2px;position:relative}
+#app .ride-comms #btn-sos {height:100%;width:auto;position:static;background:linear-gradient(#670f12,#c8241d,#6d0e0f);border:1px solid #ff7772;border-radius:10px;font-size:16px}
+#app .drv-earnings-row {margin:0}
+#app .drv-earnings-card {display:flex;align-items:center;justify-content:space-between;padding:7px 9px;gap:5px}
+#app .earnings-value {color:#ffd233;font-size:clamp(15px,5vw,26px)}
+#app .drv-bottom-nav {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;border-color:#e9c34e;background:#09090a;padding:4px 6px max(4px,env(safe-area-inset-bottom))}
+#app .drv-nav-item {font-size:10px;gap:1px;min-height:43px;padding:3px}
+#app .drv-nav-item .nav-icon {font-size:20px;line-height:1}
+#app .drv-nav-item.active {border:1px solid #ffe263;background:linear-gradient(#544013,#231d0e);box-shadow:inset 0 0 9px #ffc31e90;color:white;border-radius:9px}
+#app .drv-content:not([data-screen="panel-inicio"]) > :not(.drv-panel) {display:none}
+#app .drv-content[data-screen="panel-gps"] > :is(.drv-gps-bar,.drv-map-section,.drv-gps-cta) {display:flex}
+#app .drv-content[data-screen="panel-inicio"] .drv-gps-cta {display:none}
+#sos-dialog {width:min(340px,90vw);padding:18px;border:1px solid #ff7772;border-radius:13px;color:#fff;background:#161618;margin:auto}
+#sos-dialog::backdrop {background:#000b}
+#sos-dialog p {margin:.75rem 0}
+#sos-dialog form {display:flex;justify-content:flex-end;gap:8px}

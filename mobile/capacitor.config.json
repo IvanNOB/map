@@ -1,13 +1,14 @@
 {
-  "appId": "com.agencia.domicilios",
-  "appName": "Repartidor Domicilios",
+  "appId": "com.agencia.domicilios.mapa",
+  "appName": "Ghost Repartidor",
   "webDir": "www",
   "server": {
-    "url": "https://map-rgi5.onrender.com/driver.html",
+    "url": "https://mapa.servicioghost.es/driver.html",
     "androidScheme": "https",
     "cleartext": false
   },
   "android": {
+    "useLegacyBridge": true,
     "allowMixedContent": false,
     "webContentsDebuggingEnabled": false
   },
