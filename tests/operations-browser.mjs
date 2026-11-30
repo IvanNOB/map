@@ -184,6 +184,12 @@ export async function checkScreens({origin, admin, rider, rest, order, driver, r
     try {
       await reloadPage.goto(origin,{waitUntil:'domcontentloaded'});
       await reloadPage.locator('#app:visible #btn-new-order').waitFor();
+      await reloadPage.locator('#live-people-list .live-person').first().waitFor();
+      const total=await reloadPage.locator('#live-people-list .live-person').count();
+      const offline=await reloadPage.locator('#live-people-list .live-person').filter({hasText:'Desconectado'}).count();
+      assert.equal(await reloadPage.locator('#stat-drivers').textContent(),(total-offline)+' / '+total);
+      assert.equal(Number(await reloadPage.locator('#live-count').textContent()),total-offline);
+      console.log('PASS · contador de repartidores coincide con los estados activos');
       const riderLabel=reloadPage.locator('#map .desk-rider-pin[title="Moto de prueba"]');
       await riderLabel.waitFor();
       assert.equal(await riderLabel.count(),1);
@@ -194,7 +200,7 @@ export async function checkScreens({origin, admin, rider, rest, order, driver, r
       assert.equal(await riderLabel.count(),1);
       assert.equal(await reloadPage.locator('#map .driver-label').count(),0);
       assert.ok(await reloadPage.locator('#chat-messages').evaluate(e=>e.getBoundingClientRect().height)>=210);
-      assert.ok(await reloadPage.locator('link[href="/css/console.css?v=ghost86"]').count());
+      assert.ok(await reloadPage.locator('link[href="/css/console.css?v=ghost87"]').count());
       await riderLabel.hover();
       await reloadPage.locator('#map .driver-label').filter({hasText:'Moto de prueba'}).waitFor();
       await riderLabel.click();

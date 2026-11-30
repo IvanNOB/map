@@ -1790,7 +1790,7 @@
       return;
     }
     box.innerHTML = drivers.map((d) => {
-      const online = d.status !== 'offline' ? 'online' : '';
+      const online = driverIsOnline(d) ? 'online' : '';
       const active = chatActiveDriver === d.id ? 'active' : '';
       const unread = chatUnread[d.id] > 0
         ? '<span class="cc-unread">' + (chatUnread[d.id] > 9 ? '9+' : chatUnread[d.id]) + '</span>'
@@ -1967,6 +1967,10 @@
   function gpsTime(value) {
     if (!value) return NaN;
     return Date.parse(typeof value === 'string' && /^\d{4}-\d{2}-\d{2} /.test(value) ? value.replace(' ','T')+'Z' : value);
+  }
+
+  function driverIsOnline(d) {
+    return d.connection_state === 'online' && (d.status === 'available' || d.status === 'busy');
   }
 
   async function loadDrivers() {
@@ -2948,12 +2952,12 @@
     if (!visible.some(d => d.id === selectedFleetId)) selectedFleetId = visible[0]?.id;
     if (!visible.length) { driversGrid.textContent = 'Sin repartidores para esta selección.'; return; }
     visible.forEach((d) => {
-      const statusClass = d.status === 'available' ? 'online' : d.status === 'busy' ? 'busy' : 'offline';
-      const statusText = d.status === 'available' ? 'Disponible' : d.status === 'busy' ? 'Ocupado' : 'Desconectado';
-      const statusBadge = d.status === 'available' ? 'delivered' : d.status === 'busy' ? 'assigned' : 'cancelled';
+      const statusClass = !driverIsOnline(d) ? 'offline' : d.status === 'busy' ? 'busy' : 'online';
+      const statusText = !driverIsOnline(d) ? 'Desconectado' : d.status === 'busy' ? 'Ocupado' : 'Disponible';
+      const statusBadge = !driverIsOnline(d) ? 'cancelled' : d.status === 'busy' ? 'assigned' : 'delivered';
       const speed = Math.round((d.speed || 0) * 3.6);
-      const isOnline = d.status !== 'offline';
-      const connectionText = d.connection_state === 'online' ? 'App conectada' : 'Sin comunicacion reciente';
+      const isOnline = driverIsOnline(d);
+      const connectionText = driverIsOnline(d) ? 'App conectada' : 'Sin comunicación reciente';
       const gpsText = d.gps_state === 'fresh' ? 'GPS reciente' : d.gps_state === 'stale' ? 'Ultimo GPS desactualizado' : 'Sin captura GPS';
       const gpsCapturedText = d.last_location_at
         ? new Date(d.last_location_at).toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' })
@@ -3340,7 +3344,7 @@
       : 'sin captura confirmada';
     const accuracyText = d.gps_accuracy != null && Number.isFinite(Number(d.gps_accuracy)) ? Math.round(Number(d.gps_accuracy)) + ' m' : 'no reportada';
     const age = Math.max(0, Math.floor((Date.now() - gpsTime(d.last_location_at))/1000));
-    const freshnessText = d.connection_state === 'offline' || d.status === 'offline'
+    const freshnessText = !driverIsOnline(d)
       ? 'Sin conexión · última ubicación'
       : !Number.isFinite(age) || age > 60 ? 'GPS sin señal reciente'
       : 'GPS hace ' + age + ' s';
@@ -3349,7 +3353,7 @@
       '<br>Vehiculo: ' + escapeHtml(d.vehicle || '-') + '<br>Velocidad: ' + speedText +
       '<br>GPS capturado: ' + escapeHtml(capturedText) + '<br>Precision: ' + escapeHtml(accuracyText) +
       '<br><button class="btn btn-primary btn-sm" style="margin-top:6px;font-size:0.7rem;" data-save-driver="1">Guardar como lugar</button>';
-    const disconnected = d.connection_state === 'offline' || d.status === 'offline';
+    const disconnected = !driverIsOnline(d);
     const state = disconnected || d.gps_state !== 'fresh' ? 'offline' : d.status;
     const existing = driverMarkers[d.id];
     if (existing) {
@@ -3400,8 +3404,9 @@
     const countEl = document.getElementById('live-count');
     if (!box) return;
     const online = drivers;
-    statDrivers.textContent = drivers.filter(d => d.connection_state === 'online').length + ' / ' + drivers.length;
-    if (countEl) countEl.textContent = online.length;
+    const onlineCount = drivers.filter(driverIsOnline).length;
+    statDrivers.textContent = onlineCount + ' / ' + drivers.length;
+    if (countEl) countEl.textContent = onlineCount;
     if (online.length === 0) {
       box.innerHTML = '<p class="live-empty">Sin repartidores registrados.</p>';
       return;
@@ -3414,10 +3419,10 @@
         '<div class="live-info">' +
           '<span class="live-name">' + escapeHtml(d.name) + '</span>' +
           '<small>' + Number(d.deliveries_today || 0) + ' domicilios · $' + Number(d.earnings_today || 0).toLocaleString('es-CO') + '</small>' +
-          '<span class="live-meta">' + escapeHtml(d.status === 'offline' ? 'Desconectado' : d.status === 'busy' ? 'En entrega' : 'Disponible') + '</span>' +
+          '<span class="live-meta">' + escapeHtml(!driverIsOnline(d) ? 'Desconectado' : d.status === 'busy' ? 'En entrega' : 'Disponible') + '</span>' +
         '</div>' +
-        '<span class="live-meta">' + (d.connection_state === 'offline' || d.status === 'offline' ? 'Sin conexión' : d.gps_state === 'fresh' ? 'GPS reciente' : 'Sin GPS reciente') + '</span>' +
-        '<span class="live-speed ' + speedClass + '">' + (d.status === 'offline' ? '—' : speed + ' km/h') + '</span>' +
+        '<span class="live-meta">' + (!driverIsOnline(d) ? 'Sin conexión' : d.gps_state === 'fresh' ? 'GPS reciente' : 'Sin GPS reciente') + '</span>' +
+        '<span class="live-speed ' + speedClass + '">' + (!driverIsOnline(d) ? '—' : speed + ' km/h') + '</span>' +
         '<button class="btn btn-outline btn-sm live-go" data-center="' + d.id + '">Ver</button>' +
       '</div>';
     }).join('');
@@ -3524,6 +3529,7 @@
       else if(d.status==='offline') d.status='available';
       if (liveTracking && map) addDriverMarker(d);
       renderLivePeople();
+      renderChatContacts();
       if (!document.getElementById('view-repartidores').classList.contains('hidden')) renderDrivers();
     });
 
@@ -3534,6 +3540,7 @@
         if (liveTracking && map) addDriverMarker(d);
       }
       renderLivePeople();
+      renderChatContacts();
       loadDrivers();
     });
 
