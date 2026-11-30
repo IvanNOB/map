@@ -3344,7 +3344,7 @@
       ? 'Sin conexión · última ubicación'
       : !Number.isFinite(age) || age > 60 ? 'GPS sin señal reciente'
       : 'GPS hace ' + age + ' s';
-    const tooltipContent = '<b>' + escapeHtml(d.name) + '</b><small>' + escapeHtml(freshnessText) + '</small>';
+    const tooltipContent = escapeHtml(d.name);
     const popupContent = '<strong>' + escapeHtml(d.name) + '</strong><br>Estado: ' + escapeHtml(freshnessText) +
       '<br>Vehiculo: ' + escapeHtml(d.vehicle || '-') + '<br>Velocidad: ' + speedText +
       '<br>GPS capturado: ' + escapeHtml(capturedText) + '<br>Precision: ' + escapeHtml(accuracyText) +
@@ -3360,9 +3360,9 @@
       existing.setOpacity(state === 'offline' ? 0.6 : 1);
       return;
     }
-    const marker = L.marker([d.lat, d.lng], { icon: ICON_DRIVER(state) })
+    const marker = L.marker([d.lat, d.lng], { icon: ICON_DRIVER(state), title: d.name, alt: d.name })
       .bindPopup(popupContent)
-      .bindTooltip(tooltipContent, { permanent: true, direction: 'right', offset: [11, -23], className: 'driver-label' });
+      .bindTooltip(tooltipContent, { permanent: false, direction: 'top', offset: [0, -42], className: 'driver-label' });
     marker.on('popupopen', function (event) {
       const button = event.popup.getElement().querySelector('[data-save-driver]');
       if (button) button.addEventListener('click', function () {

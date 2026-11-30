@@ -170,15 +170,21 @@ export async function checkScreens({origin, admin, rider, rest, order, driver, r
     try {
       await reloadPage.goto(origin,{waitUntil:'domcontentloaded'});
       await reloadPage.locator('#app:visible #btn-new-order').waitFor();
-      const riderLabel=reloadPage.locator('#map .driver-label').filter({hasText:'Moto de prueba'});
+      const riderLabel=reloadPage.locator('#map .desk-rider-pin[title="Moto de prueba"]');
       await riderLabel.waitFor();
       assert.equal(await riderLabel.count(),1);
+      assert.equal(await reloadPage.locator('#map .driver-label').count(),0);
       await reloadPage.reload({waitUntil:'domcontentloaded'});
       await reloadPage.locator('#app:visible #btn-new-order').waitFor();
       await riderLabel.waitFor();
       assert.equal(await riderLabel.count(),1);
+      assert.equal(await reloadPage.locator('#map .driver-label').count(),0);
       assert.ok(await reloadPage.locator('#chat-messages').evaluate(e=>e.getBoundingClientRect().height)>=210);
-      assert.ok(await reloadPage.locator('link[href="/css/console.css?v=ghost84"]').count());
+      assert.ok(await reloadPage.locator('link[href="/css/console.css?v=ghost85"]').count());
+      await riderLabel.hover();
+      await reloadPage.locator('#map .driver-label').filter({hasText:'Moto de prueba'}).waitFor();
+      await riderLabel.click();
+      await reloadPage.locator('#map .leaflet-popup-content').filter({hasText:'GPS capturado'}).waitFor();
       console.log('PASS · marcador GPS único y chat al recargar');
     } finally {await reloadPage.close();}
     assert.deepEqual(errors,[]);
