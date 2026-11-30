@@ -70,7 +70,10 @@ jobs:
           ./gradlew assembleDebug --no-daemon -q
 
       - name: Verificar que el APK existe
-        run: ls -lh mobile/android/app/build/outputs/apk/debug/app-debug.apk
+        run: |
+          APK=mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          ls -lh "$APK"
+          python3 -c 'import json,zipfile,sys; c=json.loads(zipfile.ZipFile(sys.argv[1]).read("assets/capacitor.config.json")); assert c["appId"]=="com.agencia.domicilios.mapa" and c["server"]["url"]=="https://mapa.servicioghost.es/driver.html"' "$APK"
 
       - name: Subir APK como artefacto
         uses: actions/upload-artifact@v4
@@ -92,8 +95,8 @@ jobs:
       - name: Publicar Release en GitHub
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: "v${{ steps.ver.outputs.version }}"
-          name: "v${{ steps.ver.outputs.version }} - Repartidor Domicilios"
+          tag_name: "mapa-v${{ steps.ver.outputs.version }}-${{ github.run_number }}"
+          name: "Mapa - Repartidor v${{ steps.ver.outputs.version }} (build ${{ github.run_number }})"
           body: |
             ## Repartidor Domicilios v${{ steps.ver.outputs.version }}
 
@@ -106,7 +109,7 @@ jobs:
             3. Si pide permiso para instalar apps → **Permitir**
             4. Se instala sobre la version anterior (no perdes datos)
           files: repartidor.apk
-          make_latest: true
+          make_latest: false
           fail_on_unmatched_files: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

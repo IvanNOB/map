@@ -1,9 +1,9 @@
 {
-  "appId": "com.servicioghost.restaurante",
+  "appId": "com.servicioghost.restaurante.mapa",
   "appName": "Ghost Restaurante",
   "webDir": "www",
   "server": {
-    "url": "https://map-rgi5.onrender.com/restaurant.html",
+    "url": "https://mapa.servicioghost.es/restaurant.html",
     "androidScheme": "https",
     "cleartext": false
   }

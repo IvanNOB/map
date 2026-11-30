@@ -1865,6 +1865,7 @@
       var res = await fetch('/apk/version.json?t=' + Date.now());
       if (!res.ok) return;
       var data = await res.json();
+      if (data.updateAvailable !== true || data.channel !== 'mapa' || data.apkUrl !== '/apk/ghost-repartidor-mapa.apk') return;
 
       // Comparar versiones
       if (isNewerVersion(data.version, APP_VERSION)) {
@@ -1910,13 +1911,8 @@
     btnUpdate.textContent = 'Actualizar';
     btnUpdate.style.cssText = 'background:#111;color:#d4af37;border:none;border-radius:8px;padding:0.6rem 1rem;font-weight:700;font-size:0.82rem;cursor:pointer;white-space:nowrap;';
     btnUpdate.addEventListener('click', function() {
-      // Guardar la nueva version como instalada
-      localStorage.setItem('installed_apk_version', data.version);
-      // Quitar el banner inmediatamente
-      var b = document.getElementById('update-banner');
-      if (b) b.remove();
-      // Download the APK
-      window.location.href = data.apkUrl || '/apk/repartidor.apk';
+      // A download is not proof of installation. Only use the current server channel.
+      window.location.href = '/apk/ghost-repartidor-mapa.apk';
     });
 
     banner.appendChild(textDiv);

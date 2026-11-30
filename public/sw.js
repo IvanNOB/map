@@ -1,5 +1,5 @@
 /* Service Worker - Servicio Ghost PWA */
-const CACHE = "domicilios-v90";
+const CACHE = "domicilios-v91";
 const ASSETS = [
   "/",
   "/index.html",
@@ -18,7 +18,7 @@ const ASSETS = [
   "/js/dispatcher.js?v=ghost88",
   "/js/dispatcher-enhancements.js",
   "/js/contacts-ui.js",
-  "/js/driver.js?v=ghost90",
+  "/js/driver.js?v=ghost91",
   "/js/customer.js",
   "/js/restaurant.js",
   "/js/pwa.js",
@@ -47,7 +47,7 @@ self.addEventListener("fetch", (event) => {
   const { request } = event;
   // Never cache API or socket.io calls — always go to network.
   const url = new URL(request.url);
-  if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/socket.io/")) {
+  if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/socket.io/") || url.pathname.startsWith("/apk/")) {
     return;
   }
   if (request.method !== "GET" || url.origin !== self.location.origin) return;

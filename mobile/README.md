@@ -4,7 +4,7 @@ Esta carpeta convierte la app web del repartidor en una **app Android nativa**
 que sigue enviando la ubicación **aunque el repartidor cierre la app o bloquee
 el celular** (usando un servicio en primer plano con notificación).
 
-La app carga el sitio en vivo (`https://map-rgi5.onrender.com/driver.html`), así
+La app carga el sitio en vivo (`https://mapa.servicioghost.es/driver.html`), así
 que **reutiliza todo el código web** y se actualiza solo cuando despliegas cambios.
 El `driver.js` ya detecta cuando corre dentro de la app y activa el rastreo en
 segundo plano automáticamente.
@@ -103,7 +103,7 @@ La app verifica automáticamente si hay una nueva versión al abrirse.
      "version": "1.1.0",
      "versionCode": 2,
      "releaseNotes": "Walkie-talkie y asignacion competitiva",
-     "apkUrl": "https://github.com/IvanNOB/map/releases/latest/download/repartidor.apk",
+     "apkUrl": "/apk/ghost-repartidor-mapa.apk",
      "forceUpdate": true
    }
    ```
