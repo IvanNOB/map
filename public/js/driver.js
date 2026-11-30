@@ -794,8 +794,8 @@
   // Re-acquire the wake lock when the app comes back to the foreground
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'visible' && sharing) {
-      acquireWakeLock();
-      sendHeartbeat();
+      if (!bgPlugin()) acquireWakeLock();
+      recoverGpsConnection();
     }
   });
 
@@ -839,6 +839,8 @@
   var heartbeat = null;
   var pendingGpsPoint = null, gpsSendTimer = null;
   var lastCaptureAt = 0;
+  var watcherGeneration = 0, watcherStarting = false, watcherRetry = null, gpsWatchdog = null;
+  var watcherStartedAt = 0, watcherRetryMs = 5000;
 
   function setGpsReadout(message, state) {
     if (!gpsReadout) return;
@@ -941,15 +943,17 @@
   }
 
   function sendHeartbeat() {
+    if (!sharing || !consentLocation.checked || !shiftId) return;
+    const session=gpsSession;
     fetch("/api/location/heartbeat", {
       method: "POST",
       headers: apiHeaders(),
       keepalive: true, body:JSON.stringify({session_id:shiftId}),
     }).then(function (r) {
       if (!r.ok) throw Error();
-      flushLocationOutbox();
+      if (session === gpsSession && sharing) flushLocationOutbox();
     }).catch(function () {
-      setGpsReadout("Conexion con el servidor interrumpida", "offline");
+      if (session === gpsSession && sharing) setGpsReadout("Conexión interrumpida; GPS sigue activo", "offline");
     });
   }
 
@@ -968,6 +972,7 @@
     if (!Number.isFinite(captureMs) || captureMs <= lastCaptureAt || Date.now()-captureMs > 60000 || captureMs-Date.now()>10000) return;
     if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return;
     lastCaptureAt=captureMs;
+    watcherRetryMs=5000;
     var speedKmh = ((speed || 0) * 3.6).toFixed(0);
     var speedEl = document.getElementById("gps-speed");
     if (speedEl) speedEl.textContent = speedKmh + " km/h";
@@ -1012,82 +1017,135 @@
     updateDriverRoute(point.lat,point.lng);
   }
 
-  function startSharing() {
-    if (sharing) return;
-    if (!consentLocation.checked) return;
+  function recoverGpsConnection() {
+    if (!sharing || !consentLocation.checked) return;
+    retryAfter=0;
+    retryMs=1000;
+    sendHeartbeat();
+    flushLocationOutbox();
+    if (!watcherStarting && bgWatcherId == null && watchId == null) scheduleWatcherRetry(0);
+  }
 
-    var bg = bgPlugin();
-    if (!bg && !navigator.geolocation) {
-      setGpsReadout("Geolocalizacion no disponible", "error");
-      showToast("Geolocalizacion no disponible en este dispositivo.", "error");
-      return;
+  window.addEventListener('online', recoverGpsConnection);
+
+  function scheduleWatcherRetry(delay) {
+    if (!sharing || !consentLocation.checked || watcherRetry !== null) return;
+    const session=gpsSession;
+    watcherRetry=setTimeout(async () => {
+      watcherRetry=null;
+      if (session!==gpsSession || !sharing || !consentLocation.checked) return;
+      await stopGpsWatcher();
+      if (session===gpsSession && sharing && consentLocation.checked) startGpsWatcher(false);
+    },delay);
+  }
+
+  async function stopGpsWatcher() {
+    ++watcherGeneration;
+    watcherStarting=false;
+    const bg=bgPlugin();
+    const nativeId=bgWatcherId;
+    bgWatcherId=null;
+    if (watchId !== null) {navigator.geolocation.clearWatch(watchId);watchId=null;}
+    if (bg && nativeId != null) {
+      try {await bg.removeWatcher({id:nativeId});} catch (_) {}
     }
-    var session = ++gpsSession;
-    shiftId = window.crypto.randomUUID ? window.crypto.randomUUID() : 'shift-'+Date.now()+'-'+Math.random().toString(36).slice(2);
-    lastSentAt=0;lastCaptureAt=0;pendingGpsPoint=null;retryMs=1000;retryAfter=0;
-    sharing = true;
-    btnShareLocation.classList.add('hidden');
-    btnStopLocation.classList.remove('hidden');
-    startHeartbeat();
-    updateBgStatus();
+  }
 
+  function gpsPermissionDenied() {
+    stopSharing();
+    consentLocation.checked=false;
+    btnShareLocation.disabled=true;
+    setGpsReadout("Permiso GPS denegado; actívalo para volver a conectarte", "error");
+    showToast("Activa el permiso de ubicación y vuelve a iniciar tu turno.", "warning");
+  }
+
+  function gpsWatcherError(message) {
+    setGpsReadout(message + "; reintentando", "error");
+    scheduleWatcherRetry(watcherRetryMs);
+    watcherRetryMs=Math.min(60000,watcherRetryMs*2);
+  }
+
+  function startGpsWatcher(requestPermissions) {
+    if (!sharing || !consentLocation.checked || watcherStarting || bgWatcherId != null || watchId != null) return;
+    const session=gpsSession, generation=++watcherGeneration;
+    const current=()=>session===gpsSession && generation===watcherGeneration && sharing && consentLocation.checked;
+    const bg=bgPlugin();
+    watcherStartedAt=Date.now();
     if (bg) {
-      bg.addWatcher({
-        backgroundMessage: "Compartiendo tu ubicacion con la central",
-        backgroundTitle: "Repartidor en linea",
-        requestPermissions: true,
-        stale: false,
-        distanceFilter: 5,
-      }, function (location, error) {
-        if (session !== gpsSession || !sharing) return;
-        if (error) {
-          if (error.code === 'NOT_AUTHORIZED') {
-            setGpsReadout("Permiso GPS denegado", "error");
-            showToast('Activa el permiso de ubicacion en "Permitir todo el tiempo"', 'warning');
-          } else {
-            setGpsReadout("GPS no disponible", "error");
-          }
+      watcherStarting=true;
+      Promise.resolve().then(()=>bg.addWatcher({
+        backgroundMessage: "Compartiendo tu ubicación durante tu turno",
+        backgroundTitle: "Servicios Ghost · GPS activo",
+        requestPermissions:requestPermissions,
+        stale:false,
+        distanceFilter:5,
+      },(location,error)=>{
+        if(!current()) return;
+        if(error) {
+          if(error.code==='NOT_AUTHORIZED') gpsPermissionDenied();
+          else gpsWatcherError("GPS temporalmente no disponible");
           return;
         }
-        if (location) sendLocation(location.latitude, location.longitude, location.speed, location.bearing, location.accuracy, location.time);
-      }).then(function (id) {
-        if (session !== gpsSession || !sharing) return bg.removeWatcher({ id });
-        bgWatcherId = id;
-      }).catch(function () {
-        if (session !== gpsSession) return;
-        sharing = false;
-        stopHeartbeat();
-        btnShareLocation.classList.remove('hidden');
-        btnStopLocation.classList.add('hidden');
-        setGpsReadout("No se pudo iniciar el GPS", "error");
-        showToast("No se pudo iniciar el rastreo GPS.", "error");
+        if(location) sendLocation(location.latitude,location.longitude,location.speed,location.bearing,location.accuracy,location.time);
+      })).then(id=>{
+        if(!current()) return bg.removeWatcher({id}).catch(()=>{});
+        watcherStarting=false;
+        bgWatcherId=id;
+      }).catch(()=>{
+        if(!current()) return;
+        watcherStarting=false;
+        gpsWatcherError("No se pudo iniciar el GPS");
       });
-      showToast('Rastreo en segundo plano activado. Permite la ubicacion "todo el tiempo".', 'success');
       return;
     }
-
-    // Web fallback
-    if (!navigator.geolocation) { showToast('Geolocalizacion no disponible', 'error'); return; }
-    showToast('Atencion: en el navegador la ubicacion se detiene si sales de la app. Instala la APK para segundo plano.', 'warning');
+    if(!navigator.geolocation){gpsPermissionDenied();return;}
     acquireWakeLock();
-    watchId = navigator.geolocation.watchPosition(
-      function (pos) {
-        if (session !== gpsSession || !sharing) return;
-        var coords = pos.coords;
-        sendLocation(coords.latitude, coords.longitude, coords.speed, coords.heading, coords.accuracy, pos.timestamp);
-      },
-      function (err) {
-        if (session !== gpsSession || !sharing) return;
-        setGpsReadout(err.code === 1 ? "Permiso GPS denegado" : "GPS no disponible", "error");
-        showToast('Error de geolocalizacion: ' + err.message, 'error');
-      },
-      { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 }
-    );
+    watchId=navigator.geolocation.watchPosition(pos=>{
+      if(!current())return;
+      const c=pos.coords;
+      sendLocation(c.latitude,c.longitude,c.speed,c.heading,c.accuracy,pos.timestamp);
+    },err=>{
+      if(!current())return;
+      if(err.code===1)gpsPermissionDenied();
+      else gpsWatcherError("GPS temporalmente no disponible");
+    },{enableHighAccuracy:true,maximumAge:0,timeout:15000});
+  }
+
+  function checkGpsWatcher() {
+    if(!sharing || !consentLocation.checked) return;
+    if(Date.now()-Math.max(lastCaptureAt,watcherStartedAt)<45000) return;
+    // No new measured fix: retry rather than marking the old coordinates as live.
+    setGpsReadout("Sin captura GPS reciente; recuperando señal","pending");
+    scheduleWatcherRetry(0);
+  }
+
+  function startSharing() {
+    if (sharing || !consentLocation.checked || !currentUser) return;
+    if (!bgPlugin() && !navigator.geolocation) {
+      setGpsReadout("Geolocalización no disponible","error");
+      return;
+    }
+    ++gpsSession;
+    shiftId=window.crypto.randomUUID ? window.crypto.randomUUID() : 'shift-'+Date.now()+'-'+Math.random().toString(36).slice(2);
+    lastSentAt=0;lastCaptureAt=0;pendingGpsPoint=null;retryMs=1000;retryAfter=0;watcherRetryMs=5000;
+    sharing=true;
+    toggleOnline.checked=true;
+    btnShareLocation.classList.add('hidden');
+    btnStopLocation.classList.remove('hidden');
+    setGpsReadout("Buscando señal GPS","pending");
+    startHeartbeat();
+    startGpsWatcher(true);
+    gpsWatchdog=setInterval(checkGpsWatcher,15000);
+    if(!bgPlugin()) showToast("Para rastreo con pantalla bloqueada usa la APK.","warning");
   }
 
   function stopSharing() {
     const ended=shiftId; shiftId=null;
     gpsSession++;
+    sharing=false;
+    if (watcherRetry!==null) clearTimeout(watcherRetry);
+    if (gpsWatchdog!==null) clearInterval(gpsWatchdog);
+    watcherRetry=null;gpsWatchdog=null;
     if (gpsSendTimer !== null) clearTimeout(gpsSendTimer);
     gpsSendTimer=null;pendingGpsPoint=null;lastCaptureAt=0;
     lastPos = null;
@@ -1095,15 +1153,7 @@
     document.getElementById("online-toggle").classList.remove("active");
     statusLabel.textContent = "Conectarme";
     setGpsReadout("GPS detenido", "offline");
-    var bg = bgPlugin();
-    if (bg && bgWatcherId) {
-      bg.removeWatcher({ id: bgWatcherId });
-      bgWatcherId = null;
-    }
-    if (watchId !== null) {
-      navigator.geolocation.clearWatch(watchId);
-      watchId = null;
-    }
+    stopGpsWatcher();
     releaseWakeLock();
     stopHeartbeat();
     sharing = false;
@@ -1278,6 +1328,7 @@
       }
       // Expose socket for walkie and SOS
       window._driverSocket = socket;
+      recoverGpsConnection();
     });
 
     // ═══════════════════════════════════════════════════════════════════════════

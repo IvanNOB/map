@@ -175,6 +175,29 @@ export async function checkScreens({origin, admin, rider, rest, order, driver, r
     console.log('PASS · movimiento GPS recibido por la central sin recargar');
     await page.locator('#consent-location').uncheck();
     assert.equal(await page.locator('#gps-status-text').textContent(),'GPS detenido');
+    // Simulate a native watcher failure and recovery, without a physical Android.
+    await page.evaluate(() => {
+      window.qaWatch={starts:0,removed:0,original:window.Capacitor};
+      window.Capacitor={...(window.Capacitor||{}),Plugins:{...(window.Capacitor?.Plugins||{}),BackgroundGeolocation:{
+        addWatcher:async(options,callback)=>{
+          const id=++window.qaWatch.starts;
+          if(id===1) setTimeout(()=>callback(null,{code:'TEMPORARY'}),50);
+          else setTimeout(()=>callback({latitude:1.341,longitude:-74.841,accuracy:5,speed:0,time:Date.now()}),50);
+          return String(id);
+        },
+        removeWatcher:async()=>{window.qaWatch.removed++;}
+      }}};
+    });
+    await page.locator('#consent-location').check();
+    await page.locator('#online-toggle').click();
+    await page.waitForFunction(()=>window.qaWatch.starts===2 && document.querySelector('#gps-status-text')?.textContent.includes('GPS confirmado'),null,{timeout:15000});
+    assert.equal(await page.evaluate(()=>window.qaWatch.removed),1);
+    await page.locator('#consent-location').uncheck();
+    await page.waitForFunction(()=>window.qaWatch.removed===2);
+    assert.equal(await page.locator('#gps-status-text').textContent(),'GPS detenido');
+    await page.evaluate(()=>{window.Capacitor=window.qaWatch.original;});
+    console.log('PASS · recuperación del watcher nativo simulado y parada por consentimiento');
+
     await page.locator('[data-panel="panel-semana"]').click();
     await page.waitForFunction(()=>document.querySelector('#weekly-commission')?.textContent.includes('%'));
     await page.goto(origin+'/customer.html?code='+encodeURIComponent(order.code),{waitUntil:'domcontentloaded'});
