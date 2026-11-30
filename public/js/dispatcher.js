@@ -661,6 +661,11 @@
       const viewContactos = document.getElementById('view-contactos');
       if (viewContactos) viewContactos.classList.toggle('hidden', tab !== 'contactos');
       document.getElementById('view-restaurantes').classList.toggle('hidden', tab !== 'restaurantes');
+      const mapPanel = document.querySelector('.dispatch-main');
+      const dispatch = document.querySelector('#view-pedidos .dispatch');
+      if (tab === 'repartidores') document.getElementById('fleet-map-host').append(mapPanel);
+      else if (mapPanel.parentElement !== dispatch) dispatch.insertBefore(mapPanel, dispatch.querySelector('.dispatch-chat'));
+      if (tab === 'repartidores' || tab === 'pedidos') requestAnimationFrame(() => map?.invalidateSize());
       if (tab !== 'repartidores') fleetHistory.stop();
       if (tab === 'restaurantes') loadRestaurants();
       if (tab === 'reportes') btnLoadSummary.click();
@@ -1919,6 +1924,7 @@
   // ─── Render Orders ──────────────────────────────────────────────────────────
 
   function renderOrders() {
+    document.getElementById('console-pending').textContent = orders.filter(o => o.status === 'pending').length;
     ordersList.innerHTML = '';
 
     // Apply client-side search over the loaded orders
@@ -2328,7 +2334,7 @@
     formNewOrder.reset();
     modalNewOrder.classList.remove('hidden');
     resetPicker();
-    resetOrderWizard();
+    revealAllOrderSteps();
     loadCustomers();
     setTimeout(ensurePickerMap, 200);
   }
@@ -2829,11 +2835,15 @@
   // ─── Render Drivers ─────────────────────────────────────────────────────────
 
   for (const id of ['fleet-search','fleet-status']) document.getElementById(id).addEventListener('input', renderDrivers);
+  let selectedFleetId;
   function renderDrivers() {
     driversGrid.replaceChildren();
     const term = document.getElementById('fleet-search').value.trim().toLocaleLowerCase();
     const status = document.getElementById('fleet-status').value;
     const visible = drivers.filter(d => (!status || d.status === status) && [d.name,d.plate].join(' ').toLocaleLowerCase().includes(term));
+    const directory = document.getElementById('fleet-directory');
+    directory.replaceChildren();
+    if (!visible.some(d => d.id === selectedFleetId)) selectedFleetId = visible[0]?.id;
     if (!visible.length) { driversGrid.textContent = 'Sin repartidores para esta selección.'; return; }
     visible.forEach((d) => {
       const statusClass = d.status === 'available' ? 'online' : d.status === 'busy' ? 'busy' : 'offline';
@@ -2849,6 +2859,13 @@
 
       const card = document.createElement('div');
       card.className = 'driver-card driver-card--' + statusClass;
+      const row = document.createElement('button');
+      row.type = 'button';
+      row.setAttribute('aria-pressed', String(d.id === selectedFleetId));
+      row.innerHTML = '<b>' + escapeHtml(d.name) + '</b><small>' + statusText + '</small>';
+      row.onclick = () => { selectedFleetId = d.id; renderDrivers(); centerOnDriver(d.id); };
+      directory.append(row);
+      card.hidden = d.id !== selectedFleetId;
       card.innerHTML = `
         <div class="driver-card-top">
           <div class="driver-card-identity">
@@ -3217,7 +3234,7 @@
       : 'sin captura confirmada';
     const accuracyText = d.gps_accuracy != null && Number.isFinite(Number(d.gps_accuracy)) ? Math.round(Number(d.gps_accuracy)) + ' m' : 'no reportada';
     const freshnessText = d.connection_state === 'offline' ? 'Última ubicación conocida · sin conexión' : d.gps_state === 'fresh' ? 'GPS reciente' : 'Última ubicación conocida';
-    const tooltipContent = escapeHtml(d.name) + ' | ' + speedText + ' | ' + capturedText;
+    const tooltipContent = '<b>' + escapeHtml(d.name) + '</b><small>' + escapeHtml(freshnessText) + '</small>';
     const popupContent = '<strong>' + escapeHtml(d.name) + '</strong><br>Estado: ' + escapeHtml(freshnessText) +
       '<br>Vehiculo: ' + escapeHtml(d.vehicle || '-') + '<br>Velocidad: ' + speedText +
       '<br>GPS capturado: ' + escapeHtml(capturedText) + '<br>Precision: ' + escapeHtml(accuracyText) +
@@ -3261,7 +3278,7 @@
       ? new Date(data.captured_at).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' })
       : 'sin captura confirmada';
     const accuracyText = data.accuracy != null && Number.isFinite(Number(data.accuracy)) ? Math.round(Number(data.accuracy)) + ' m' : 'no reportada';
-    const tooltipContent = escapeHtml(data.name) + ' | ' + speedText + ' | ' + capturedText;
+    const tooltipContent = '<b>' + escapeHtml(data.name) + '</b><small>Última captura · ' + escapeHtml(capturedText) + '</small>';
     const popupContent = '<strong>' + escapeHtml(data.name) + '</strong><br>GPS capturado: ' +
       escapeHtml(capturedText) + '<br>Precision: ' + escapeHtml(accuracyText) + '<br>' + speedText;
     if (driverMarkers[data.id]) {
@@ -3283,10 +3300,10 @@
     const box = document.getElementById('live-people-list');
     const countEl = document.getElementById('live-count');
     if (!box) return;
-    const online = drivers.filter((d) => d.lat && d.lng && d.status !== 'offline');
+    const online = drivers;
     if (countEl) countEl.textContent = online.length;
     if (online.length === 0) {
-      box.innerHTML = '<p class="live-empty">Nadie en línea por ahora.</p>';
+      box.innerHTML = '<p class="live-empty">Sin repartidores registrados.</p>';
       return;
     }
     box.innerHTML = online.map((d) => {
@@ -3296,9 +3313,9 @@
         '<span class="live-avatar">🛵</span>' +
         '<div class="live-info">' +
           '<span class="live-name">' + escapeHtml(d.name) + '</span>' +
-          '<span class="live-meta">' + escapeHtml(d.vehicle || 'Repartidor') + '</span>' +
+          '<span class="live-meta">' + escapeHtml(d.status === 'offline' ? 'Desconectado' : d.status === 'busy' ? 'En entrega' : 'Disponible') + '</span>' +
         '</div>' +
-        '<span class="live-speed ' + speedClass + '">' + speed + ' km/h</span>' +
+        '<span class="live-speed ' + speedClass + '">' + (d.status === 'offline' ? '—' : speed + ' km/h') + '</span>' +
         '<button class="btn btn-outline btn-sm live-go" data-center="' + d.id + '">Ver</button>' +
       '</div>';
     }).join('');

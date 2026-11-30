@@ -19,6 +19,7 @@
   <link rel="stylesheet" href="/css/ops-theme.css">
   <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<link rel="stylesheet" href="/css/console.css">
 </head>
 <body>
   <!-- Toast Container -->
@@ -55,15 +56,15 @@
   <div id="app" class="app-container hidden">
     <!-- Navbar -->
     <nav class="navbar">
-      <span class="navbar-brand"><img class="ops-mark" src="/icon.svg" alt=""> Servicio Ghost</span>
+      <span class="navbar-brand"><img class="console-logo" src="/ghost-dispatch.webp" alt="Servicio Ghost"><small>Centro de<br>Operaciones</small></span>
       <div class="navbar-tabs">
-        <button class="tab-btn active" data-tab="pedidos">Despacho</button>
-        <button class="tab-btn" data-tab="repartidores">Repartidores</button>
-        <button class="tab-btn" data-tab="restaurantes">Restaurantes</button>
-        <button class="tab-btn" data-tab="reportes">Reportes</button>
-        <button class="tab-btn" data-tab="actividad">Actividad</button>
-        <button class="tab-btn" data-tab="contactos">Contactos</button>
-        <button class="tab-btn" data-tab="config">Config</button>
+        <button class="tab-btn active" data-tab="pedidos"><i data-lucide="house"></i>Inicio</button>
+        <button class="tab-btn" data-tab="repartidores"><i data-lucide="users"></i>Repartidores</button>
+        <button class="tab-btn" data-tab="restaurantes"><i data-lucide="store"></i>Restaurantes</button>
+        <button class="tab-btn" data-tab="reportes"><i data-lucide="chart-column"></i>Reportes</button>
+        <button class="tab-btn" data-tab="actividad"><i data-lucide="activity"></i>Actividad</button>
+        <button class="tab-btn" data-tab="contactos"><i data-lucide="contact"></i>Contactos</button>
+        <button class="tab-btn" data-tab="config"><i data-lucide="settings"></i>Configuración</button>
       </div>
       <div class="navbar-right">
         <span class="conn-indicator" id="conn-dot" title="Estado de conexion"></span>
@@ -101,7 +102,7 @@
       <!-- Pedidos + Mapa (Consola de despacho) -->
       <section id="view-pedidos">
         <header class="ops-title"><h1>Centro de operaciones</h1><span>Cartagena del Chairá</span></header>
-            <div class="dispatch-stats">
+            <div class="dispatch-stats"><div class="mini-stat"><span class="mini-val" id="console-pending">0</span><span class="mini-lbl"><i data-lucide="shopping-cart"></i> Pendientes</span></div>
               <div class="mini-stat primary"><span class="mini-val" id="stat-active">0</span><span class="mini-lbl"><i data-lucide="package"></i> Activos</span></div>
               <div class="mini-stat success"><span class="mini-val" id="stat-drivers">0</span><span class="mini-lbl"><i data-lucide="bike"></i> Disponibles</span></div>
               <div class="mini-stat warning"><span class="mini-val" id="stat-deliveries">0</span><span class="mini-lbl"><i data-lucide="circle-check-big"></i> Entregas hoy</span></div>
@@ -112,7 +113,7 @@
           <!-- IZQUIERDA: Pedidos -->
           <aside class="dispatch-side">
             <div class="dispatch-side-head">
-              <h2>📦 Pedidos</h2>
+              <h2><i data-lucide="clipboard-list"></i> Pedidos</h2>
               <div class="dispatch-actions">
                 <button class="btn btn-primary btn-sm" id="btn-new-order">+ Nuevo pedido</button>
                 <button class="btn btn-outline btn-sm" id="btn-clear-orders" title="Eliminar pedidos"><i data-lucide="trash-2"></i></button>
@@ -140,22 +141,22 @@
           <section class="dispatch-main">
             <div class="map-wrap">
               <div id="map" class="map-container"></div>
-              <div id="live-people" class="live-people">
-                <div class="live-people-head">
-                  <span class="live-dot"></span>
-                  <strong>En línea ahora</strong>
-                  <span id="live-count" class="live-count">0</span>
-                  <button id="btn-fit-people" class="btn btn-outline btn-sm" title="Ver a todos" style="margin-left:auto;">Ver a todos</button>
-                </div>
-                <div id="live-people-list" class="live-people-list"></div>
-              </div>
+              <span class="map-location">Cartagena del Chairá · Caquetá</span>
             </div>
           </section>
 
           <!-- DERECHA: Chat con el repartidor -->
-          <aside class="dispatch-chat">
+          <aside class="dispatch-chat">              <div id="live-people" class="live-people">
+                <div class="live-people-head">
+                  <span class="live-dot"></span>
+                  <strong>Repartidores</strong>
+                  <span id="live-count" class="live-count">0</span>
+                  <button id="btn-fit-people" class="btn btn-outline btn-sm" title="Centrar" style="margin-left:auto;">Centrar</button>
+                </div>
+                <div id="live-people-list" class="live-people-list"></div>
+              </div>
             <div class="dispatch-chat-title">
-              <span>💬 Chat con repartidor</span>
+              <span>Centro de comunicación</span>
               <button id="btn-notify" class="btn btn-outline btn-sm" title="Enviar una notificación a los repartidores">🔔 Aviso</button>
             </div>
             <div class="chat-contacts" id="chat-contacts"></div>
@@ -194,7 +195,7 @@
           <div class="trail-controls" hidden><button type="button" class="btn btn-outline">Reproducir</button>
           <label>Captura<input type="range" min="0" value="0"></label> <output></output></div>
         </details>
-        <div id="drivers-grid" class="drivers-grid"></div>
+        <div class="fleet-layout"><aside><h3>Repartidores</h3><div id="fleet-directory"></div></aside><section id="fleet-map-host"></section><aside><h3>Detalle del repartidor</h3><div id="drivers-grid" class="drivers-grid"></div></aside></div>
       </section>
 
       <section id="view-restaurantes" class="hidden">
@@ -556,18 +557,28 @@
   <!-- New Order Modal -->
   <div id="modal-new-order" role="dialog" aria-modal="true" aria-labelledby="order-modal-title" class="modal-overlay hidden">
     <div class="modal" style="max-width:680px;">
-      <h2 id="order-modal-title"><i data-lucide="zap"></i> Nuevo Pedido</h2>
+      <header class="order-banner"><img class="console-logo" src="/ghost-dispatch.webp" alt="Servicio Ghost"><h2 id="order-modal-title"><i data-lucide="zap"></i> Nuevo Pedido</h2></header>
       <form id="form-new-order" class="order-wizard">
         <!-- Pegar desde WhatsApp -->
+        <!-- Cliente (siempre visible, punto de partida) -->
+        <!-- Recogida (aparece al escribir el cliente) -->
+        <!-- Entrega (aparece al llenar recogida) -->
+        <!-- Pago y detalle (aparece al llenar entrega) -->
+        <!-- Mapa: opcional, se despliega con un toggle -->
+        <input type="hidden" name="pickup_lat" id="pickup_lat">
+        <input type="hidden" name="pickup_lng" id="pickup_lng">
+        <input type="hidden" name="dropoff_lat" id="dropoff_lat">
+        <input type="hidden" name="dropoff_lng" id="dropoff_lng">
+        <input type="hidden" name="scheduled_at" id="scheduled_at" value="">
+        <!-- Acciones -->
+        <div class="order-column"><section class="order-block"><h3>Importar desde WhatsApp</h3><textarea id="order-import" rows="1" placeholder="Pega aquí el mensaje del cliente y llena todo de un tiro..."></textarea>
+
         <div class="order-import-row">
-          <span class="order-import-label"><i data-lucide="clipboard-paste"></i> Pegar mensaje de WhatsApp</span>
+          
           <button type="button" id="btn-paste-order" class="btn btn-primary btn-sm">Pegar</button>
           <button type="button" id="btn-parse-order" class="btn btn-outline btn-sm">Importar</button>
         </div>
-        <textarea id="order-import" rows="1" placeholder="Pega aquí el mensaje del cliente y llena todo de un tiro..."></textarea>
-
-        <!-- Cliente (siempre visible, punto de partida) -->
-        <div class="order-step" data-step="cliente">
+        </section><section class="order-block"><h3>Datos del cliente</h3><div class="order-step" data-step="cliente">
           <div class="form-row">
             <div class="form-group" style="flex:2;">
               <label><i data-lucide="user"></i> Cliente</label>
@@ -581,22 +592,6 @@
           </div>
         </div>
 
-        <label class="form-group" id="order-restaurant-label">Establecimiento<select id="order-restaurant" name="restaurant_id"><option value="">Recogida manual</option></select></label>
-        <!-- Recogida (aparece al escribir el cliente) -->
-        <div class="order-step" data-step="recogida" id="wizard-recogida">
-          <div class="form-row">
-            <div class="form-group" style="flex:1;">
-              <label><i data-lucide="store"></i> Recogida guardada</label>
-              <select id="order-place"><option value="">— Ninguno / entrada manual —</option></select>
-            </div>
-            <div class="form-group" style="flex:1;">
-              <label><i data-lucide="building-2"></i> Negocio / dirección</label>
-              <input type="text" name="pickup_address" id="pickup_address" placeholder="Nombre o dirección">
-            </div>
-          </div>
-        </div>
-
-        <!-- Entrega (aparece al llenar recogida) -->
         <div class="order-step" data-step="entrega" id="wizard-entrega">
           <div class="form-row">
             <div class="form-group" style="flex:1;">
@@ -610,7 +605,33 @@
           </div>
         </div>
 
-        <!-- Pago y detalle (aparece al llenar entrega) -->
+        </section></div><div class="order-column"><section class="order-block"><h3>Ubicación en el mapa</h3><button type="button" class="order-map-toggle" id="btn-toggle-map">
+          <span class="order-map-toggle-caret">▸</span> <i data-lucide="map"></i> Ubicar en el mapa <span class="order-section-hint">(opcional)</span>
+        </button>
+        <div class="order-step" data-step="mapa" id="wizard-mapa">
+          <div id="picker-map" class="picker-map"></div>
+          <div class="picker-hint">
+            Clic: primero <span class="step-pickup">recogida</span> 🟢, luego <span class="step-dropoff">entrega</span> 🔴.
+            <button type="button" id="btn-geocode" class="btn btn-outline btn-sm">Buscar en mapa</button>
+            <button type="button" id="btn-reset-pins" class="btn btn-outline btn-sm">Reiniciar</button>
+          </div>
+          <div id="fare-hint" class="fare-hint"></div>
+        </div>
+
+        </section><section class="order-block"><h3>Detalle del pedido</h3><label class="form-group" id="order-restaurant-label">Establecimiento<select id="order-restaurant" name="restaurant_id"><option value="">Recogida manual</option></select></label>
+        <div class="order-step" data-step="recogida" id="wizard-recogida">
+          <div class="form-row">
+            <div class="form-group" style="flex:1;">
+              <label><i data-lucide="store"></i> Recogida guardada</label>
+              <select id="order-place"><option value="">— Ninguno / entrada manual —</option></select>
+            </div>
+            <div class="form-group" style="flex:1;">
+              <label><i data-lucide="building-2"></i> Negocio / dirección</label>
+              <input type="text" name="pickup_address" id="pickup_address" placeholder="Nombre o dirección">
+            </div>
+          </div>
+        </div>
+
         <div class="order-step" data-step="pago" id="wizard-pago">
           <div class="form-row">
             <div class="form-group" style="flex:1;">
@@ -637,27 +658,7 @@
 
         <div class="ops-notes" aria-label="Notas rápidas"><button type="button" data-quick-note="Llamar antes">Llamar antes</button><button type="button" data-quick-note="Llevar cambio">Llevar cambio</button></div>
         <label class="form-group" id="initial-driver-label">Asignar al crear<select id="initial-driver"><option value="">Dejar pendiente de asignación</option></select></label>
-        <!-- Mapa: opcional, se despliega con un toggle -->
-        <button type="button" class="order-map-toggle" id="btn-toggle-map">
-          <span class="order-map-toggle-caret">▸</span> <i data-lucide="map"></i> Ubicar en el mapa <span class="order-section-hint">(opcional)</span>
-        </button>
-        <div class="order-step" data-step="mapa" id="wizard-mapa">
-          <div id="picker-map" class="picker-map"></div>
-          <div class="picker-hint">
-            Clic: primero <span class="step-pickup">recogida</span> 🟢, luego <span class="step-dropoff">entrega</span> 🔴.
-            <button type="button" id="btn-geocode" class="btn btn-outline btn-sm">Buscar en mapa</button>
-            <button type="button" id="btn-reset-pins" class="btn btn-outline btn-sm">Reiniciar</button>
-          </div>
-          <div id="fare-hint" class="fare-hint"></div>
-        </div>
-
-        <input type="hidden" name="pickup_lat" id="pickup_lat">
-        <input type="hidden" name="pickup_lng" id="pickup_lng">
-        <input type="hidden" name="dropoff_lat" id="dropoff_lat">
-        <input type="hidden" name="dropoff_lng" id="dropoff_lng">
-        <input type="hidden" name="scheduled_at" id="scheduled_at" value="">
-        <!-- Acciones -->
-        <div class="modal-actions">
+        </section></div><div class="modal-actions">
           <button type="button" class="btn btn-outline" id="btn-cancel-order-form">Cancelar</button>
           <button type="submit" class="btn btn-primary" id="btn-submit-order"><i data-lucide="check"></i> Crear Pedido</button>
         </div>
