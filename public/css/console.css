@@ -76,3 +76,20 @@
 #app .drv-header .drv-name {min-width:0}
 #app .drv-header .drv-avatar {border:1px solid var(--glint)}
 @media(min-width:901px){#view-repartidores:not(.hidden){display:flex;flex-direction:column;gap:8px}#view-repartidores .fleet-history{order:1}}
+#app #view-pedidos .dispatch-side,#app #view-pedidos .dispatch-chat {width:auto;max-width:none}
+#form-new-order textarea#order-import {min-height:clamp(95px,12vh,145px)}
+#modal-new-order .modal {display:flex;flex-direction:column;overflow:hidden}
+#form-new-order {overflow:auto;min-height:0;align-content:start}
+#form-new-order>.modal-actions {position:sticky;bottom:0;align-self:end;z-index:451;background:#101114;padding:9px;border-radius:8px;box-shadow:0 -4px 12px #0005}
+@media(min-width:681px){
+ #form-new-order {grid-template-rows:minmax(0,1fr) auto;overflow:hidden}
+ #form-new-order>.order-column {max-height:100%;overflow-y:auto;scrollbar-width:thin}
+}
+#app .drv-map-section.expanded {height:65dvh}
+#app .drv-content:has(.order-main-action) #panel-pedidos.active {order:-1;max-height:42dvh;overflow-y:auto;flex-shrink:0}
+#app .drv-gps-bar {order:-2}
+#app .drv-header .drv-online-btn {display:flex;align-items:center;gap:4px;min-width:0;padding:4px 8px;border:1px solid var(--rim);border-radius:8px;flex:0 1 auto}
+#app .drv-header .online-icon {font-size:16px}
+#app .drv-header .online-text {font-size:12px}
+#app .drv-earnings-row {order:2}
+.drv-shift-title {font-weight:750;color:#ffdb62;font-size:1.05rem;margin:0 0 6px}

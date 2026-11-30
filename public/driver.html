@@ -48,6 +48,11 @@
         <span id="driver-name">Ghost</span>
         <span id="sync-dot" class="sync-dot"></span>
       </div>
+              <div class="drv-online-btn" id="online-toggle">
+          <div class="online-icon" id="online-icon">⏻</div>
+          <div class="online-text" id="status-label">salir online</div>
+          <input type="checkbox" id="toggle-online" hidden>
+        </div>
       <div class="drv-actions">
         <div class="drv-settings">
           <button class="icon-btn" id="btn-settings" title="Ajustes">⚙️</button>
@@ -69,11 +74,7 @@
           <div class="earnings-value" id="earn-today">$0</div>
           <div class="earnings-sub"><span id="earn-deliveries">0</span> entregas</div>
         </div>
-        <div class="drv-online-btn" id="online-toggle">
-          <div class="online-icon" id="online-icon">⏻</div>
-          <div class="online-text" id="status-label">salir online</div>
-          <input type="checkbox" id="toggle-online" hidden>
-        </div>
+
       </div>
 
       <!-- GPS status bar -->
@@ -101,7 +102,7 @@
 
       <!-- Pedidos panel -->
       <div id="panel-pedidos" class="drv-panel active">
-        <div id="driver-orders"></div>
+        <h2 class="drv-shift-title">Mis pedidos</h2><div id="driver-orders"></div>
       </div>
 
       <!-- Semana panel -->

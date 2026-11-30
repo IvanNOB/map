@@ -1708,6 +1708,7 @@
   var APP_VERSION = localStorage.getItem('installed_apk_version') || '1.0.0';
 
   async function checkAppUpdate() {
+    if (window.Capacitor?.getPlatform?.() !== 'android') return;
     try {
       var res = await fetch('/apk/version.json?t=' + Date.now());
       if (!res.ok) return;

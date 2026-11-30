@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {mkdirSync} from 'node:fs';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
-export async function checkScreens({origin, admin, rider, rest, order, r}) {
+export async function checkScreens({origin, admin, rider, rest, order, driver, r}) {
   const {chromium}=await import(pathToFileURL(process.env.GHOST_QA_PLAYWRIGHT).href);
   const browser=await chromium.launch({executablePath:process.env.GHOST_QA_BROWSER,headless:true});
   const dir=process.env.GHOST_QA_SCREENSHOTS;
@@ -25,7 +25,7 @@ export async function checkScreens({origin, admin, rider, rest, order, r}) {
     },{admin,rider,rest});
     await page.reload({waitUntil:'domcontentloaded'});
     await page.locator('#app:visible #btn-new-order').waitFor();
-    await shot('01-despacho');
+
     await page.locator('#btn-new-order').click();
     await page.locator('#customer_name').fill('Cliente de pantalla');
     await page.locator('#order-restaurant').selectOption(String(r.id));
@@ -34,6 +34,8 @@ export async function checkScreens({origin, admin, rider, rest, order, r}) {
     await shot('02-nuevo-pedido');
     await page.locator('#btn-submit-order').click();
     await page.locator('#modal-new-order').waitFor({state:'hidden'});
+    await page.locator('#orders-list .order-card').first().waitFor();
+    await shot('01-despacho');
     const tab = name=>page.locator('[data-tab="'+name+'"]').click();
     await tab('repartidores');
     await page.locator('#fleet-search').fill('Moto de prueba');
@@ -42,6 +44,7 @@ export async function checkScreens({origin, admin, rider, rest, order, r}) {
     await page.locator('.fleet-history select').selectOption({label:'Moto de prueba'});
     await page.locator('.trail-controls:visible').waitFor();
     await page.locator('.trail-controls button').click();
+    await page.locator('#fleet-search').scrollIntoViewIfNeeded();
     await shot('03-flota');
     const ack = await page.evaluate(async token => {
       const s=io({auth:{token},transports:['websocket'],forceNew:true});
@@ -67,6 +70,11 @@ export async function checkScreens({origin, admin, rider, rest, order, r}) {
     await page.locator('[data-mobile-target=inicio]').click();
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth+2),'overflow on mobile dispatch');
     await shot('06-admin-movil');
+    const headers = {Authorization:'Bearer '+admin};
+    const orderRows = await (await page.request.get(origin+'/api/orders',{headers})).json();
+    const created = orderRows.find(o => o.customer_name === 'Cliente de pantalla');
+    const assignment = await page.request.post(origin+'/api/orders/'+created.id+'/assign',{headers,data:{driver_id:driver.id}});
+    assert.ok(assignment.ok(), 'asignar el pedido de pantalla');
     await page.goto(origin+'/driver.html',{waitUntil:'domcontentloaded'});
     await page.locator('#app:visible #consent-location').waitFor();
     assert.equal(await page.locator('#consent-location').isChecked(),false);
