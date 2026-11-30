@@ -123,3 +123,11 @@
 #ops-health p span {display:grid;flex:1;align-content:center;gap:2px;padding:6px 9px;border:1px solid #85713f;border-radius:7px;color:#c9c6bb;font-size:12px}
 #ops-health p strong {color:#fff;font-size:13px}
 #ops-health summary {cursor:pointer;font-weight:650}
+@media(min-width:901px){
+ #app #view-pedidos .dispatch-stats .mini-stat {padding:7px 10px 7px clamp(49px,4vw,76px);flex-direction:column-reverse;justify-content:center;align-items:start}
+ #app #view-pedidos .dispatch-stats .mini-lbl {order:0;font-size:clamp(13px,1vw,17px)}
+ #app #view-pedidos .dispatch-stats .mini-val {font-size:clamp(22px,1.8vw,32px);font-weight:750}
+ #app #view-pedidos .dispatch-chat .chat-panel {min-height:190px}
+ #app #view-pedidos .mini-stat.success {order:1}
+ #app #view-pedidos .mini-stat.purple {order:2}
+}

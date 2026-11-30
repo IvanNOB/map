@@ -2026,7 +2026,7 @@
             <strong>🟢 Recogida:</strong> ${escapeHtml(order.pickup_address || '-')} &rarr; <strong>🔴 Entrega:</strong> ${escapeHtml(order.dropoff_address || '-')}
           </div>
           ${order.items ? '<div>' + escapeHtml(String(order.items)) + '</div>' : ''}
-          ${order.payment_method ? '<small>' + escapeHtml(order.payment_method) + '</small>' : ''}
+          ${order.payment_method ? '<small>' + escapeHtml(({cash:'Efectivo',transfer:'Transferencia',card:'Tarjeta'})[order.payment_method] || order.payment_method) + '</small>' : ''}
           ${order.status === 'pending' ? nearestHintHtml(order) : ''}
           <div class="order-meta">
             ${dName ? '<span>Repartidor: ' + escapeHtml(dName) + '</span>' : ''}
