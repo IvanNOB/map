@@ -1,9 +1,9 @@
 /* Service Worker - Servicio Ghost PWA */
-const CACHE = "domicilios-v87";
+const CACHE = "domicilios-v88";
 const ASSETS = [
   "/",
   "/index.html",
-  "/css/console.css?v=ghost87",
+  "/css/console.css?v=ghost88",
   "/ghosty-console.webp","/rider-badge.webp","/atemporal-badge.webp","/js/desk-media.js",
   "/css/ride-home.css",
   "/ghost-dispatch.webp",
@@ -15,7 +15,7 @@ const ASSETS = [
   "/restaurant.html",
   "/css/panel-refresh.css",
   "/css/driver-rappi.css",
-  "/js/dispatcher.js?v=ghost87",
+  "/js/dispatcher.js?v=ghost88",
   "/js/dispatcher-enhancements.js",
   "/js/contacts-ui.js",
   "/js/driver.js?v=ghost87",

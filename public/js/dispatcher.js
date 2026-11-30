@@ -660,9 +660,6 @@
     } catch {info.textContent='Sin respuesta del servidor.';}
   };
   const desk = id => document.getElementById('desk-' + id);
-  function openDispatch() { document.querySelector('.tab-btn[data-tab="pedidos"]').click(); }
-  desk('orders').onclick = () => { openDispatch(); document.getElementById('order-search').focus(); };
-  desk('gps').onclick = () => { openDispatch(); document.getElementById('map').scrollIntoView({block:'center'}); fitDriversBounds(); };
   desk('center').onclick = () => {
     if (Object.keys(driverMarkers).length) fitDriversBounds();
     else map?.setView([1.33488, -74.84289], 15);

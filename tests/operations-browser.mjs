@@ -56,7 +56,8 @@ export async function checkScreens({origin, admin, rider, rest, order, driver, r
 
     await page.locator('#modal-new-order').waitFor({state:'hidden'});
     await page.locator('#orders-list .order-card').first().waitFor();
-    await page.locator('#desk-orders').click();
+    assert.equal(await page.locator('#desk-orders, #desk-gps').count(),0);
+    await page.locator('#order-search').click();
     assert.ok(await page.locator('#order-search').evaluate(el => el === document.activeElement));
     await page.locator('#desk-follow').uncheck();
     await page.locator('#desk-follow').check();
@@ -200,7 +201,7 @@ export async function checkScreens({origin, admin, rider, rest, order, driver, r
       assert.equal(await riderLabel.count(),1);
       assert.equal(await reloadPage.locator('#map .driver-label').count(),0);
       assert.ok(await reloadPage.locator('#chat-messages').evaluate(e=>e.getBoundingClientRect().height)>=210);
-      assert.ok(await reloadPage.locator('link[href="/css/console.css?v=ghost87"]').count());
+      assert.ok(await reloadPage.locator('link[href="/css/console.css?v=ghost88"]').count());
       await riderLabel.hover();
       await reloadPage.locator('#map .driver-label').filter({hasText:'Moto de prueba'}).waitFor();
       await riderLabel.click();
