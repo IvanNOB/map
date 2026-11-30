@@ -7,7 +7,7 @@ export async function checkScreens({origin, admin, rider, rest, order, driver, r
   const browser=await chromium.launch({executablePath:process.env.GHOST_QA_BROWSER,headless:true,args:["--use-fake-device-for-media-stream","--use-fake-ui-for-media-stream"]});
   const dir=process.env.GHOST_QA_SCREENSHOTS;
   if(dir) mkdirSync(dir,{recursive:true});
-  const ctx=await browser.newContext({viewport:{width:1440,height:900},serviceWorkers:'block'});
+  const ctx=await browser.newContext({viewport:{width:1672,height:941},serviceWorkers:'block'});
   const page=await ctx.newPage();
   page.setDefaultTimeout(12000);
   const errors=[];

@@ -2061,6 +2061,10 @@
         </div>
         ${order.rating ? '<div class="review-box">⭐ ' + escapeHtml(String(order.rating)) + '/5' + (order.review ? ' — &ldquo;' + escapeHtml(order.review) + '&rdquo;' : '') + '</div>' : ''}
       `;
+      const actions=card.querySelector('.order-actions'), more=document.createElement('details');
+      more.className='desk-more';const toggle=document.createElement('summary');toggle.textContent='Más';more.append(toggle);
+      for(const extra of actions.querySelectorAll('[data-auto],[data-copy-link]')) more.append(extra);
+      actions.append(more);
       ordersList.appendChild(card);
     });
 
@@ -2096,7 +2100,7 @@
     // Clic en la tarjeta (no en un boton) -> volar al pedido en el mapa
     ordersList.querySelectorAll('.order-card').forEach((card) => {
       card.addEventListener('click', (e) => {
-        if (e.target.closest('button, a, input, textarea, select')) return;
+        if (e.target.closest('button, a, input, textarea, select, summary')) return;
         focusOrderOnMap(parseInt(card.dataset.orderId));
       });
     });
