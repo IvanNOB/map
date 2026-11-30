@@ -166,6 +166,21 @@ export async function checkScreens({origin, admin, rider, rest, order, driver, r
     await page.locator('#track-code',{hasText:order.code}).waitFor();
     await page.goto(origin+'/restaurant.html',{waitUntil:'domcontentloaded'});
     await page.locator('#app:visible #order-form').waitFor();
+    const reloadPage=await ctx.newPage();
+    try {
+      await reloadPage.goto(origin,{waitUntil:'domcontentloaded'});
+      await reloadPage.locator('#app:visible #btn-new-order').waitFor();
+      const riderLabel=reloadPage.locator('#map .driver-label').filter({hasText:'Moto de prueba'});
+      await riderLabel.waitFor();
+      assert.equal(await riderLabel.count(),1);
+      await reloadPage.reload({waitUntil:'domcontentloaded'});
+      await reloadPage.locator('#app:visible #btn-new-order').waitFor();
+      await riderLabel.waitFor();
+      assert.equal(await riderLabel.count(),1);
+      assert.ok(await reloadPage.locator('#chat-messages').evaluate(e=>e.getBoundingClientRect().height)>=210);
+      assert.ok(await reloadPage.locator('link[href="/css/console.css?v=ghost84"]').count());
+      console.log('PASS · marcador GPS único y chat al recargar');
+    } finally {await reloadPage.close();}
     assert.deepEqual(errors,[]);
     console.log('PASS · navegador escritorio y móvil, alta de pedido, flota, restaurantes, reportes, repartidor y seguimiento');
   } finally {await browser.close();}

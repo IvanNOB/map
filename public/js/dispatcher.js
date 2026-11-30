@@ -15,7 +15,8 @@
   let orderPage = 1;
   let liveTracking = true;
   let map = null;
-  let driverMarkers = {};
+  let driverMarkers = Object.create(null);
+  let driverPoll = null;
   let socket = null;
   let assigningOrderId = null;
 
@@ -1918,7 +1919,7 @@
     // The map now lives in the default "Pedidos y Mapa" console view, so init it on load.
     document.getElementById('ops-health').open = true;
     initMap();
-    refreshDriverMarkers();
+    refreshDriverMarkers(true);
     renderChatContacts();
     renderRestaurantWaPanel();
   }
@@ -1963,15 +1964,38 @@
     } catch {}
   }
 
+  function gpsTime(value) {
+    if (!value) return NaN;
+    return Date.parse(typeof value === 'string' && /^\d{4}-\d{2}-\d{2} /.test(value) ? value.replace(' ','T')+'Z' : value);
+  }
+
   async function loadDrivers() {
-    try {
-      const res = await apiFetch('/api/drivers');
-      if (res.ok) {
-        drivers = await res.json();
+    if (driverPoll) return driverPoll;
+    driverPoll = (async () => {
+      try {
+        const res = await apiFetch('/api/drivers', {cache:'no-store'});
+        if (!res.ok) return;
+        const snapshot = await res.json();
+        if (!currentUser) return;
+        const previous = new Map(drivers.map(d => [String(d.id),d]));
+        drivers = [...new Map(snapshot.map(d => {
+          const old = previous.get(String(d.id));
+          // A socket event may have arrived while the HTTP snapshot was in flight.
+          if (old && gpsTime(old.last_location_at) > (gpsTime(d.last_location_at)||0)) {
+            for (const key of ['lat','lng','speed','gps_accuracy','heading','last_location_at','gps_state','location_transport']) d[key]=old[key];
+          }
+          if (old && gpsTime(old.last_seen) > (gpsTime(d.last_seen)||0)) {
+            for (const key of ['last_seen','status','connection_state']) d[key]=old[key];
+          }
+          return [String(d.id),d];
+        })).values()];
         fleetHistory.update(drivers);
+        refreshDriverMarkers(false);
+        renderChatContacts();
         renderDrivers();
-      }
-    } catch {}
+      } catch {}
+    })();
+    try { await driverPoll; } finally {driverPoll=null;}
   }
 
   // ─── Render Orders ──────────────────────────────────────────────────────────
@@ -3270,18 +3294,15 @@
   }
 
   // Remove and re-add all driver markers from the current `drivers` array
-  function refreshDriverMarkers() {
-    if (!liveTracking) { renderLivePeople(); return; }
-    if (!map) return;
-    Object.keys(driverMarkers).forEach((id) => {
-      map.removeLayer(driverMarkers[id]);
-      delete driverMarkers[id];
-    });
-    drivers.forEach((d) => {
-      if (d.lat != null && d.lng != null) addDriverMarker(d);
-    });
+  function refreshDriverMarkers(fit = false) {
     renderLivePeople();
-    fitDriversBounds();
+    if (!liveTracking || !map) return;
+    const ids = new Set(drivers.map(d => String(d.id)));
+    Object.keys(driverMarkers).forEach(id => {
+      if (!ids.has(id)) removeDriverMarker({id});
+    });
+    drivers.forEach(addDriverMarker);
+    if (fit) fitDriversBounds();
   }
 
   // Draw pickup (green) + dropoff (red) markers and a connecting line for active orders
@@ -3311,30 +3332,47 @@
   }
 
   function addDriverMarker(d) {
-    if (!d.lat || !d.lng) return;
+    if (d.lat == null || d.lng == null || !Number.isFinite(Number(d.lat)) || !Number.isFinite(Number(d.lng))) return;
     const speedText = Math.round((d.speed || 0) * 3.6) + ' km/h';
     const captured = d.last_location_at ? new Date(d.last_location_at) : null;
     const capturedText = captured && !Number.isNaN(captured.getTime())
       ? captured.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' })
       : 'sin captura confirmada';
     const accuracyText = d.gps_accuracy != null && Number.isFinite(Number(d.gps_accuracy)) ? Math.round(Number(d.gps_accuracy)) + ' m' : 'no reportada';
-    const freshnessText = d.connection_state === 'offline' ? 'Última ubicación conocida · sin conexión' : d.gps_state === 'fresh' ? 'GPS reciente' : 'Última ubicación conocida';
+    const age = Math.max(0, Math.floor((Date.now() - gpsTime(d.last_location_at))/1000));
+    const freshnessText = d.connection_state === 'offline' || d.status === 'offline'
+      ? 'Sin conexión · última ubicación'
+      : !Number.isFinite(age) || age > 60 ? 'GPS sin señal reciente'
+      : 'GPS hace ' + age + ' s';
     const tooltipContent = '<b>' + escapeHtml(d.name) + '</b><small>' + escapeHtml(freshnessText) + '</small>';
     const popupContent = '<strong>' + escapeHtml(d.name) + '</strong><br>Estado: ' + escapeHtml(freshnessText) +
       '<br>Vehiculo: ' + escapeHtml(d.vehicle || '-') + '<br>Velocidad: ' + speedText +
       '<br>GPS capturado: ' + escapeHtml(capturedText) + '<br>Precision: ' + escapeHtml(accuracyText) +
       '<br><button class="btn btn-primary btn-sm" style="margin-top:6px;font-size:0.7rem;" data-save-driver="1">Guardar como lugar</button>';
-    const marker = L.marker([d.lat, d.lng], { icon: ICON_DRIVER(d.connection_state === 'offline' ? 'offline' : d.status) })
+    const disconnected = d.connection_state === 'offline' || d.status === 'offline';
+    const state = disconnected || d.gps_state !== 'fresh' ? 'offline' : d.status;
+    const existing = driverMarkers[d.id];
+    if (existing) {
+      existing.setLatLng([d.lat,d.lng]);
+      if (existing._ghostState !== state) {existing.setIcon(ICON_DRIVER(state)); existing._ghostState=state;}
+      existing.setPopupContent(popupContent);
+      existing.setTooltipContent(tooltipContent);
+      existing.setOpacity(state === 'offline' ? 0.6 : 1);
+      return;
+    }
+    const marker = L.marker([d.lat, d.lng], { icon: ICON_DRIVER(state) })
       .bindPopup(popupContent)
       .bindTooltip(tooltipContent, { permanent: true, direction: 'right', offset: [11, -23], className: 'driver-label' });
     marker.on('popupopen', function (event) {
       const button = event.popup.getElement().querySelector('[data-save-driver]');
       if (button) button.addEventListener('click', function () {
-        window._saveDriverLocationAsPOI(d.lat, d.lng, d.name);
+        const pos=marker.getLatLng();
+        window._saveDriverLocationAsPOI(pos.lat, pos.lng, d.name);
       }, { once: true });
     });
     marker.addTo(map);
-    if (d.status === 'offline') marker.setOpacity(0.42);
+    marker._ghostState=state;
+    marker.setOpacity(state === 'offline' ? 0.6 : 1);
     driverMarkers[d.id] = marker;
   }
 
@@ -3355,31 +3393,6 @@
       }
     } catch (e) { showToast('Error de conexion', 'error'); }
   };
-
-  function updateDriverMarker(data) {
-    if (!map) return;
-    const speedText = Math.round((data.speed || 0) * 3.6) + ' km/h';
-    const capturedText = data.captured_at
-      ? new Date(data.captured_at).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' })
-      : 'sin captura confirmada';
-    const accuracyText = data.accuracy != null && Number.isFinite(Number(data.accuracy)) ? Math.round(Number(data.accuracy)) + ' m' : 'no reportada';
-    const tooltipContent = '<b>' + escapeHtml(data.name) + '</b><small>Última captura · ' + escapeHtml(capturedText) + '</small>';
-    const popupContent = '<strong>' + escapeHtml(data.name) + '</strong><br>GPS capturado: ' +
-      escapeHtml(capturedText) + '<br>Precision: ' + escapeHtml(accuracyText) + '<br>' + speedText;
-    if (driverMarkers[data.id]) {
-      if(data.status)driverMarkers[data.id].setIcon(ICON_DRIVER(data.status));
-      driverMarkers[data.id].setLatLng([data.lat, data.lng]);
-      driverMarkers[data.id].setPopupContent(popupContent);
-      if (driverMarkers[data.id].getTooltip()) driverMarkers[data.id].setTooltipContent(tooltipContent);
-    } else {
-      const marker = L.marker([data.lat, data.lng], { icon: ICON_DRIVER(data.status) })
-        .bindPopup(popupContent)
-        .bindTooltip(tooltipContent, { permanent: true, direction: 'right', offset: [11, -23], className: 'driver-label' });
-      marker.addTo(map);
-      driverMarkers[data.id] = marker;
-    }
-    renderLivePeople();
-  }
 
   // ─── Live people panel (who is online right now) ────────────────────────────
   function renderLivePeople() {
@@ -3403,7 +3416,7 @@
           '<small>' + Number(d.deliveries_today || 0) + ' domicilios · $' + Number(d.earnings_today || 0).toLocaleString('es-CO') + '</small>' +
           '<span class="live-meta">' + escapeHtml(d.status === 'offline' ? 'Desconectado' : d.status === 'busy' ? 'En entrega' : 'Disponible') + '</span>' +
         '</div>' +
-        '<span class="live-meta">' + (d.gps_state === 'fresh' ? 'GPS reciente' : 'Sin GPS reciente') + '</span>' +
+        '<span class="live-meta">' + (d.connection_state === 'offline' || d.status === 'offline' ? 'Sin conexión' : d.gps_state === 'fresh' ? 'GPS reciente' : 'Sin GPS reciente') + '</span>' +
         '<span class="live-speed ' + speedClass + '">' + (d.status === 'offline' ? '—' : speed + ' km/h') + '</span>' +
         '<button class="btn btn-outline btn-sm live-go" data-center="' + d.id + '">Ver</button>' +
       '</div>';
@@ -3448,6 +3461,7 @@
 
     socket.on('connect', () => {
       console.log('Socket conectado');
+      loadDrivers();
       const dot = document.getElementById('conn-dot');
       if (dot) dot.classList.add('online');
       // Initialize Walkie-Talkie for admin
@@ -3499,42 +3513,28 @@
     });
 
     socket.on('driver:location', (data) => {
-      if (liveTracking) updateDriverMarker(data);
-      // Reflect live online status in the drivers list
-      const d = drivers.find((x) => x.id === data.id);
-      if (d) {
-        d.lat = data.lat;
-        d.lng = data.lng;
-        d.speed = data.speed;
-        d.gps_accuracy = data.accuracy;
-        d.heading = data.heading;
-        d.last_location_at = data.captured_at;
-        d.last_seen = data.received_at;
-        d.location_transport = data.transport;
-        d.connection_state = 'online';
-        d.gps_state = 'fresh';
-        if (data.status) d.status = data.status;
-        if (driverMarkers[data.id]) driverMarkers[data.id].setOpacity(1);
-      } else {
-        // Driver came online after page load — refresh the list
-        loadDrivers();
-        return;
-      }
-      const viewRep = document.getElementById('view-repartidores');
-      if (viewRep && !viewRep.classList.contains('hidden')) renderDrivers();
+      const d = drivers.find(x => String(x.id) === String(data.id));
+      if (!d) { loadDrivers(); return; }
+      const captured = gpsTime(data.captured_at);
+      if (!Number.isFinite(captured) || Date.now()-captured>60000 || captured < (gpsTime(d.last_location_at)||0)) return;
+      Object.assign(d,{lat:data.lat,lng:data.lng,speed:data.speed,gps_accuracy:data.accuracy,
+        heading:data.heading,last_location_at:data.captured_at,last_seen:data.received_at,
+        location_transport:data.transport,connection_state:'online',gps_state:'fresh'});
+      if (data.status) d.status=data.status;
+      else if(d.status==='offline') d.status='available';
+      if (liveTracking && map) addDriverMarker(d);
+      renderLivePeople();
+      if (!document.getElementById('view-repartidores').classList.contains('hidden')) renderDrivers();
     });
 
     socket.on('driver:offline', (data) => {
-      const d = drivers.find((x) => x.id === data.id);
+      const d = drivers.find(x => String(x.id) === String(data.id));
       if (d) {
-        d.status = 'offline';
-        d.connection_state = 'offline';
+        d.status='offline'; d.connection_state='offline';
+        if (liveTracking && map) addDriverMarker(d);
       }
-      if (driverMarkers[data.id]) driverMarkers[data.id].setOpacity(0.42);
       renderLivePeople();
       loadDrivers();
-      const viewRep = document.getElementById('view-repartidores');
-      if (viewRep && !viewRep.classList.contains('hidden')) renderDrivers();
     });
 
     socket.on('driver:sos', (data) => {
@@ -3823,6 +3823,8 @@
       loadStats();
     }
   }, 30000);
+  setInterval(() => { if(currentUser && !document.hidden) loadDrivers(); }, 12000);
+  document.addEventListener('visibilitychange', () => { if(currentUser && !document.hidden) loadDrivers(); });
 
   // ─── Init ──────────────────────────────────────────────────────────────────
 

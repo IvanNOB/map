@@ -1,9 +1,9 @@
 /* Service Worker - Servicio Ghost PWA */
-const CACHE = "domicilios-v83";
+const CACHE = "domicilios-v84";
 const ASSETS = [
   "/",
   "/index.html",
-  "/css/console.css",
+  "/css/console.css?v=ghost84",
   "/ghosty-console.webp","/rider-badge.webp","/atemporal-badge.webp","/js/desk-media.js",
   "/css/ride-home.css",
   "/ghost-dispatch.webp",
@@ -15,7 +15,7 @@ const ASSETS = [
   "/restaurant.html",
   "/css/panel-refresh.css",
   "/css/driver-rappi.css",
-  "/js/dispatcher.js",
+  "/js/dispatcher.js?v=ghost84",
   "/js/dispatcher-enhancements.js",
   "/js/contacts-ui.js",
   "/js/driver.js",
@@ -50,17 +50,18 @@ self.addEventListener("fetch", (event) => {
   if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/socket.io/")) {
     return;
   }
-  if (request.method !== "GET") return;
+  if (request.method !== "GET" || url.origin !== self.location.origin) return;
 
   // Network-first for navigation, cache fallback for offline.
   event.respondWith(
-    fetch(request)
+    fetch(request, {cache: "no-cache"})
       .then((res) => {
+        if (!res.ok) return res;
         const copy = res.clone();
         caches.open(CACHE).then((c) => c.put(request, copy)).catch(() => {});
         return res;
       })
-      .catch(() => caches.match(request).then((r) => r || caches.match("/")))
+      .catch(() => caches.match(request).then((r) => r || (request.mode === "navigate" ? caches.match("/") : null)).then(r => r || Response.error()))
   );
 });
 
