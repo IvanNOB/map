@@ -1248,6 +1248,7 @@
   function initSocket() {
     if (socket) return;
     socket = io({ auth: { token: token } });
+    window.attachDeskMedia(socket);
     socket.on('connect', function () {
       console.log('Socket conectado (repartidor)');
       // Initialize Walkie-Talkie

@@ -71,20 +71,21 @@
 
         <div class="navbar-dropdown" id="tools-dropdown">
           <button class="btn btn-outline btn-sm" id="btn-tools-toggle" aria-haspopup="true" aria-expanded="false">
-            Herramientas <span class="dropdown-caret">▾</span>
+            Administrador <span class="dropdown-caret">▾</span>
           </button>
           <div class="navbar-dropdown-menu" id="tools-menu">
             <a href="/customer.html" class="dropdown-item" title="Seguimiento de Pedido"><i data-lucide="map-pin"></i> Seguimiento</a>
             <a href="/restaurant.html" class="dropdown-item" title="Portal de Restaurantes" target="_blank" rel="noopener"><i data-lucide="utensils"></i> Restaurantes</a>
             <button id="btn-ai-assistant" class="dropdown-item ai-trigger" title="Abrir asistente operativo"><i data-lucide="sparkles"></i> Asistente IA</button>
             <button id="btn-ghosty-voice" class="dropdown-item ghosty-voice-trigger" title="Ghosty Voice (Ctrl+Shift+G)">👻 Ghosty Voz</button>
-          </div>
-        </div>
-
         <button id="btn-refresh" class="icon-btn" title="Refrescar datos"><i data-lucide="refresh-cw"></i></button>
         <button id="btn-theme" class="icon-btn" title="Cambiar tema"><i data-lucide="moon"></i></button>
         <span id="user-name" class="navbar-user"></span>
         <button id="btn-logout" class="btn btn-outline btn-sm">Cerrar Sesion</button>
+          </div>
+        </div>
+
+
       </div>
     </nav>
 
@@ -161,11 +162,12 @@
             </div>
             <div class="desk-comms"><button id="desk-chat">Chat</button><button id="desk-audio">Audio</button><button id="desk-locate">Ubicar</button><button id="desk-history">Historial GPS</button></div><div class="chat-contacts" id="chat-contacts"></div>
             <div class="chat-panel">
-              <div class="chat-header" id="chat-header">Selecciona un repartidor</div>
+              <div class="desk-chat-head"><div class="chat-header" id="chat-header">Selecciona un repartidor</div><button id="desk-phone" aria-label="Llamar"><i data-lucide="phone"></i></button><button id="desk-video" aria-label="Videollamada"><i data-lucide="video"></i></button></div>
               <div class="chat-messages" id="chat-messages">
                 <div class="chat-empty">Elige un repartidor para chatear</div>
               </div>
               <div class="chat-input-row">
+                <button id="desk-attach" type="button" aria-label="Adjuntar imagen"><i data-lucide="paperclip"></i></button><input type="file" hidden id="desk-file" accept="image/png,image/jpeg">
                 <input type="text" id="chat-input" placeholder="Escribe un mensaje..." disabled>
                 <button class="btn btn-primary btn-sm" id="chat-send" disabled>Enviar</button>
                 <button class="btn btn-sm" id="btn-walkie-admin" title="Mantener para hablar" style="background:#dc2626;color:#fff;font-size:1rem;padding:0.4rem 0.6rem;border-radius:8px;cursor:pointer;">🎙️</button>
@@ -178,7 +180,7 @@
             </div>
           </aside>
         </div>
-        <div class="desk-footer"><details id="ops-health"><summary>Estado del sistema</summary><p role="status"></p></details><button id="desk-ghost"><img src="/ghosty-console.webp" alt="">¡Hola, soy Ghosty! <i data-lucide="mic"></i></button></div>
+        <div class="desk-footer"><details id="ops-health"><summary>Estado del sistema</summary><p role="status"></p></details><button id="desk-ghost"><img src="/ghosty-console.webp" alt=""><span>¡Hola, soy Ghosty!<br>¿En qué te ayudo hoy?</span> <i data-lucide="mic"></i></button></div>
       </section>
 
       <!-- Repartidores View -->
@@ -791,6 +793,7 @@
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/desk-media.js"></script>
   <script src="/js/walkie-talkie.js"></script>
   <script src="/js/partner-details.js"></script>
   <script src="/js/fleet-history.js"></script>

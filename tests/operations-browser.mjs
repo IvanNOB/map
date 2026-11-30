@@ -55,6 +55,23 @@ export async function checkScreens({origin, admin, rider, rest, order, driver, r
     await page.locator('#desk-add').click();
     await page.locator('#modal-new-driver:visible').waitFor();
     await page.locator('#btn-cancel-driver-form').first().click();
+    const media = await page.evaluate(async ({admin,rider,id})=>{
+      const central=io({auth:{token:admin},forceNew:true}), mobile=io({auth:{token:rider},forceNew:true});
+      try {
+        await Promise.all([central,mobile].map(s=>new Promise((ok,no)=>{s.once('connect',ok);s.once('connect_error',no);})));
+        const call=crypto.randomUUID(), offer=new Promise(ok=>mobile.once('desk:signal',ok));
+        const send=(s,m)=>s.timeout(4000).emitWithAck('desk:signal',m);
+        const accepted=await send(central,{id:call,kind:'offer',sdp:'test offer',driverId:id});
+        if(!accepted)throw Error('Oferta rechazada');
+        const incoming=await offer, answer=new Promise(ok=>central.once('desk:signal',ok));
+        await send(mobile,{id:call,kind:'answer',sdp:'test answer'});const reply=await answer;
+        await send(central,{id:call,kind:'end'});
+        mobile.on('desk:image',(bytes,ack)=>ack(new Uint8Array(bytes)[0]===137));
+        const image=await central.timeout(5000).emitWithAck('desk:image',{driverId:id,data:new Uint8Array([137,80,78,71,13,10,26,10]).buffer});
+        return [incoming.kind,reply.kind,image];
+      } finally {central.disconnect();mobile.disconnect();}
+    },{admin,rider,id:driver.id});
+    assert.deepEqual(media,['offer','answer',true]);
     await shot('01-despacho');
     const tab = name=>page.locator('[data-tab="'+name+'"]').click();
     await tab('repartidores');

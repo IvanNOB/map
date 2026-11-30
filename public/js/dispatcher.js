@@ -668,6 +668,12 @@
   desk('ghost').onclick = () => document.getElementById('btn-ghosty-voice').click();
   desk('chat').onclick = () => chatActiveDriver ? document.getElementById('chat-input').focus() : showToast('Elige un repartidor para conversar', 'warning');
   desk('audio').onclick = () => { document.getElementById('btn-walkie-admin').focus(); showToast('Elige un repartidor y mantén pulsado el micrófono para hablar'); };
+  desk('phone').onclick = () => {
+    const d = drivers.find(d => d.id === chatActiveDriver);
+    const phone = String(d?.phone || '').replace(/[^0-9+]/g,'');
+    if(phone) location.href = 'tel:' + phone;
+    else showToast('Selecciona un repartidor con teléfono registrado','warning');
+  };
   desk('locate').onclick = () => {
     if (chatActiveDriver && driverMarkers[chatActiveDriver]) centerOnDriver(chatActiveDriver);
     else showToast('Selecciona un repartidor con ubicación disponible', 'warning');
@@ -2021,9 +2027,10 @@
           <span class="badge badge-${escapeHtml(order.status)}">${escapeHtml(statusLabel(order.status))}</span>
         </div>
         <div class="order-info">
+          <span class="desk-merchant">${/atemporal coffee/i.test((order.restaurant_id ? restaurantName(order.restaurant_id) : '') || order.pickup_address || '') ? '<img alt="Atemporal Coffee" src="/atemporal-badge.webp">' : escapeHtml(((order.restaurant_id ? restaurantName(order.restaurant_id) : '') || order.pickup_address || '•').slice(0,2).toUpperCase())}</span>
           <div class="order-customer">${escapeHtml(order.customer_name)}</div>
           <div class="order-addresses">
-            <strong>🟢 Recogida:</strong> ${escapeHtml(order.pickup_address || '-')} &rarr; <strong>🔴 Entrega:</strong> ${escapeHtml(order.dropoff_address || '-')}
+            <strong aria-label="Recogida">↗</strong> ${escapeHtml(order.pickup_address || '-')} <br><strong aria-label="Entrega">⌖</strong> ${escapeHtml(order.dropoff_address || '-')}
           </div>
           ${order.items ? '<div>' + escapeHtml(String(order.items)) + '</div>' : ''}
           ${order.payment_method ? '<small>' + escapeHtml(({cash:'Efectivo',transfer:'Transferencia',card:'Tarjeta'})[order.payment_method] || order.payment_method) + '</small>' : ''}
@@ -3381,7 +3388,7 @@
       const speed = Math.round((d.speed || 0) * 3.6);
       const speedClass = speed > 40 ? 'speed-fast' : speed > 0 ? 'speed-moving' : 'speed-stopped';
       return '<div class="live-person" data-center="' + d.id + '">' +
-        '<span class="live-avatar">🛵</span>' +
+        '<span class="live-avatar"><img src="/rider-badge.webp" alt=""></span>' +
         '<div class="live-info">' +
           '<span class="live-name">' + escapeHtml(d.name) + '</span>' +
           '<small>' + Number(d.deliveries_today || 0) + ' domicilios · $' + Number(d.earnings_today || 0).toLocaleString('es-CO') + '</small>' +
@@ -3427,6 +3434,7 @@
   function initSocket() {
     if (socket) return;
     socket = io({ auth: { token } });
+    window.attachDeskMedia(socket, () => chatActiveDriver);
     window._appSocket = socket;
 
     socket.on('connect', () => {

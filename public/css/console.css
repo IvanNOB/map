@@ -131,3 +131,25 @@
  #app #view-pedidos .mini-stat.success {order:1}
  #app #view-pedidos .mini-stat.purple {order:2}
 }
+#app .desk-chat-head {display:flex;align-items:center;gap:6px;padding:5px;border-bottom:1px solid #695728}
+.desk-chat-head .chat-header {flex:1;border:0}
+.desk-chat-head button,.desk-call-dialog button {background:linear-gradient(#242526,#080909);border:1px solid #9b864a;border-radius:7px;color:white;padding:5px}
+.desk-chat-head svg {width:18px;height:18px}
+.desk-call-dialog {width:min(440px,90vw);background:#151513;border:1px solid #edc852;color:white;border-radius:15px}
+.desk-call-dialog video {max-width:100%;max-height:50vh}
+.desk-merchant,.live-avatar img {border-radius:50%;border:2px solid #cdae53}
+.desk-merchant {float:left;display:grid;place-items:center;width:58px;height:58px;margin:2px 12px 4px 0;color:#ffda48;background:radial-gradient(#393321,#080909);font-weight:700}
+.desk-merchant img,.live-avatar img {width:100%;height:100%;border-radius:50%;object-fit:cover}
+#app .live-person .live-avatar {flex:0 0 42px;width:42px;height:42px;background:none;padding:0}
+#app .order-meta {clear:both}
+#app .order-actions [data-assign]{order:-1}
+#app .order-actions [data-copy-link],#app .order-actions [data-auto]{order:1}
+#app .live-name,#app .order-customer {font-size:1rem}
+#app .order-addresses strong {color:#ffd444}
+#app .chat-msg.mine {background:linear-gradient(#324c71,#233754)}
+#app .order-card.status-pending {border-color:#ddba42;box-shadow:inset 0 1px 10px #ffc22c32}
+@media(min-width:901px){
+ #app .navbar-tabs {flex:1;justify-content:space-evenly}
+ #app #desk-ghost img {width:74px;height:74px}
+ #live-clock {border:1px solid #645d47;border-radius:7px;padding:8px;color:#eee!important}
+}
