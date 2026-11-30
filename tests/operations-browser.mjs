@@ -158,6 +158,20 @@ export async function checkScreens({origin, admin, rider, rest, order, driver, r
     await page.locator('#consent-location').check();
     await page.locator('#online-toggle').click();
     await page.waitForFunction(()=>document.querySelector('#gps-status-text')?.textContent.includes('GPS confirmado'));
+    // Observe a real browser geolocation change in a separate admin socket.
+    await page.evaluate(async token=>{
+      const central=io({auth:{token},forceNew:true});
+      await new Promise((ok,no)=>{central.once('connect',ok);central.once('connect_error',no);});
+      window.qaMovingGPS=new Promise(resolve=>{
+        central.on('driver:location',p=>{if(Math.abs(p.lat-1.3406)<0.000001){central.disconnect();resolve(p);}});
+      });
+    },admin);
+    const movedAt=Date.now();
+    await ctx.setGeolocation({latitude:1.3406,longitude:-74.8406,accuracy:5});
+    const movingPoint=await page.evaluate(()=>Promise.race([window.qaMovingGPS,new Promise((_,reject)=>setTimeout(()=>reject(new Error('GPS movement not delivered within 6s')),6000))]));
+    assert.equal(movingPoint.id,driver.id);
+    assert.ok(Date.now()-movedAt<6000);
+    console.log('PASS · movimiento GPS recibido por la central sin recargar');
     await page.locator('#consent-location').uncheck();
     assert.equal(await page.locator('#gps-status-text').textContent(),'GPS detenido');
     await page.locator('[data-panel="panel-semana"]').click();
@@ -180,7 +194,7 @@ export async function checkScreens({origin, admin, rider, rest, order, driver, r
       assert.equal(await riderLabel.count(),1);
       assert.equal(await reloadPage.locator('#map .driver-label').count(),0);
       assert.ok(await reloadPage.locator('#chat-messages').evaluate(e=>e.getBoundingClientRect().height)>=210);
-      assert.ok(await reloadPage.locator('link[href="/css/console.css?v=ghost85"]').count());
+      assert.ok(await reloadPage.locator('link[href="/css/console.css?v=ghost86"]').count());
       await riderLabel.hover();
       await reloadPage.locator('#map .driver-label').filter({hasText:'Moto de prueba'}).waitFor();
       await riderLabel.click();

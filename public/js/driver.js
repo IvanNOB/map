@@ -837,6 +837,8 @@
   var bgWatcherId = null;
   var lastPos = null;
   var heartbeat = null;
+  var pendingGpsPoint = null, gpsSendTimer = null;
+  var lastCaptureAt = 0;
 
   function setGpsReadout(message, state) {
     if (!gpsReadout) return;
@@ -961,7 +963,11 @@
   }
 
   function sendLocation(latitude, longitude, speed, heading, accuracy, capturedAt) {
-    var now = new Date().toLocaleTimeString("es-CO", { hour: "2-digit", minute: "2-digit" });
+    if (!sharing || !consentLocation.checked) return;
+    const captureMs = capturedAt == null ? Date.now() : new Date(capturedAt).getTime();
+    if (!Number.isFinite(captureMs) || captureMs <= lastCaptureAt || Date.now()-captureMs > 60000 || captureMs-Date.now()>10000) return;
+    if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return;
+    lastCaptureAt=captureMs;
     var speedKmh = ((speed || 0) * 3.6).toFixed(0);
     var speedEl = document.getElementById("gps-speed");
     if (speedEl) speedEl.textContent = speedKmh + " km/h";
@@ -971,9 +977,8 @@
       speed: speed || 0,
       heading: heading,
       accuracy: accuracy,
-      captured_at: capturedAt ? new Date(capturedAt).toISOString() : new Date().toISOString(),
+      captured_at: new Date(captureMs).toISOString(),
     };
-    setGpsReadout("Precision: " + (accuracy || 0).toFixed(0) + " m | " + now, "pending");
     if (map) {
       var latlng = [latitude, longitude];
       if (positionMarker) positionMarker.setLatLng(latlng);
@@ -982,16 +987,29 @@
         map.setView(latlng, 15);
       }
     }
-    const moved = lastPos && (Math.abs(lastPos.lat-latitude)+Math.abs(lastPos.lng-longitude) > .00008);
-    const active = orders.some(o => ['assigned','picked_up','on_the_way'].includes(o.status));
-    const interval = lowBattery ? 45000 : active ? (moved || speed>1 ? 3000 : 15000) : 30000;
-    if (Date.now()-lastSentAt < interval) return;
+    pendingGpsPoint = point;
+    scheduleGpsSend();
+  }
+
+  // Send the newest actual capture, including when riding without a delivery.
+  // Coalesce bursts without discarding the final fix or inventing coordinates.
+  function scheduleGpsSend() {
+    if (gpsSendTimer !== null) {clearTimeout(gpsSendTimer); gpsSendTimer=null;}
+    if (!sharing || !consentLocation.checked || !pendingGpsPoint) return;
+    const point = pendingGpsPoint;
+    const metres = lastPos ? Math.hypot((point.lat-lastPos.lat)*111320, (point.lng-lastPos.lng)*111320*Math.cos(point.lat*Math.PI/180)) : Infinity;
+    const moving = metres >= 5 || point.speed >= 1;
+    const interval = moving ? (lowBattery ? 4000 : 2000) : (lowBattery ? 20000 : 10000);
+    const remaining = interval - (Date.now()-lastSentAt);
+    if (remaining > 0) {gpsSendTimer=setTimeout(scheduleGpsSend,remaining);return;}
+    pendingGpsPoint=null;
+    if (Date.now()-Date.parse(point.captured_at)>60000) return;
     lastSentAt=Date.now();
-    lastPos = point;
-    var event = makeLocationEvent(point.lat, point.lng, point.speed, point.heading, point.accuracy);
-    event.captured_at = point.captured_at;
+    lastPos=point;
+    const event=makeLocationEvent(point.lat,point.lng,point.speed,point.heading,point.accuracy);
+    event.captured_at=point.captured_at;
     postLocation(event).catch(function () {});
-    updateDriverRoute(latitude, longitude);
+    updateDriverRoute(point.lat,point.lng);
   }
 
   function startSharing() {
@@ -1006,7 +1024,7 @@
     }
     var session = ++gpsSession;
     shiftId = window.crypto.randomUUID ? window.crypto.randomUUID() : 'shift-'+Date.now()+'-'+Math.random().toString(36).slice(2);
-    lastSentAt=0;retryMs=1000;retryAfter=0;
+    lastSentAt=0;lastCaptureAt=0;pendingGpsPoint=null;retryMs=1000;retryAfter=0;
     sharing = true;
     btnShareLocation.classList.add('hidden');
     btnStopLocation.classList.remove('hidden');
@@ -1019,7 +1037,7 @@
         backgroundTitle: "Repartidor en linea",
         requestPermissions: true,
         stale: false,
-        distanceFilter: 20,
+        distanceFilter: 5,
       }, function (location, error) {
         if (session !== gpsSession || !sharing) return;
         if (error) {
@@ -1059,16 +1077,19 @@
         sendLocation(coords.latitude, coords.longitude, coords.speed, coords.heading, coords.accuracy, pos.timestamp);
       },
       function (err) {
+        if (session !== gpsSession || !sharing) return;
         setGpsReadout(err.code === 1 ? "Permiso GPS denegado" : "GPS no disponible", "error");
         showToast('Error de geolocalizacion: ' + err.message, 'error');
       },
-      { enableHighAccuracy: true, maximumAge: 5000, timeout: 10000 }
+      { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 }
     );
   }
 
   function stopSharing() {
     const ended=shiftId; shiftId=null;
     gpsSession++;
+    if (gpsSendTimer !== null) clearTimeout(gpsSendTimer);
+    gpsSendTimer=null;pendingGpsPoint=null;lastCaptureAt=0;
     lastPos = null;
     toggleOnline.checked = false;
     document.getElementById("online-toggle").classList.remove("active");
