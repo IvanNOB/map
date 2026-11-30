@@ -1,9 +1,10 @@
 /* Service Worker - Servicio Ghost PWA */
-const CACHE = "domicilios-v79";
+const CACHE = "domicilios-v80";
 const ASSETS = [
   "/",
   "/index.html",
   "/css/console.css",
+  "/css/ride-home.css",
   "/ghost-dispatch.webp",
   "/driver.html",
   "/customer.html",

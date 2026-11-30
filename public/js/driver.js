@@ -294,7 +294,9 @@
   function showApp() {
     loginScreen.classList.add('hidden');
     app.classList.remove('hidden');
-    driverName.textContent = currentUser.name;
+    driverName.textContent = 'Hola, ' + currentUser.name;
+    document.getElementById('ride-id').textContent = 'Repartidor #' + currentUser.id;
+    document.getElementById('ride-profile').textContent = currentUser.name;
     loadOrders();
     initSocket();
     initMap();
@@ -414,6 +416,8 @@
     var active = orders.filter(function (o) { return o.status !== 'delivered' && o.status !== 'cancelled'; });
     var delivered = orders.filter(function (o) { return o.status === 'delivered'; });
 
+    renderRideHome(active[0]);
+
     // Update active orders count in stats
     var activeEl = document.getElementById('stat-active-orders');
     if (activeEl) activeEl.textContent = active.length;
@@ -440,6 +444,47 @@
     markUrgentOrders();
   }
 
+
+  function renderRideHome(order) {
+    const card = document.getElementById('ride-order');
+    const steps = document.getElementById('ride-steps');
+    document.getElementById('ride-progress').textContent = order ? statusLabelText(order.status) : 'Sin pedido activo';
+    steps.replaceChildren();
+    if (!order) {
+      card.innerHTML = '<header><strong>Pedido en curso</strong></header><p>No tienes pedidos asignados.</p>';
+      return;
+    }
+    const address = escapeHtml(order.dropoff_address || 'Dirección pendiente');
+    const pickup = escapeHtml(order.pickup_address || 'Dirección pendiente');
+    const payment = order.payment_method === 'card' ? 'Transferencia' : 'Efectivo';
+    const phone = String(order.customer_phone || '').replace(/[^0-9+]/g, '');
+    card.innerHTML = `<header><strong>◇ Pedido en curso</strong><b>#${escapeHtml(order.code)}</b></header>
+      <div class="ride-address"><b>● Recoger en</b><span>${pickup}</span></div>
+      <div class="ride-address ride-drop"><b>◆ Entregar en</b><span><strong>${escapeHtml(order.customer_name)}</strong> · ${address}${phone ? ' <a href="tel:'+phone+'" aria-label="Llamar al cliente">☎</a>' : ''}</span></div>
+      <footer><span>${escapeHtml(order.items || 'Artículos sin detalle')}</span><strong>${payment} · ${Number(order.amount || 0).toLocaleString('es-CO',{style:'currency',currency:'COP',maximumFractionDigits:0})}</strong><small data-eta-order="${Number(order.id)}"></small></footer>`;
+    const action = nextAction(order.status);
+    for (const [status, label] of [['picked_up','Recogido'],['on_the_way','En ruta'],['delivered','Entregado']]) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = label;
+      button.disabled = action?.next !== status;
+      if (!button.disabled) button.onclick = () => updateOrderStatus(order.id, status);
+      steps.append(button);
+    }
+  }
+
+  navigator.getBattery?.().then(battery => {
+    const render = () => { document.getElementById('ride-battery').textContent = Math.round(battery.level * 100) + '%'; };
+    battery.addEventListener('levelchange',render);
+    render();
+  }).catch(() => {});
+
+  document.querySelectorAll('[data-ride-message]').forEach(button => {
+    button.addEventListener('click', () => {
+      if (!socket?.connected) { showToast('Chat sin conexión'); return; }
+      socket.emit('chat:send', { body: button.dataset.rideMessage });
+    });
+  });
 
   // Colores para diferenciar pedidos por orden de prioridad
   var orderColors = ['#ef4444', '#f97316', '#eab308', '#22c55e', '#3b82f6', '#8b5cf6', '#ec4899'];
@@ -596,10 +641,9 @@
       }
 
       if (result) {
-        var etaEl = document.querySelector('[data-eta-order="' + order.id + '"]');
-        if (etaEl) {
+        document.querySelectorAll('[data-eta-order="' + order.id + '"]').forEach(etaEl => {
           etaEl.textContent = '~' + result.distanceKm.toFixed(1) + ' km · ~' + Math.round(result.minutes) + ' min';
-        }
+        });
       }
     }
   }
@@ -1063,7 +1107,16 @@
         attribution: '&copy; IGAC - Ortoimagen Colombia 2024',
       }
     );
-    streetLayer.addTo(map);
+    satellite.addTo(map);
+    let satelliteLoaded = false;
+    satellite.once('tileload', () => { satelliteLoaded = true; });
+    setTimeout(() => {
+      if (!satelliteLoaded && map.hasLayer(satellite)) {
+        map.removeLayer(satellite);
+        streetLayer.addTo(map);
+      }
+    }, 5000);
+    L.control.scale({imperial:false}).addTo(map);
     L.control.layers({ 'Calles': streetLayer, 'Satelital': satellite, 'IGAC 2024': igacOrtho }, null, { position: 'topright' }).addTo(map);
 
     // Center on me button

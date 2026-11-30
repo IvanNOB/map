@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="/css/ops-theme.css">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <link rel="stylesheet" href="/css/console.css">
+  <link rel="stylesheet" href="/css/ride-home.css">
 </head>
 <body>
   <div id="toast-container" class="toast-container"></div>
@@ -43,14 +44,10 @@
 
     <!-- 1. Header -->
     <header class="drv-header"><img class="console-logo" src="/ghost-dispatch.webp" alt="Servicio Ghost">
-      <div class="drv-name">
-        <div class="drv-avatar" id="driver-avatar">G</div>
-        <span id="driver-name">Ghost</span>
-        <span id="sync-dot" class="sync-dot"></span>
-      </div>
-              <div class="drv-online-btn" id="online-toggle">
+      <b class="ride-role">Repartidor</b>
+      <div class="drv-online-btn" id="online-toggle">
           <div class="online-icon" id="online-icon">⏻</div>
-          <div class="online-text" id="status-label">salir online</div>
+          <div class="online-text" id="status-label">Sin conexión</div>
           <input type="checkbox" id="toggle-online" hidden>
         </div>
       <div class="drv-actions">
@@ -65,8 +62,44 @@
     </header>
 
     <!-- 2. Scrollable content -->
-    <div class="drv-content">
+    <div class="drv-content" data-screen="panel-inicio">
 
+      <!-- GPS status bar -->
+      <div class="drv-gps-bar" role="status" aria-live="polite">
+        <span class="gps-icon" id="gps-status-icon">📍</span>
+        <span class="gps-text" id="gps-readout"><span id="gps-status-text">GPS desactivado</span> · <span id="gps-speed">0 km/h</span></span>
+        <label class="gps-consent-control" for="consent-location">
+          <input type="checkbox" id="consent-location">
+          Compartir ubicación durante mi turno
+        </label>
+
+      </div>
+
+      <section class="ride-status" aria-label="Resumen del turno">
+        <div><strong id="ride-progress">Sin pedido activo</strong><small>Recoger → Entregar</small></div>
+        <div><strong id="ride-battery">—</strong><small>Batería del dispositivo</small></div>
+      </section>
+      <section class="ride-person"><div class="drv-name">
+        <div class="drv-avatar" id="driver-avatar">G</div>
+        <span id="driver-name">Ghost</span>
+        <span id="sync-dot" class="sync-dot"></span>
+      </div><small id="ride-id"></small></section>
+      <article id="ride-order" class="ride-order" aria-live="polite"></article>
+      <!-- Map -->
+      <section class="drv-map-section" id="map-section">
+        <div id="driver-map"></div>
+        <button class="map-expand-btn" id="btn-expand-map">⛶</button>
+      </section>
+
+      <div id="ride-steps" class="ride-steps"></div>
+      <div class="ride-comms">
+        <section><button type="button" class="ride-chat-open" data-panel="panel-chat">Chat rápido <span id="chat-badge" class="nav-badge">0</span></button><div class="ride-replies">
+          <button type="button" data-ride-message="Estoy en camino">Estoy en camino</button>
+          <button type="button" data-ride-message="Ya recogí el pedido">Ya recogí</button>
+          <button type="button" data-ride-message="Llego en 5 minutos">Llego en 5 min</button>
+        </div></section>
+        <button type="button" class="sos-btn" id="btn-sos">SOS</button>
+      </div>
       <!-- Earnings + Online toggle -->
       <div class="drv-earnings-row">
         <div class="drv-earnings-card">
@@ -77,23 +110,6 @@
 
       </div>
 
-      <!-- GPS status bar -->
-      <div class="drv-gps-bar" role="status" aria-live="polite">
-        <span class="gps-icon" id="gps-status-icon">📍</span>
-        <span class="gps-text" id="gps-readout"><span id="gps-status-text">GPS desactivado</span> · <span id="gps-speed">0 km/h</span></span>
-        <label class="gps-consent-control" for="consent-location">
-          <input type="checkbox" id="consent-location">
-          Compartir ubicación durante mi turno
-        </label>
-        <button class="sos-btn" id="btn-sos">SOS</button>
-      </div>
-
-      <!-- Map -->
-      <section class="drv-map-section" id="map-section">
-        <div id="driver-map"></div>
-        <button class="map-expand-btn" id="btn-expand-map">⛶</button>
-      </section>
-
       <!-- GPS CTA -->
       <div class="drv-gps-cta" id="gps-cta">
         <span class="cta-icon">📡</span>
@@ -101,10 +117,11 @@
       </div>
 
       <!-- Pedidos panel -->
-      <div id="panel-pedidos" class="drv-panel active">
+      <div id="panel-pedidos" class="drv-panel">
         <h2 class="drv-shift-title">Mis pedidos</h2><div id="driver-orders"></div>
       </div>
 
+      <div id="panel-perfil" class="drv-panel"><h2>Perfil del repartidor</h2><p id="ride-profile"></p><button type="button" class="btn btn-outline" onclick="document.getElementById('btn-logout').click()">Cerrar sesión</button></div>
       <!-- Semana panel -->
       <div id="panel-semana" class="drv-panel">
         <div class="drv-weekly-stats">
@@ -168,20 +185,15 @@
     </div>
 
     <!-- 3. Bottom Navigation -->
-    <nav class="drv-bottom-nav">
-      <button class="drv-nav-item active" data-panel="panel-pedidos">
+    <nav class="drv-bottom-nav" aria-label="Menú del repartidor">
+      <button class="drv-nav-item active" data-panel="panel-inicio"><span class="nav-icon">⌂</span><span>Inicio</span></button>
+      <button class="drv-nav-item" data-panel="panel-pedidos">
         <span class="nav-icon">📦</span>
         <span>Pedidos</span>
       </button>
-      <button class="drv-nav-item" data-panel="panel-chat">
-        <span class="nav-icon">💬</span>
-        <span>Chat</span>
-        <span class="nav-badge" id="chat-badge">0</span>
-      </button>
-      <button class="drv-nav-item" data-panel="panel-semana">
-        <span class="nav-icon">📊</span>
-        <span>Semana</span>
-      </button>
+      <button class="drv-nav-item" data-panel="panel-gps"><span class="nav-icon">◎</span><span>GPS</span></button>
+      <button class="drv-nav-item" data-panel="panel-semana"><span class="nav-icon">◷</span><span>Historial</span></button>
+      <button class="drv-nav-item" data-panel="panel-perfil"><span class="nav-icon">♙</span><span>Perfil</span></button>
     </nav>
 
     <!-- Hidden elements for backwards compatibility -->
@@ -200,13 +212,16 @@
   <script src="/js/pwa.js"></script>
   <script>
     // ─── Bottom Navigation ──────────────────────────────────────────────────
-    document.querySelectorAll('.drv-nav-item').forEach(function(btn) {
+    document.querySelectorAll('.drv-nav-item, .ride-chat-open').forEach(function(btn) {
       btn.addEventListener('click', function() {
         document.querySelectorAll('.drv-nav-item').forEach(function(b) { b.classList.remove('active'); });
         btn.classList.add('active');
         var panel = btn.getAttribute('data-panel');
         document.querySelectorAll('.drv-panel').forEach(function(p) { p.classList.remove('active'); });
-        document.getElementById(panel).classList.add('active');
+        document.querySelector('.drv-content').dataset.screen = panel;
+        document.getElementById(panel)?.classList.add('active');
+        document.querySelector('.drv-content').scrollTop = 0;
+        requestAnimationFrame(() => window._driverMap?.invalidateSize());
         if (panel === 'panel-chat') {
           var badge = document.getElementById('chat-badge');
           if (badge) { badge.classList.remove('show'); badge.textContent = '0'; }
@@ -223,10 +238,10 @@
         onlineCb.dispatchEvent(new Event('change'));
         if (onlineCb.checked) {
           onlineBtn.classList.add('active');
-          document.getElementById('status-label').textContent = 'en linea';
+          document.getElementById('status-label').textContent = 'En línea';
         } else {
           onlineBtn.classList.remove('active');
-          document.getElementById('status-label').textContent = 'salir online';
+          document.getElementById('status-label').textContent = 'Sin conexión';
         }
       });
     }
