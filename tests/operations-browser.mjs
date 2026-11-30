@@ -25,6 +25,16 @@ export async function checkScreens({origin, admin, rider, rest, order, driver, r
     },{admin,rider,rest});
     await page.reload({waitUntil:'domcontentloaded'});
     await page.locator('#app:visible #btn-new-order').waitFor();
+    await page.locator('#quick-replies-row').waitFor();
+    for (const viewport of [{width:1366,height:768},{width:390,height:844}]) {
+      await page.setViewportSize(viewport);
+      const chatSize=await page.locator('#chat-messages').evaluate(el=>el.getBoundingClientRect().height);
+      assert.ok(chatSize>=210,'Chat message area must remain readable: '+chatSize);
+      const composer=await page.locator('#chat-input').evaluate(el=>el.getBoundingClientRect().width);
+      assert.ok(composer>=70,'Composer must remain usable: '+composer);
+    }
+    await page.setViewportSize({width:1672,height:941});
+
 
     await page.locator('#btn-new-order').click();
     await page.locator('#customer_name').fill('Cliente de pantalla');

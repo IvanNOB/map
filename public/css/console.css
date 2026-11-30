@@ -185,3 +185,37 @@
  #app .chat-input-row {gap:3px;padding:5px}
  #app .chat-input-row input {min-width:0}
 }
+
+/* Keep conversation readable even when the fleet list takes up the sidebar. */
+#app #view-pedidos .dispatch-chat > :not(.chat-panel) {flex-shrink:0}
+#app #view-pedidos .dispatch-chat .chat-panel {
+  flex:1 0 auto;
+  height:auto;
+  min-height:350px;
+  min-width:0;
+}
+#app #view-pedidos .dispatch-chat .chat-messages {
+  flex:1 0 210px;
+  min-height:210px;
+  overflow-y:auto;
+  overflow-x:hidden;
+  overscroll-behavior:contain;
+}
+#app #view-pedidos .dispatch-chat .chat-panel > :not(.chat-messages) {flex-shrink:0}
+#app #view-pedidos .dispatch-chat .chat-empty {padding:12px;line-height:1.5}
+#app #view-pedidos .dispatch-chat .chat-msg {overflow-wrap:anywhere;flex-shrink:0}
+#app #view-pedidos .dispatch-chat #quick-replies-row {
+  max-height:none;
+  flex-wrap:nowrap!important;
+  overflow-x:auto;
+  overflow-y:hidden;
+}
+#app #view-pedidos .dispatch-chat #quick-replies-row button {flex:0 0 auto}
+#app #view-pedidos .dispatch-chat .chat-input-row {flex-wrap:nowrap}
+#app #view-pedidos .dispatch-chat .chat-input-row input[type=text] {flex:1 1 0;min-width:0}
+#app #view-pedidos .dispatch-chat .desk-chat-head .chat-header {min-width:0;overflow-wrap:anywhere}
+#app #view-pedidos .dispatch-chat .desk-comms {flex-wrap:wrap}
+#app #view-pedidos .dispatch-chat .desk-comms button {min-width:0;flex:1 1 21%}
+@media(max-width:900px){
+  #app #view-pedidos .dispatch-chat {height:auto;max-height:none;overflow:visible}
+}
