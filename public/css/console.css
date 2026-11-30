@@ -118,3 +118,8 @@
  #app .desk-center {left:248px;top:10px}
 }
 @media(max-width:680px){.desk-footer{flex-wrap:wrap}.desk-center{top:49px}.desk-comms{flex-wrap:wrap}}
+#ops-health[open] {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#ops-health p {display:flex;flex:1;flex-wrap:wrap;gap:6px;margin:0}
+#ops-health p span {display:grid;flex:1;align-content:center;gap:2px;padding:6px 9px;border:1px solid #85713f;border-radius:7px;color:#c9c6bb;font-size:12px}
+#ops-health p strong {color:#fff;font-size:13px}
+#ops-health summary {cursor:pointer;font-weight:650}

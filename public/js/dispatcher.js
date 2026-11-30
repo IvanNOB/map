@@ -642,9 +642,17 @@
       const t=performance.now(), res=await apiFetch('/api/health');
       if(!res.ok)throw Error();
       const health=await res.json();
-      info.textContent='Servidor '+(health.status==='healthy'?'en línea':'degradado')+' · '+health.database.type+
-        ' · Base de datos '+(health.database.status==='connected'?'conectada':'sin conexión')+' ('+health.database.latency_ms+' ms) · Respuesta '+Math.round(performance.now()-t)+' ms · Última copia '+
-        (health.backup?.last_backup_at ? new Date(health.backup.last_backup_at).toLocaleString('es-CO') : 'sin registro');
+      const readings = [
+        ['Servidor', health.status === 'healthy' ? 'En línea' : 'Degradado'],
+        ['Base de datos', health.database.status === 'connected' ? health.database.type + ' · ' + health.database.latency_ms + ' ms' : 'Sin conexión'],
+        ['Último respaldo', health.backup?.last_backup_at ? new Date(health.backup.last_backup_at).toLocaleString('es-CO',{timeZone:'America/Bogota'}) : 'Sin registro'],
+        ['GPS reciente', drivers.filter(d => d.gps_state === 'fresh').length + ' / ' + drivers.length],
+        ['Respuesta', Math.round(performance.now()-t) + ' ms']
+      ];
+      info.replaceChildren(...readings.map(([label,value]) => {
+        const cell = document.createElement('span'), strong = document.createElement('strong');
+        strong.textContent = value; cell.append(label,strong); return cell;
+      }));
     } catch {info.textContent='Sin respuesta del servidor.';}
   };
   const desk = id => document.getElementById('desk-' + id);
@@ -1897,9 +1905,9 @@
   // ─── Data Loading ───────────────────────────────────────────────────────────
 
   async function loadData() {
-    document.getElementById('ops-health').open = true;
     await Promise.all([loadOrders(), loadStats(), loadDrivers(), loadSettings(), loadZones(), loadBranches(), loadPlaces(), loadRestaurants()]);
     // The map now lives in the default "Pedidos y Mapa" console view, so init it on load.
+    document.getElementById('ops-health').open = true;
     initMap();
     refreshDriverMarkers();
     renderChatContacts();
