@@ -12,6 +12,8 @@
   let orders = [];
   let drivers = [];
   let currentFilter = '';
+  let orderPage = 1;
+  let liveTracking = true;
   let map = null;
   let driverMarkers = {};
   let socket = null;
@@ -645,6 +647,38 @@
         (health.backup?.last_backup_at ? new Date(health.backup.last_backup_at).toLocaleString('es-CO') : 'sin registro');
     } catch {info.textContent='Sin respuesta del servidor.';}
   };
+  const desk = id => document.getElementById('desk-' + id);
+  function openDispatch() { document.querySelector('.tab-btn[data-tab="pedidos"]').click(); }
+  desk('orders').onclick = () => { openDispatch(); document.getElementById('order-search').focus(); };
+  desk('gps').onclick = () => { openDispatch(); document.getElementById('map').scrollIntoView({block:'center'}); fitDriversBounds(); };
+  desk('center').onclick = () => {
+    if (Object.keys(driverMarkers).length) fitDriversBounds();
+    else map?.setView([1.33488, -74.84289], 15);
+  };
+  desk('follow').onchange = e => { liveTracking = e.target.checked; if (liveTracking) refreshDriverMarkers(); };
+  desk('add').onclick = () => document.getElementById('btn-new-driver').click();
+  desk('ghost').onclick = () => document.getElementById('btn-ghosty-voice').click();
+  desk('chat').onclick = () => chatActiveDriver ? document.getElementById('chat-input').focus() : showToast('Elige un repartidor para conversar', 'warning');
+  desk('audio').onclick = () => { document.getElementById('btn-walkie-admin').focus(); showToast('Elige un repartidor y mantén pulsado el micrófono para hablar'); };
+  desk('locate').onclick = () => {
+    if (chatActiveDriver && driverMarkers[chatActiveDriver]) centerOnDriver(chatActiveDriver);
+    else showToast('Selecciona un repartidor con ubicación disponible', 'warning');
+  };
+  desk('history').onclick = () => {
+    document.querySelector('[data-tab="repartidores"].tab-btn').click();
+    const history = document.querySelector('.fleet-history');
+    history.open = true;
+    const select = history.querySelector('select');
+    if (chatActiveDriver && Array.from(select.options).some(o => o.value === String(chatActiveDriver))) {
+      select.value = String(chatActiveDriver);
+      select.dispatchEvent(new Event('change'));
+    }
+    history.scrollIntoView({block:'center'});
+  };
+  desk('prev').onclick = () => { orderPage--; renderOrders(); };
+  desk('next').onclick = () => { orderPage++; renderOrders(); };
+  for (const id of ['period','sector']) desk(id).onchange = () => { orderPage = 1; renderOrders(); };
+  const deskDate = new Intl.DateTimeFormat('en-CA', {timeZone:'America/Bogota',year:'numeric',month:'2-digit',day:'2-digit'});
   const tabBtns = document.querySelectorAll('.tab-btn');
   tabBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -739,6 +773,7 @@
       const res = await apiFetch('/api/zones');
       if (!res.ok) return;
       zones = await res.json();
+      renderOrders();
       renderZoneList();
       drawZoneCircles();
       drawZonesOnMainMap();
@@ -1862,6 +1897,7 @@
   // ─── Data Loading ───────────────────────────────────────────────────────────
 
   async function loadData() {
+    document.getElementById('ops-health').open = true;
     await Promise.all([loadOrders(), loadStats(), loadDrivers(), loadSettings(), loadZones(), loadBranches(), loadPlaces(), loadRestaurants()]);
     // The map now lives in the default "Pedidos y Mapa" console view, so init it on load.
     initMap();
@@ -1891,8 +1927,8 @@
       const res = await apiFetch('/api/orders/stats');
       if (res.ok) {
         const s = await res.json();
-        statActive.textContent = s.active_orders;
-        statDrivers.textContent = s.available_drivers;
+        
+        
         statDeliveries.textContent = s.deliveries_today;
         statRevenue.textContent = '$' + (s.revenue_today || 0).toLocaleString();
       }
@@ -1901,7 +1937,7 @@
 
   async function loadOrders() {
     try {
-      const url = currentFilter ? '/api/orders?status=' + currentFilter : '/api/orders';
+      const url = '/api/orders';
       const res = await apiFetch(url);
       if (res.ok) {
         orders = await res.json();
@@ -1928,10 +1964,22 @@
     ordersList.innerHTML = '';
 
     // Apply client-side search over the loaded orders
-    let list = orders;
+    const sectorOf = o => {
+      if (o.dropoff_lat == null || o.dropoff_lng == null) return '';
+      return zones.find(z => haversineKm(o.dropoff_lat, o.dropoff_lng, z.lat, z.lng) <= z.radius_km)?.name || '';
+    };
+    const sectors = [...new Set(orders.map(sectorOf).filter(Boolean))].sort();
+    const sector = desk('sector').value;
+    desk('sector').replaceChildren(new Option('Todos los sectores',''), ...sectors.map(s => new Option(s,s)));
+    if (sectors.includes(sector)) desk('sector').value = sector;
+    statActive.textContent = orders.filter(o => ['assigned','picked_up','on_the_way'].includes(o.status)).length;
+    const today = deskDate.format(Date.now());
+    let list = orders.filter(o => (!currentFilter || o.status === currentFilter) &&
+      (!desk('sector').value || sectorOf(o) === desk('sector').value) &&
+      (!desk('period').value || (Number.isFinite(Date.parse(o.created_at)) && deskDate.format(new Date(o.created_at)) === today)));
     if (searchTerm) {
       const q = searchTerm.toLowerCase();
-      list = orders.filter((o) =>
+      list = list.filter((o) =>
         (o.code && o.code.toLowerCase().includes(q)) ||
         (o.customer_name && o.customer_name.toLowerCase().includes(q)) ||
         (o.pickup_address && o.pickup_address.toLowerCase().includes(q)) ||
@@ -1939,6 +1987,12 @@
       );
     }
 
+    const pages = Math.max(1, Math.ceil(list.length / 3));
+    orderPage = Math.max(1, Math.min(orderPage, pages));
+    desk('page').textContent = orderPage + ' / ' + pages;
+    desk('prev').disabled = orderPage === 1;
+    desk('next').disabled = orderPage === pages;
+    list = list.slice((orderPage - 1) * 3, orderPage * 3);
     if (list.length === 0) {
       ordersList.innerHTML = '<p style="color:var(--text-muted);text-align:center;padding:2rem;">No hay pedidos</p>';
       renderOrderPins();
@@ -1963,6 +2017,8 @@
           <div class="order-addresses">
             <strong>🟢 Recogida:</strong> ${escapeHtml(order.pickup_address || '-')} &rarr; <strong>🔴 Entrega:</strong> ${escapeHtml(order.dropoff_address || '-')}
           </div>
+          ${order.items ? '<div>' + escapeHtml(String(order.items)) + '</div>' : ''}
+          ${order.payment_method ? '<small>' + escapeHtml(order.payment_method) + '</small>' : ''}
           ${order.status === 'pending' ? nearestHintHtml(order) : ''}
           <div class="order-meta">
             ${dName ? '<span>Repartidor: ' + escapeHtml(dName) + '</span>' : ''}
@@ -2094,7 +2150,7 @@
     const input = document.getElementById('order-search');
     if (input) {
       input.addEventListener('input', () => {
-        searchTerm = input.value.trim();
+        orderPage = 1; searchTerm = input.value.trim();
         renderOrders();
       });
     }
@@ -2126,7 +2182,7 @@
     btn.addEventListener('click', () => {
       document.querySelectorAll('.filter-btn').forEach((b) => b.classList.remove('active'));
       btn.classList.add('active');
-      currentFilter = btn.dataset.filter;
+      orderPage = 1; currentFilter = btn.dataset.filter;
       loadOrders();
     });
   });
@@ -3136,7 +3192,12 @@
         attribution: '&copy; IGAC - Ortoimagen Colombia 2024',
       }
     );
-    streetLayer.addTo(map);
+    satellite.addTo(map);
+    let loadedTile = false;
+    satellite.on('tileload', () => { loadedTile = true; });
+    satellite.on('load', () => {
+      if (!loadedTile && map.hasLayer(satellite)) { map.removeLayer(satellite); streetLayer.addTo(map); }
+    });
     L.control.layers({ 'Calles': streetLayer, 'Satelital': satellite, 'IGAC 2024': igacOrtho }, null, { position: 'topright' }).addTo(map);
 
     // Legend
@@ -3187,6 +3248,7 @@
 
   // Remove and re-add all driver markers from the current `drivers` array
   function refreshDriverMarkers() {
+    if (!liveTracking) { renderLivePeople(); return; }
     if (!map) return;
     Object.keys(driverMarkers).forEach((id) => {
       map.removeLayer(driverMarkers[id]);
@@ -3301,6 +3363,7 @@
     const countEl = document.getElementById('live-count');
     if (!box) return;
     const online = drivers;
+    statDrivers.textContent = drivers.filter(d => d.connection_state === 'online').length + ' / ' + drivers.length;
     if (countEl) countEl.textContent = online.length;
     if (online.length === 0) {
       box.innerHTML = '<p class="live-empty">Sin repartidores registrados.</p>';
@@ -3313,8 +3376,10 @@
         '<span class="live-avatar">🛵</span>' +
         '<div class="live-info">' +
           '<span class="live-name">' + escapeHtml(d.name) + '</span>' +
+          '<small>' + Number(d.deliveries_today || 0) + ' domicilios · $' + Number(d.earnings_today || 0).toLocaleString('es-CO') + '</small>' +
           '<span class="live-meta">' + escapeHtml(d.status === 'offline' ? 'Desconectado' : d.status === 'busy' ? 'En entrega' : 'Disponible') + '</span>' +
         '</div>' +
+        '<span class="live-meta">' + (d.gps_state === 'fresh' ? 'GPS reciente' : 'Sin GPS reciente') + '</span>' +
         '<span class="live-speed ' + speedClass + '">' + (d.status === 'offline' ? '—' : speed + ' km/h') + '</span>' +
         '<button class="btn btn-outline btn-sm live-go" data-center="' + d.id + '">Ver</button>' +
       '</div>';
@@ -3409,7 +3474,7 @@
     });
 
     socket.on('driver:location', (data) => {
-      updateDriverMarker(data);
+      if (liveTracking) updateDriverMarker(data);
       // Reflect live online status in the drivers list
       const d = drivers.find((x) => x.id === data.id);
       if (d) {

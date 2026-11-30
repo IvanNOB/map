@@ -59,7 +59,7 @@
       <span class="navbar-brand"><img class="console-logo" src="/ghost-dispatch.webp" alt="Servicio Ghost"><small>Centro de<br>Operaciones</small></span>
       <div class="navbar-tabs">
         <button class="tab-btn active" data-tab="pedidos"><i data-lucide="house"></i>Inicio</button>
-        <button class="tab-btn" data-tab="repartidores"><i data-lucide="users"></i>Repartidores</button>
+        <button class="desk-nav" id="desk-orders"><i data-lucide="shopping-bag"></i>Pedidos</button><button class="desk-nav" id="desk-gps"><i data-lucide="map-pin"></i>Mapa GPS</button><button class="tab-btn" data-tab="repartidores"><i data-lucide="users"></i>Repartidores</button>
         <button class="tab-btn" data-tab="restaurantes"><i data-lucide="store"></i>Restaurantes</button>
         <button class="tab-btn" data-tab="reportes"><i data-lucide="chart-column"></i>Reportes</button>
         <button class="tab-btn" data-tab="actividad"><i data-lucide="activity"></i>Actividad</button>
@@ -102,9 +102,9 @@
       <!-- Pedidos + Mapa (Consola de despacho) -->
       <section id="view-pedidos">
         <header class="ops-title"><h1>Centro de operaciones</h1><span>Cartagena del Chairá</span></header>
-            <div class="dispatch-stats"><div class="mini-stat"><span class="mini-val" id="console-pending">0</span><span class="mini-lbl"><i data-lucide="shopping-cart"></i> Pendientes</span></div>
-              <div class="mini-stat primary"><span class="mini-val" id="stat-active">0</span><span class="mini-lbl"><i data-lucide="package"></i> Activos</span></div>
-              <div class="mini-stat success"><span class="mini-val" id="stat-drivers">0</span><span class="mini-lbl"><i data-lucide="bike"></i> Disponibles</span></div>
+            <div class="dispatch-stats"><div class="mini-stat"><span class="mini-val" id="console-pending">0</span><span class="mini-lbl"><i data-lucide="shopping-cart"></i> Pedidos pendientes</span></div>
+              <div class="mini-stat primary"><span class="mini-val" id="stat-active">0</span><span class="mini-lbl"><i data-lucide="package"></i> En curso</span></div>
+              <div class="mini-stat success"><span class="mini-val" id="stat-drivers">0</span><span class="mini-lbl"><i data-lucide="bike"></i> Repartidores en línea</span></div>
               <div class="mini-stat warning"><span class="mini-val" id="stat-deliveries">0</span><span class="mini-lbl"><i data-lucide="circle-check-big"></i> Entregas hoy</span></div>
               <div class="mini-stat purple"><span class="mini-val" id="stat-revenue">$0</span><span class="mini-lbl"><i data-lucide="wallet"></i> Ingresos hoy</span></div>
             </div>
@@ -124,7 +124,7 @@
               <input type="text" id="order-search" placeholder="Buscar codigo, cliente o direccion...">
             </div>
 
-            <div class="dispatch-filters">
+            <div class="desk-filters"><select id="desk-period" aria-label="Período"><option value="">Todas las fechas</option><option value="today">Hoy</option></select><select id="desk-sector" aria-label="Sector"><option value="">Todos los sectores</option></select></div><div class="dispatch-filters">
               <button class="filter-btn active" data-filter="">Todos</button>
               <button class="filter-btn" data-filter="pending">Pendientes</button>
               <button class="filter-btn" data-filter="assigned">Asignados</button>
@@ -134,14 +134,14 @@
               <button class="filter-btn" data-filter="cancelled">Cancelados</button>
             </div>
 
-            <div id="orders-list" class="orders-list"></div>
+            <div id="orders-list" class="orders-list"></div><div class="desk-pages"><button id="desk-prev" aria-label="Página anterior">‹</button><output id="desk-page"></output><button id="desk-next" aria-label="Página siguiente">›</button></div>
           </aside>
 
           <!-- CENTRO: Mapa en vivo -->
           <section class="dispatch-main">
             <div class="map-wrap">
               <div id="map" class="map-container"></div>
-              <span class="map-location">Cartagena del Chairá · Caquetá</span>
+              <span class="map-location">Cartagena del Chairá · Caquetá</span><button id="desk-center" class="desk-center">◎ Centrar</button><label class="desk-follow"><input type="checkbox" checked id="desk-follow"> Seguimiento en tiempo real</label>
             </div>
           </section>
 
@@ -151,7 +151,7 @@
                   <span class="live-dot"></span>
                   <strong>Repartidores</strong>
                   <span id="live-count" class="live-count">0</span>
-                  <button id="btn-fit-people" class="btn btn-outline btn-sm" title="Centrar" style="margin-left:auto;">Centrar</button>
+                  <button id="btn-fit-people" class="btn btn-outline btn-sm" title="Centrar" style="margin-left:auto;">Centrar</button><button id="desk-add" class="btn btn-primary btn-sm">+ Agregar</button>
                 </div>
                 <div id="live-people-list" class="live-people-list"></div>
               </div>
@@ -159,7 +159,7 @@
               <span>Centro de comunicación</span>
               <button id="btn-notify" class="btn btn-outline btn-sm" title="Enviar una notificación a los repartidores">🔔 Aviso</button>
             </div>
-            <div class="chat-contacts" id="chat-contacts"></div>
+            <div class="desk-comms"><button id="desk-chat">Chat</button><button id="desk-audio">Audio</button><button id="desk-locate">Ubicar</button><button id="desk-history">Historial GPS</button></div><div class="chat-contacts" id="chat-contacts"></div>
             <div class="chat-panel">
               <div class="chat-header" id="chat-header">Selecciona un repartidor</div>
               <div class="chat-messages" id="chat-messages">
@@ -178,7 +178,7 @@
             </div>
           </aside>
         </div>
-        <details id="ops-health"><summary>Estado del sistema</summary><p role="status"></p></details>
+        <div class="desk-footer"><details id="ops-health"><summary>Estado del sistema</summary><p role="status"></p></details><button id="desk-ghost"><img src="/ghosty-console.webp" alt="">¡Hola, soy Ghosty! <i data-lucide="mic"></i></button></div>
       </section>
 
       <!-- Repartidores View -->

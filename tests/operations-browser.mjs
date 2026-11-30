@@ -46,6 +46,15 @@ export async function checkScreens({origin, admin, rider, rest, order, driver, r
 
     await page.locator('#modal-new-order').waitFor({state:'hidden'});
     await page.locator('#orders-list .order-card').first().waitFor();
+    await page.locator('#desk-orders').click();
+    assert.ok(await page.locator('#order-search').evaluate(el => el === document.activeElement));
+    await page.locator('#desk-follow').uncheck();
+    await page.locator('#desk-follow').check();
+    await page.locator('#desk-period').selectOption('today');
+    await page.locator('#desk-period').selectOption('');
+    await page.locator('#desk-add').click();
+    await page.locator('#modal-new-driver:visible').waitFor();
+    await page.locator('#btn-cancel-driver-form').first().click();
     await shot('01-despacho');
     const tab = name=>page.locator('[data-tab="'+name+'"]').click();
     await tab('repartidores');
