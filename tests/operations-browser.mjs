@@ -196,9 +196,22 @@ export async function checkScreens({origin, admin, rider, rest, order, driver, r
     await page.locator('#online-toggle').click();
     await page.waitForFunction(()=>window.qaWatch.starts===2 && document.querySelector('#gps-status-text')?.textContent.includes('GPS confirmado'),null,{timeout:15000});
     assert.equal(await page.evaluate(()=>window.qaWatch.removed),1);
+    await page.evaluate(()=>{window.qaGpsAlerts=[]; window.ghostAlert=msg=>window.qaGpsAlerts.push(msg);});
+    const sendGpsRequest=()=>page.evaluate(async ({token,id})=>{
+      const r=await fetch('/api/push/notify',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({driver_id:id,title:'Ghost · Solicitud GPS',body:'Solicitud de prueba'})});
+      if(!r.ok)throw Error('GPS request HTTP '+r.status);
+    },{token:admin,id:driver.id});
+    await sendGpsRequest();
+    await page.waitForFunction(()=>window.qaWatch.starts===3 && window.qaGpsAlerts.some(m=>m.title.includes('Recuperando GPS')));
+    assert.equal(await page.evaluate(()=>window.qaWatch.removed),2);
     assert.ok(await page.evaluate(()=>window.qaWatch.nativePaths.includes('/api/location/ping') && window.qaWatch.nativePaths.includes('/api/location/heartbeat')));
     await page.locator('#consent-location').uncheck();
-    await page.waitForFunction(()=>window.qaWatch.removed===2 && window.qaWatch.nativePaths.includes('/api/location/offline'));
+    await page.waitForFunction(()=>window.qaWatch.removed===3 && window.qaWatch.nativePaths.includes('/api/location/offline'));
+    await sendGpsRequest();
+    await page.waitForFunction(()=>window.qaGpsAlerts.some(m=>m.title.includes('Solicitud de ubicación')));
+    assert.equal(await page.evaluate(()=>window.qaWatch.starts),3);
+    assert.equal(await page.locator('#consent-location').isChecked(),false);
+    console.log('PASS · solicitud remota recupera el GPS solo durante turno autorizado');
     assert.equal(await page.locator('#gps-status-text').textContent(),'GPS detenido');
     await page.evaluate(()=>{window.Capacitor=window.qaWatch.original;});
     console.log('PASS · recuperación del watcher nativo simulado y parada por consentimiento');

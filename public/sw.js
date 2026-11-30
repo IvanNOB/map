@@ -1,5 +1,5 @@
 /* Service Worker - Servicio Ghost PWA */
-const CACHE = "domicilios-v91";
+const CACHE = "domicilios-v92";
 const ASSETS = [
   "/",
   "/index.html",
@@ -15,10 +15,10 @@ const ASSETS = [
   "/restaurant.html",
   "/css/panel-refresh.css",
   "/css/driver-rappi.css",
-  "/js/dispatcher.js?v=ghost88",
+  "/js/dispatcher.js?v=ghost92",
   "/js/dispatcher-enhancements.js",
   "/js/contacts-ui.js",
-  "/js/driver.js?v=ghost91",
+  "/js/driver.js?v=ghost92",
   "/js/customer.js",
   "/js/restaurant.js",
   "/js/pwa.js",

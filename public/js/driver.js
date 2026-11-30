@@ -1422,6 +1422,19 @@
           body = data.data && data.data.code ? '📦 ' + data.data.code + ' - ¡A rodar!' : '';
           break;
         case 'admin_message':
+          if (data.data?.title === 'Ghost · Solicitud GPS') {
+            // This authenticated admin request cannot start a shift or grant permission.
+            if (sharing && consentLocation.checked) {
+              recoverGpsConnection();
+              scheduleWatcherRetry(0);
+              title = 'Servicios Ghost · Recuperando GPS';
+              body = 'La central solicitó una nueva ubicación durante tu turno.';
+            } else {
+              title = 'Servicios Ghost · Solicitud de ubicación';
+              body = 'La central solicita tu ubicación. Si estás de turno, autoriza compartir y pulsa Conectarme.';
+            }
+            break;
+          }
           title = '🔔 ' + ((data.data && data.data.title) || 'Aviso de Central Ghost');
           body = (data.data && data.data.body) || '';
           break;

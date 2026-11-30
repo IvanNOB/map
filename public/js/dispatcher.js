@@ -679,6 +679,10 @@
     if (chatActiveDriver && driverMarkers[chatActiveDriver]) centerOnDriver(chatActiveDriver);
     else showToast('Selecciona un repartidor con ubicación disponible', 'warning');
   };
+  desk('request-gps').onclick = () => {
+    if (!chatActiveDriver) return showToast('Selecciona un repartidor','warning');
+    vibrateDriver(Number(chatActiveDriver));
+  };
   desk('history').onclick = () => {
     document.querySelector('[data-tab="repartidores"].tab-btn').click();
     const history = document.querySelector('.fleet-history');
@@ -2999,7 +3003,7 @@
         <div class="driver-card-actions">
           <button class="btn btn-outline btn-sm" data-edit-driver="${d.id}">Editar</button>
           <button class="btn btn-outline btn-sm" data-history-driver="${d.id}">📊 Historial</button>
-          <button class="btn btn-warning btn-sm" data-vibrate-driver="${d.id}" title="Enviar alerta para que active la ubicacion">📍 UBI</button>
+          <button class="btn btn-warning btn-sm" data-vibrate-driver="${d.id}" title="Solicitar una nueva captura durante el turno autorizado">📍 Solicitar GPS</button>
           <button class="btn btn-danger btn-sm" data-del-driver="${d.id}">Eliminar</button>
         </div>
       `;
@@ -3022,14 +3026,15 @@
 
   // ─── Vibrar/alertar repartidor para que active ubicación ────────────────────
   async function vibrateDriver(driverId) {
+    if (!Number.isSafeInteger(driverId) || driverId <= 0) return;
     try {
       const res = await apiFetch('/api/push/notify', {
         method: 'POST',
-        body: JSON.stringify({ driver_id: driverId, title: '📍 ACTIVA TU UBICACION', body: 'La central necesita tu ubicacion en tiempo real. Abre la app y activa el GPS.' }),
+        body: JSON.stringify({ driver_id: driverId, title: 'Ghost · Solicitud GPS', body: 'La central solicita una nueva ubicación. Si estás de turno, abre la app y comprueba tu GPS.' }),
       });
       const data = await res.json();
       if (res.ok) {
-        showToast('Alerta enviada al repartidor', 'success');
+        showToast('Solicitud enviada al servidor; espera una nueva captura GPS. No confirma recepción en el celular.', 'info');
       } else {
         showToast(data.error || 'No se pudo enviar la alerta', 'error');
       }
