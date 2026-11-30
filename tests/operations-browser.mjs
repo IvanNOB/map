@@ -4,7 +4,7 @@ import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 export async function checkScreens({origin, admin, rider, rest, order, driver, r}) {
   const {chromium}=await import(pathToFileURL(process.env.GHOST_QA_PLAYWRIGHT).href);
-  const browser=await chromium.launch({executablePath:process.env.GHOST_QA_BROWSER,headless:true});
+  const browser=await chromium.launch({executablePath:process.env.GHOST_QA_BROWSER,headless:true,args:["--use-fake-device-for-media-stream","--use-fake-ui-for-media-stream"]});
   const dir=process.env.GHOST_QA_SCREENSHOTS;
   if(dir) mkdirSync(dir,{recursive:true});
   const ctx=await browser.newContext({viewport:{width:1440,height:900},serviceWorkers:'block'});
@@ -72,6 +72,19 @@ export async function checkScreens({origin, admin, rider, rest, order, driver, r
       } finally {central.disconnect();mobile.disconnect();}
     },{admin,rider,id:driver.id});
     assert.deepEqual(media,['offer','answer',true]);
+    await ctx.grantPermissions(['camera','microphone'],{origin});
+    const mobilePage=await ctx.newPage();
+    try {
+      await mobilePage.goto(origin+'/driver.html',{waitUntil:'domcontentloaded'});
+      await mobilePage.locator('#app:visible').waitFor();
+      await page.locator('#chat-contacts [data-driver="'+driver.id+'"]').click();
+      await page.locator('#desk-video').click();
+      await mobilePage.locator('dialog[open] [data-answer]').click({timeout:30000});
+      await page.waitForFunction(()=>document.querySelector('dialog[open] video')?.readyState>=2,null,{timeout:30000});
+      await mobilePage.waitForFunction(()=>document.querySelector('dialog[open] video')?.readyState>=2);
+      await page.locator('dialog[open] [data-end]').click();
+      await mobilePage.locator('dialog[open]').waitFor({state:'hidden'});
+    } finally {await mobilePage.close();}
     await shot('01-despacho');
     const tab = name=>page.locator('[data-tab="'+name+'"]').click();
     await tab('repartidores');

@@ -45,7 +45,10 @@
   }
   const ICON_PICKUP = () => pinIcon('pickup', '🟢');
   const ICON_DROPOFF = () => pinIcon('dropoff', '🔴');
-  const ICON_DRIVER = () => pinIcon('driver', '🛵');
+  const ICON_DRIVER = state => L.divIcon({
+    className:'desk-rider-pin '+ (state === 'busy' ? 'on-delivery' : state === 'offline' ? 'disconnected' : 'available'),
+    html:'<span aria-hidden="true">🛵</span>', iconSize:[35,42],iconAnchor:[17,42],popupAnchor:[0,-40]
+  });
 
   // ─── Notification sound (Web Audio, no file needed) ─────────────────────────
   function playBeep() {
@@ -2001,12 +2004,12 @@
       );
     }
 
-    const pages = Math.max(1, Math.ceil(list.length / 3));
+    const pages = Math.max(1, Math.ceil(list.length / 2));
     orderPage = Math.max(1, Math.min(orderPage, pages));
     desk('page').textContent = orderPage + ' / ' + pages;
     desk('prev').disabled = orderPage === 1;
     desk('next').disabled = orderPage === pages;
-    list = list.slice((orderPage - 1) * 3, orderPage * 3);
+    list = list.slice((orderPage - 1) * 2, orderPage * 2);
     if (list.length === 0) {
       ordersList.innerHTML = '<p style="color:var(--text-muted);text-align:center;padding:2rem;">No hay pedidos</p>';
       renderOrderPins();
@@ -3220,9 +3223,10 @@
     legend.onAdd = function () {
       const div = L.DomUtil.create('div', 'map-legend');
       div.innerHTML =
+        '<strong>Leyenda</strong><div class="lg-row"><span class="desk-dot available"></span> Repartidor disponible</div><div class="lg-row"><span class="desk-dot on-delivery"></span> Repartidor en entrega</div>' +
         '<div class="lg-row"><span class="lg-dot lg-pickup"></span> Recogida</div>' +
         '<div class="lg-row"><span class="lg-dot lg-dropoff"></span> Entrega</div>' +
-        '<div class="lg-row"><span class="lg-dot lg-driver"></span> Repartidor</div>';
+        '<div class="lg-row"><span class="lg-dot desk-offline"></span> Última ubicación conocida</div>';
       return div;
     };
     legend.addTo(map);
@@ -3316,9 +3320,9 @@
       '<br>Vehiculo: ' + escapeHtml(d.vehicle || '-') + '<br>Velocidad: ' + speedText +
       '<br>GPS capturado: ' + escapeHtml(capturedText) + '<br>Precision: ' + escapeHtml(accuracyText) +
       '<br><button class="btn btn-primary btn-sm" style="margin-top:6px;font-size:0.7rem;" data-save-driver="1">Guardar como lugar</button>';
-    const marker = L.marker([d.lat, d.lng], { icon: ICON_DRIVER() })
+    const marker = L.marker([d.lat, d.lng], { icon: ICON_DRIVER(d.connection_state === 'offline' ? 'offline' : d.status) })
       .bindPopup(popupContent)
-      .bindTooltip(tooltipContent, { permanent: true, direction: 'top', offset: [0, -16], className: 'driver-label' });
+      .bindTooltip(tooltipContent, { permanent: true, direction: 'right', offset: [11, -23], className: 'driver-label' });
     marker.on('popupopen', function (event) {
       const button = event.popup.getElement().querySelector('[data-save-driver]');
       if (button) button.addEventListener('click', function () {
@@ -3359,13 +3363,14 @@
     const popupContent = '<strong>' + escapeHtml(data.name) + '</strong><br>GPS capturado: ' +
       escapeHtml(capturedText) + '<br>Precision: ' + escapeHtml(accuracyText) + '<br>' + speedText;
     if (driverMarkers[data.id]) {
+      if(data.status)driverMarkers[data.id].setIcon(ICON_DRIVER(data.status));
       driverMarkers[data.id].setLatLng([data.lat, data.lng]);
       driverMarkers[data.id].setPopupContent(popupContent);
       if (driverMarkers[data.id].getTooltip()) driverMarkers[data.id].setTooltipContent(tooltipContent);
     } else {
-      const marker = L.marker([data.lat, data.lng], { icon: ICON_DRIVER() })
+      const marker = L.marker([data.lat, data.lng], { icon: ICON_DRIVER(data.status) })
         .bindPopup(popupContent)
-        .bindTooltip(tooltipContent, { permanent: true, direction: 'top', offset: [0, -16], className: 'driver-label' });
+        .bindTooltip(tooltipContent, { permanent: true, direction: 'right', offset: [11, -23], className: 'driver-label' });
       marker.addTo(map);
       driverMarkers[data.id] = marker;
     }

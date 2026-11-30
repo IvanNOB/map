@@ -153,3 +153,15 @@
  #app #desk-ghost img {width:74px;height:74px}
  #live-clock {border:1px solid #645d47;border-radius:7px;padding:8px;color:#eee!important}
 }
+#live-clock small {display:block;font-size:10px;margin-top:2px}
+.desk-rider-pin,.desk-dot {--pin:#54de33}
+.on-delivery {--pin:#22b8f9}
+.disconnected,.desk-offline {--pin:#a6adb1}
+.desk-rider-pin span {display:grid;place-items:center;width:34px;height:34px;background:#08090a;border:3px solid var(--pin);border-radius:50%;box-shadow:0 2px 3px #000b;font-size:17px}
+.desk-rider-pin:after {content:'';display:block;margin:-2px auto 0;width:0;border:6px solid transparent;border-bottom:0;border-top:10px solid var(--pin)}
+.desk-dot,.desk-offline {display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--pin)}
+#map .map-legend {padding:9px 12px;color:#fff;background:#101210ed;border:1px solid #ae934a;border-radius:9px}
+#map .leaflet-control-layers-toggle {width:80px;background-position:6px center;text-decoration:none}
+#map .leaflet-control-layers-toggle:after {content:'Capas';color:#fff;display:block;padding:10px 0 0 34px}
+#desk-attach {border:0;background:transparent;color:#e5d6a1;padding:3px}
+#desk-attach svg {width:18px}
