@@ -9,11 +9,11 @@ import { askGhosty } from './ghosty.js';
 
 const assets = new Map([
   ['/', ['index.html','text/html']], ['/lab.css',['lab.css','text/css']],
-  ['/app.js',['app.js','text/javascript']], ['/plan.js',['plan.js','text/javascript']],
+  ['/app.js',['app.js','text/javascript']], ['/map-layers.js',['../../public/js/map-layers.js','text/javascript']], ['/lab-map.js',['lab-map.js','text/javascript']],
 ]);
 const headers = {
-  'Cache-Control':'no-store', 'X-Content-Type-Options':'nosniff', 'Referrer-Policy':'no-referrer',
-  'Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; frame-ancestors 'none'; form-action 'none'; base-uri 'none'",
+  'Cache-Control':'no-store', 'X-Content-Type-Options':'nosniff', 'Referrer-Policy':'strict-origin-when-cross-origin',
+  'Content-Security-Policy':"default-src 'none'; script-src 'self' https://unpkg.com; style-src 'self' https://unpkg.com; connect-src 'self'; img-src 'self' data: https://unpkg.com https://*.tile.openstreetmap.org https://mapas2.igac.gov.co; frame-ancestors 'none'; form-action 'none'; base-uri 'none'",
   'Permissions-Policy':'geolocation=(), microphone=(), camera=()',
 };
 

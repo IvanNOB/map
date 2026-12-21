@@ -33,7 +33,10 @@ test('Oferta exclusiva, consentimiento simulado y privacidad del destinatario',t
   assert.throws(()=>s.respond(result.offerId,other,'accepted'));
   assert.equal(s.snapshot(result.driverId).orders[0].destination,null);
   s.respond(result.offerId,result.driverId,'accepted');
-  assert.ok(s.snapshot(result.driverId).orders[0].destination);
+  const destination=s.snapshot(result.driverId).orders[0].destination;
+  assert.ok(destination);
+  assert.ok(Math.abs(destination.lat-1.33452)<0.01);
+  assert.ok(Math.abs(destination.lng+74.84141)<0.01);
   assert.throws(()=>s.offer(1,other));
   assert.equal(s.snapshot(other).orders.length,0);
 });

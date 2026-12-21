@@ -2,7 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { existsSync, readFileSync } from 'node:fs';
 import { haversineDistance } from '../src/utils.js';
 import { nextDeliveryState } from '../src/workflow.js';
-import { coordinates, makeFixture, onPlan, riders, scenarios } from './fixtures.js';
+import { coordinates, makeFixture, mapPoint, riders, scenarios } from './fixtures.js';
 
 export const GPS_MAX_MS = 5 * 60 * 1000;
 export const OFFER_MS = 90_000;
@@ -210,15 +210,15 @@ export function openLab(filename = ':memory:', now = Date.now) {
         id, code:o.code, status:o.status, ready:!!o.ready, scenario:o.scenario,
         pickup:o.pickup_address, driverId:o.driver_id, receipt:all?o.receipt:undefined,
         stops:rows('SELECT position,label,lat,lng,collected FROM lab_stops WHERE order_id=? ORDER BY position',id)
-          .map(s=>({position:s.position,label:s.label,collected:!!s.collected,...onPlan(s.lat,s.lng)})),
+          .map(s=>({position:s.position,label:s.label,collected:!!s.collected,...mapPoint(s.lat,s.lng)})),
         address:visible?o.dropoff_address:null, source:visible?o.location_source:null, accuracy:visible?o.accuracy_m:null,
-        destination:visible && o.dropoff_lat!=null?onPlan(o.dropoff_lat,o.dropoff_lng):null,
+        destination:visible && o.dropoff_lat!=null?mapPoint(o.dropoff_lat,o.dropoff_lng):null,
         offer, candidates:all && !offer?candidates(id):[],
       };
     });
     const fleet=(all?riders:riders.filter(r=>r.id===driverId)).map(r=>{
       const d=driver(r.id);
-      return {id:r.id,name:r.name,...onPlan(d.lat,d.lng),status:d.status,on:!!d.on_duty,
+      return {id:r.id,name:r.name,...mapPoint(d.lat,d.lng),status:d.status,on:!!d.on_duty,
         fresh:d.gps_ms>=now()-GPS_MAX_MS,lastSeen:d.gps_ms};
     });
     const recent=all?rows('SELECT * FROM lab_events ORDER BY id DESC LIMIT 24')
@@ -259,7 +259,7 @@ export function openLab(filename = ':memory:', now = Date.now) {
       const moving=['assigned','picked_up','on_the_way'].includes(o.status);
       const d=moving && detail.driver_id?driver(detail.driver_id):null;
       return { code:o.code,status:o.status,ready:!!detail.ready,scenario:detail.scenario,
-        rider:d?{name:d.name,...onPlan(d.lat,d.lng),fresh:d.gps_ms>=now()-GPS_MAX_MS}:null };
+        rider:d?{name:d.name,...mapPoint(d.lat,d.lng),fresh:d.gps_ms>=now()-GPS_MAX_MS}:null };
     },
   };
 }

@@ -8,23 +8,10 @@
   }
   function say(message){toast.textContent=message;toast.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove('show'),2500)}
   const names={pending:'Por despachar',assigned:'Asignado',picked_up:'Recogido',on_the_way:'En camino',delivered:'Entregado',cancelled:'Cancelado'};
-  function point(v){return{x:55+v.x*7.1,y:30+v.y*3.05}}
-  function icon(x,y,symbol,fill='#e2b94d',subtitle='',orderId=''){
-    const p=point({x,y});
-    return '<g class="marker" data-order="'+orderId+'" transform="translate('+p.x+' '+p.y+')"><circle r="19" fill="'+fill+'" opacity=".19"/><circle r="12" fill="'+fill+'" stroke="#101113" stroke-width="2"/><text y="4" text-anchor="middle" font-size="12" font-weight="800" fill="#111">'+esc(symbol)+'</text>'+(subtitle?'<text y="32" text-anchor="middle" font-size="13" fill="#ece9dc">'+esc(subtitle)+'</text>':'')+'</g>';
-  }
+  let mapState=null, mapView=null;
   function drawMap(orders=data?.orders??[],fleet=data?.fleet??[],showDelivered=false){
-    const parts=[];
-    for(let i=0;i<4;i++)parts.push('<path d="M0 '+(72+i*69)+' C180 '+(28+i*74)+' 355 '+(110+i*68)+' 615 '+(37+i*65)+' 820 '+(90+i*80)+'" fill="none" stroke="#38413b" stroke-width="5"/>');
-    for(const d of fleet){const rgb=d.status==='busy'?'#e4b84b':d.on?'#77d5a4':'#8d9693';parts.push(icon(d.x,d.y,d.name.slice(0,1),rgb,d.name))}
-    const placed=new Set();
-    for(const o of orders){
-      const c=o.status==='delivered'?'#777a80':o.status==='pending'?'#9bbcff':'#e4b84b';
-      if(o.stops?.length) for(const stop of o.stops)if(!placed.has(stop.label)){placed.add(stop.label);parts.push(icon(stop.x,stop.y,'R','#65b5b0',stop.label));}
-      if(o.destination && (showDelivered||o.status!=='delivered') && !placed.has(o.address)){placed.add(o.address);parts.push(icon(o.destination.x,o.destination.y,'E',c,o.code,o.id));}
-      if(o.id===selected && o.destination && o.stops.length){const start=point(o.stops[0]),end=point(o.destination);parts.unshift('<line x1="'+start.x+'" y1="'+start.y+'" x2="'+end.x+'" y2="'+end.y+'" stroke="#e4b84b" stroke-width="3" stroke-dasharray="8 6"/>');}
-    }
-    return '<div class="map" role="img" aria-label="Esquema ficticio de locales, domicilios y repartidores"><span class="schematic">CARTAGENA DEL CHAIRÁ · ESQUEMA</span><svg viewBox="0 0 820 380" preserveAspectRatio="xMidYMid meet" aria-hidden="true">'+parts.join('')+'</svg><div class="map-legend"><span class="legend"><b>●</b> Repartidor</span><span class="legend"><b>●</b> Local</span><span class="legend"><b>●</b> Entrega</span><span class="legend">Distancia en línea recta</span></div></div>';
+    mapState={orders,fleet,selected,showDelivered};
+    return '<div class="map" aria-label="Mapa de Cartagena del Chairá"><div class="leaflet-canvas"></div><div class="map-tools"><button class="action" data-map-fit>Ver puntos</button><button class="action" data-map-fullscreen>Pantalla completa</button></div><div class="map-legend"><span class="legend map-status">Cargando mapa de Cartagena del Chairá…</span><span class="legend">Verde: repartidor · Azul: recogida · Rojo: entrega</span></div></div>';
   }
   function options(list,active,key,label){return list.map(item=>'<option value="'+item[key]+'" '+(item[key]===active?'selected':'')+'>'+esc(label(item))+'</option>').join('')}
   function orderCard(o){
@@ -41,7 +28,7 @@
   function central(){
     const fleet=data.fleet.map(d=>'<div class="driver-chip"><strong>'+esc(d.name)+'</strong><small>'+(d.on?(d.status==='busy'?'En entrega':d.fresh?'Disponible':'GPS vencido'):'Fuera de turno')+'</small></div>').join('');
     const events=data.events.map(e=>'<div class="event"><time>'+timestamp(e.created_ms)+'</time>'+esc(e.message)+'</div>').join('')||'<div class="blank">Aquí aparecerán los eventos de prueba.</div>';
-    return '<div class="heading"><div><div class="eyebrow">OPERACIONES · LABORATORIO</div><h1>Central de despacho</h1></div><span class="pill">'+data.orders.length+' pedidos de ensayo</span></div><div class="workspace"><section class="panel"><div class="panel-head"><div><h2>Mapa y flota</h2><p>Posiciones esquemáticas basadas en datos ficticios</p></div><span class="pill ready">'+data.fleet.filter(d=>d.on&&d.fresh).length+' conectados</span></div>'+drawMap()+'<div class="driver-strip">'+fleet+'</div></section><div class="right-col"><section class="panel"><div class="panel-head"><div><h2>Entrada de pedido</h2><p>Escenarios de prueba sin datos de clientes</p></div></div><form id="new-order" class="pad"><div class="twocol"><div class="field"><label for="scenario">Tipo de pedido</label><select id="scenario"><option value="personal">Entrega a quien compra</option><option value="regalo">Regalo a otra persona</option><option value="manual">GPS no disponible · dirección manual</option><option value="multiple">Dos locales · una entrega</option><option value="recoger">Cliente recoge en el local</option></select></div><div class="field"><label for="restaurant">Local de recogida</label><select id="restaurant"><option value="brasa">Cocina Brasa</option><option value="miga">Café Miga</option></select></div></div><button class="primary" type="submit">Crear pedido de prueba</button></form></section><section class="panel"><div class="panel-head"><div><h2>Bandeja de pedidos</h2><p>Listos para ofrecer al equipo en turno</p></div><span class="pill">'+data.orders.filter(o=>o.status==='pending'&&o.ready).length+' listos</span></div><div class="order-list">'+(data.orders.length?data.orders.map(orderCard).join(''):'<div class="blank">No hay pedidos.</div>')+'</div></section><section class="panel"><div class="panel-head"><h2>Actividad</h2><span class="caption">Más recientes</span></div><div class="events">'+events+'</div></section></div></div>';
+    return '<div class="heading"><div><div class="eyebrow">OPERACIONES · LABORATORIO</div><h1>Central de despacho</h1></div><span class="pill">'+data.orders.length+' pedidos de ensayo</span></div><div class="workspace"><section class="panel"><div class="panel-head"><div><h2>Mapa y flota</h2><p>Cartagena del Chairá · cartografía real, marcadores ficticios</p></div><span class="pill ready">'+data.fleet.filter(d=>d.on&&d.fresh).length+' conectados</span></div>'+drawMap()+'<div class="driver-strip">'+fleet+'</div></section><div class="right-col"><section class="panel"><div class="panel-head"><div><h2>Entrada de pedido</h2><p>Escenarios de prueba sin datos de clientes</p></div></div><form id="new-order" class="pad"><div class="twocol"><div class="field"><label for="scenario">Tipo de pedido</label><select id="scenario"><option value="personal">Entrega a quien compra</option><option value="regalo">Regalo a otra persona</option><option value="manual">GPS no disponible · dirección manual</option><option value="multiple">Dos locales · una entrega</option><option value="recoger">Cliente recoge en el local</option></select></div><div class="field"><label for="restaurant">Local de recogida</label><select id="restaurant"><option value="brasa">Cocina Brasa</option><option value="miga">Café Miga</option></select></div></div><button class="primary" type="submit">Crear pedido de prueba</button></form></section><section class="panel"><div class="panel-head"><div><h2>Bandeja de pedidos</h2><p>Listos para ofrecer al equipo en turno</p></div><span class="pill">'+data.orders.filter(o=>o.status==='pending'&&o.ready).length+' listos</span></div><div class="order-list">'+(data.orders.length?data.orders.map(orderCard).join(''):'<div class="blank">No hay pedidos.</div>')+'</div></section><section class="panel"><div class="panel-head"><h2>Actividad</h2><span class="caption">Más recientes</span></div><div class="events">'+events+'</div></section></div></div>';
   }
   function driver(){
     const me=data.fleet.find(d=>d.id===driverId),orders=data.orders.filter(o=>o.driverId===driverId),offered=data.orders.find(o=>o.offer?.driverId===driverId);
@@ -63,7 +50,13 @@
     tabs.forEach(t=>t.classList.toggle('active',t.dataset.view===view));
     document.querySelector('#connection').textContent='En línea · solo local';
     const scenario=app.querySelector('#scenario')?.value, restaurant=app.querySelector('#restaurant')?.value;
+    const previousMap=mapView===view?app.querySelector('.map'):null;
+    if(mapView!==view)window.GhostLabMap.dispose();
+    mapState=null;
     app.innerHTML=view==='central'?central():view==='driver'?driver():view==='track'?track():ghosty();
+    if(previousMap && app.querySelector('.map'))app.querySelector('.map').replaceWith(previousMap);
+    if(mapState){window.GhostLabMap.mount(app.querySelector('.map'),mapState);mapView=view}
+    else{window.GhostLabMap.dispose();mapView=null}
     if(scenario && app.querySelector('#scenario'))app.querySelector('#scenario').value=scenario;
     if(restaurant && app.querySelector('#restaurant'))app.querySelector('#restaurant').value=restaurant;
     if(view==='ghosty')for(const item of chatHistory)showBubble(...item);
@@ -92,7 +85,6 @@
       const result=await action(p.action,payload);
       if(p.action==='offer'&&result)say('Oferta colocada en la bandeja de '+(data.fleet.find(d=>d.id===result.driverId)?.name||'reparto')+'.');
     }));
-    app.querySelectorAll('svg .marker').forEach(el=>el.addEventListener('click',()=>{if(el.dataset.order){selected=Number(el.dataset.order);switchView('track')}}));
   }
   function appendBubble(name,text,kind=''){chatHistory.push([name,text,kind]);showBubble(name,text,kind)}
   function showBubble(name,text,kind=''){
@@ -115,7 +107,7 @@
       if(requestedToken!==token)return;
       const signature=JSON.stringify([state.orders,state.fleet,state.events]);
       data=state;
-      if(force||signature!==lastState){lastState=signature;render()}
+      if(force||signature!==lastState){lastState=signature;if(document.fullscreenElement && mapState){mapState={...mapState,orders:view==='track'?state.orders.filter(o=>o.id===selected):state.orders,fleet:view==='track'?state.fleet.filter(d=>state.orders.some(o=>o.id===selected&&o.driverId===d.id&&['assigned','picked_up','on_the_way'].includes(o.status))):state.fleet};window.GhostLabMap.update(mapState)}else render()}
     }catch(e){
       if(requestedToken!==token)return;
       app.innerHTML='<div class="panel pad"><h2>El laboratorio no está disponible</h2><p class="muted">'+esc(e.message)+'</p><button class="primary" id="connect">Volver a abrir central de prueba</button></div>';
@@ -131,6 +123,7 @@
     else if(data)render();
   }
   function boot(){
+    document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&data)render()});
     tabs.forEach(t=>t.addEventListener('click',()=>switchView(t.dataset.view)));
     const old=JSON.parse(sessionStorage.getItem(sessionKey)||'null');
     if(old?.token){role=old.role;driverId=old.driverId||1;token=old.token;view=role==='driver'?'driver':'central'}

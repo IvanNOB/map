@@ -20,7 +20,7 @@ Abrir http://127.0.0.1:4317/ en el navegador del mismo equipo. La opción `--mem
 4. Abrir Seguimiento y elegir el código. También existe una API de consulta por código de prueba.
 5. En Ghosty IA escribir «Z resumen», «Z quién puede recoger LAB-0001», «Z ofrece LAB-0001 a Luna» o «Z estado de LAB-0001». Son comandos deterministas locales, sin modelo de IA ni voz.
 
-Las ofertas duran 90 segundos. Un GPS de más de cinco minutos deja de ser elegible. Todos los lugares, identidades y pedidos son ficticios. El mapa es un esquema visual, no cartografía de navegación.
+Las ofertas duran 90 segundos. Un GPS de más de cinco minutos deja de ser elegible. Todos los lugares, identidades y pedidos son ficticios. El mapa comparte Leaflet, OpenStreetMap y la capa Ortoimagen IGAC 2024 con el panel original. Las coordenadas son de ensayo en Cartagena del Chairá. Las líneas indican distancia directa, no rutas viales calculadas.
 
 ## Verificación
 
@@ -32,4 +32,4 @@ Las pruebas cubren idempotencia de entrada, permisos por sesión, ofertas exclus
 
 ## Límites
 
-El servidor escucha solo en 127.0.0.1. No hay API externa, WhatsApp, push real, rastreo físico ni conexión a Servicios Ghost. No se usa la base de producción. El código del servidor y los datos del laboratorio no deben desplegarse como servicio público. Antes de una futura integración se requieren autenticación real, controles de acceso, consentimiento GPS, contrato de pedidos, pruebas móviles y un plan de despliegue aprobado. La versión anterior puede utilizarse desde su rama original.
+El servidor escucha solo en 127.0.0.1. El navegador solicita recursos cartográficos públicos de Leaflet, OSM e IGAC. No hay conexión con APIs operativas externas, WhatsApp, push real, rastreo físico ni conexión a Servicios Ghost. No se usa la base de producción. El código del servidor y los datos del laboratorio no deben desplegarse como servicio público. Antes de una futura integración se requieren autenticación real, controles de acceso, consentimiento GPS, contrato de pedidos, pruebas móviles y un plan de despliegue aprobado. La versión anterior puede utilizarse desde su rama original.

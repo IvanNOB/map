@@ -1,4 +1,5 @@
-// Plano ficticio. Los puntos solo sirven para comparar distancias en la simulación.
+// Ubicaciones sintéticas en el casco urbano de Cartagena del Chairá.
+// No representan domicilios ni establecimientos reales.
 export const places = {
   brasa: { label: 'Cocina Brasa', x: 36, y: 51 },
   miga: { label: 'Café Miga', x: 60, y: 32 },
@@ -19,11 +20,11 @@ export const scenarios = {
 };
 
 export function coordinates(point) {
-  return { lat: 1.35 - point.y * 0.0002, lng: -74.86 + point.x * 0.0002 };
+  return { lat: 1.33952 - point.y * 0.0001, lng: -74.84641 + point.x * 0.0001 };
 }
 
-export function onPlan(lat, lng) {
-  return { x: (lng + 74.86) / 0.0002, y: (1.35 - lat) / 0.0002 };
+export function mapPoint(lat, lng) {
+  return { lat, lng };
 }
 
 export function makeFixture(key, scenario, restaurant) {

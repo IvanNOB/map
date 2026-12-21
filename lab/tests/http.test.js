@@ -37,7 +37,16 @@ test('API HTTP: roles, bandejas, asignación simultánea y seguimiento',async t=
   assert.ok(tracking.result.rider);
   assert.equal((await action(driver,{action:'advance',orderId:1,to:'delivered'})).status,200);
   assert.equal((await req('/api/lab/track?code=LAB-0001')).result.rider,null);
-  assert.equal((await fetch(base+'/')).status,200);
+  const page=await fetch(base+'/');
+  assert.equal(page.status,200);
+  assert.match(await page.text(),/leaflet@1\.9\.4/);
+  const layerScript=await fetch(base+'/map-layers.js');
+  assert.equal(layerScript.status,200);
+  const layers=await layerScript.text();
+  assert.match(layers,/tile\.openstreetmap\.org/);
+  assert.match(layers,/Ortoimagen IGAC 2024/);
+  assert.equal((await fetch(base+'/lab-map.js')).status,200);
+  assert.equal((await fetch(base+'/plan.js')).status,404);
   assert.equal((await fetch(base+'/app.js')).status,200);
   assert.equal((await fetch(base+'/lab.css')).status,200);
 });
