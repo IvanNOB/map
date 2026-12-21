@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#111214">
+  <title>Ghost Map · laboratorio</title><link rel="stylesheet" href="/lab.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="Ghost Map, inicio"><span class="brand-mark">G</span><span><strong>GHOST MAP</strong><small>Central de domicilios</small></span></a>
+    <span class="lab-tag"><i></i> LAB · DATOS FICTICIOS</span>
+    <div class="top-state"><span class="pulse"></span><span id="connection">Conectando</span></div>
+  </header>
+  <nav class="tabs" aria-label="Vistas del laboratorio">
+    <button class="tab active" data-view="central">Central</button>
+    <button class="tab" data-view="driver">Repartidor</button>
+    <button class="tab" data-view="track">Seguimiento</button>
+    <button class="tab" data-view="ghosty">Ghosty IA</button>
+  </nav>
+  <main id="app"><p class="loading">Preparando el laboratorio…</p></main>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="/plan.js"></script><script src="/app.js"></script>
+</body>
+</html>

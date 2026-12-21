@@ -7,7 +7,9 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node server.js",
-    "seed": "node db/seed.js"
+    "seed": "node db/seed.js",
+    "lab": "node lab/server.js",
+    "test:lab": "node --test lab/tests/*.test.js"
   },
   "keywords": [
     "delivery",

@@ -9,3 +9,6 @@ yarn-error.log*
 db/data.sqlite
 db/data.sqlite-shm
 db/data.sqlite-wal
+
+# Base sintética del laboratorio local
+/lab/.local/

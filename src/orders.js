@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { nextDeliveryState } from "./workflow.js";
 import db from "../db/database.js";
 import { requireAuth, requireRole } from "./auth.js";
 import { haversineDistance, estimateTime, formatColombianPhone } from "./utils.js";
@@ -334,13 +335,7 @@ export default function createOrdersRouter(io) {
       return res.status(403).json({ error: "No autorizado para esta orden" });
     }
 
-    const workflow = {
-      assigned: "picked_up",
-      picked_up: "on_the_way",
-      on_the_way: "delivered",
-    };
-
-    const nextAllowed = workflow[order.status];
+    const nextAllowed = nextDeliveryState(order.status);
     if (!nextAllowed || nextAllowed !== status) {
       return res.status(400).json({
         error: `Transicion invalida: ${order.status} -> ${status}`,

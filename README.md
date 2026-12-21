@@ -55,3 +55,7 @@ fleet-tracker/
 ## Privacidad
 
 Esta app está diseñada para uso **con consentimiento**: cada conductor activa explícitamente el compartir su ubicación y puede detenerlo en cualquier momento. No debe usarse para rastrear a personas sin su conocimiento o autorización.
+
+## Ghost Map 3.0 LAB
+
+Consulta [la guía del laboratorio](lab/README.md) para ejecutar y probar la central logística local con datos ficticios.
