@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { LabError, openLab } from './store.js';
 import { riders } from './fixtures.js';
 import { askGhosty } from './ghosty.js';
+import { loadOriginalMap, cartography } from './original-map.js';
 
 const assets = new Map([
   ['/', ['index.html','text/html']], ['/lab.css',['lab.css','text/css']],
@@ -58,7 +59,7 @@ const driverActions = {
   },
 };
 
-export function makeServer(store) {
+export function makeServer(store, originalMap = null) {
   const sessions = new Map();
   const server = createServer(async (req,res) => {
     try {
@@ -68,6 +69,17 @@ export function makeServer(store) {
       const origin = 'http://'+host;
       const url = new URL(req.url,origin);
       if (req.headers.origin && req.headers.origin !== origin) throw new LabError('Origen distinto al laboratorio.',403);
+      if (req.method === 'GET' && url.pathname === '/original-map') {
+        if (!originalMap) throw new LabError('Configura GHOST_LAB_ORIGINAL_MAP con el HTML original.',404);
+        res.writeHead(200,{...headers,'Content-Type':'text/html; charset=utf-8',
+          'Content-Security-Policy':"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'self'; media-src data: blob:; frame-ancestors 'none'; form-action 'none'; base-uri 'none'"
+        });
+        return res.end(originalMap);
+      }
+      if (req.method === 'GET' && url.pathname === '/api/lab/cartography') {
+        if (!originalMap) throw new LabError('Mapa original no configurado.',404);
+        return respond(res,200,cartography(store));
+      }
       if (req.method === 'GET' && assets.has(url.pathname)) {
         const [file, mime] = assets.get(url.pathname);
         return respond(res,200,readFileSync(new URL('./ui/'+file,import.meta.url)),mime);
@@ -114,7 +126,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const folder = new URL('./.local/',import.meta.url);
   if (!memory) mkdirSync(folder,{recursive:true});
   const store = openLab(memory?':memory:':fileURLToPath(new URL('ghost-map-v3.sqlite',folder)));
-  const server = makeServer(store);
+  const server = makeServer(store,loadOriginalMap(process.env.GHOST_LAB_ORIGINAL_MAP));
   server.on('close',()=>store.close());
   server.on('error',e=>{ console.error(e.message); store.close(); process.exitCode=1; });
   for (const signal of ['SIGINT','SIGTERM']) process.once(signal,()=>server.close());

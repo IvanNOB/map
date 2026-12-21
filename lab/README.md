@@ -33,3 +33,24 @@ Las pruebas cubren idempotencia de entrada, permisos por sesión, ofertas exclus
 ## Límites
 
 El servidor escucha solo en 127.0.0.1. El navegador solicita recursos cartográficos públicos de Leaflet, OSM e IGAC. No hay conexión con APIs operativas externas, WhatsApp, push real, rastreo físico ni conexión a Servicios Ghost. No se usa la base de producción. El código del servidor y los datos del laboratorio no deben desplegarse como servicio público. Antes de una futura integración se requieren autenticación real, controles de acceso, consentimiento GPS, contrato de pedidos, pruebas móviles y un plan de despliegue aprobado. La versión anterior puede utilizarse desde su rama original.
+
+## Mapa original de Cartagena del Chairá (integración optativa)
+
+La cartografía original se conserva exactamente en el archivo del usuario
+`Mapa-Cartagena-del-Chaira.html` (8.200.261 bytes). No se incluye en Git.
+En PowerShell, desde la raíz del repositorio:
+
+```powershell
+$env:GHOST_LAB_ORIGINAL_MAP = 'C:\Users\PC\Downloads\Mapa-Cartagena-del-Chaira.html'
+node lab/server.js --memory --port=4321
+```
+
+Abrir http://127.0.0.1:4321/original-map y el panel de despacho en
+http://127.0.0.1:4321/. La vista original recibe exclusivamente la proyección
+de datos ficticios desde `/api/lab/cartography` cada tres segundos. Usa el
+motor de coordenadas y el grafo vial del HTML original; las rutas se dibujan
+solo cuando el motor encuentra un camino. El HTML fuente no se reescribe y
+se verifica su SHA-256 antes de aplicar el adaptador en memoria. El botón
+Operación del mapa original sigue siendo local y no actualiza el backend
+LAB; los cambios de estado del ensayo se hacen desde el panel de despacho.
+El mapa original no utiliza GPS real ni pedidos de producción en esta vista.
