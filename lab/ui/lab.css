@@ -3,3 +3,5 @@
 
 
 #chat{margin-top:16px}.pad .order-desc+.order-desc{margin-top:10px}.map .marker text{paint-order:stroke;stroke:#14191a;stroke-width:1px}.map .marker text:first-of-type{stroke:none}.map .marker[data-order='']{cursor:default}.map .marker[data-order]:not([data-order='']){cursor:pointer}
+
+@media(max-width:790px){.map .marker text:last-of-type{font-size:22px}.map .marker circle:first-child{r:25px}.map .marker circle:nth-child(2){r:17px}.map .marker text:first-of-type{font-size:19px}}

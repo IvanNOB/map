@@ -13,7 +13,7 @@
     const p=point({x,y});
     return '<g class="marker" data-order="'+orderId+'" transform="translate('+p.x+' '+p.y+')"><circle r="19" fill="'+fill+'" opacity=".19"/><circle r="12" fill="'+fill+'" stroke="#101113" stroke-width="2"/><text y="4" text-anchor="middle" font-size="12" font-weight="800" fill="#111">'+esc(symbol)+'</text>'+(subtitle?'<text y="32" text-anchor="middle" font-size="13" fill="#ece9dc">'+esc(subtitle)+'</text>':'')+'</g>';
   }
-  function drawMap(orders=data?.orders??[],fleet=data?.fleet??[]){
+  function drawMap(orders=data?.orders??[],fleet=data?.fleet??[],showDelivered=false){
     const parts=[];
     for(let i=0;i<4;i++)parts.push('<path d="M0 '+(72+i*69)+' C180 '+(28+i*74)+' 355 '+(110+i*68)+' 615 '+(37+i*65)+' 820 '+(90+i*80)+'" fill="none" stroke="#38413b" stroke-width="5"/>');
     for(const d of fleet){const rgb=d.status==='busy'?'#e4b84b':d.on?'#77d5a4':'#8d9693';parts.push(icon(d.x,d.y,d.name.slice(0,1),rgb,d.name))}
@@ -21,10 +21,10 @@
     for(const o of orders){
       const c=o.status==='delivered'?'#777a80':o.status==='pending'?'#9bbcff':'#e4b84b';
       if(o.stops?.length) for(const stop of o.stops)if(!placed.has(stop.label)){placed.add(stop.label);parts.push(icon(stop.x,stop.y,'R','#65b5b0',stop.label));}
-      if(o.destination && o.status!=='delivered' && !placed.has(o.address)){placed.add(o.address);parts.push(icon(o.destination.x,o.destination.y,'E',c,o.code,o.id));}
+      if(o.destination && (showDelivered||o.status!=='delivered') && !placed.has(o.address)){placed.add(o.address);parts.push(icon(o.destination.x,o.destination.y,'E',c,o.code,o.id));}
       if(o.id===selected && o.destination && o.stops.length){const start=point(o.stops[0]),end=point(o.destination);parts.unshift('<line x1="'+start.x+'" y1="'+start.y+'" x2="'+end.x+'" y2="'+end.y+'" stroke="#e4b84b" stroke-width="3" stroke-dasharray="8 6"/>');}
     }
-    return '<div class="map" role="img" aria-label="Esquema ficticio de locales, domicilios y repartidores"><span class="schematic">CARTAGENA DEL CHAIRÁ · ESQUEMA</span><svg viewBox="0 0 820 380" preserveAspectRatio="none" aria-hidden="true">'+parts.join('')+'</svg><div class="map-legend"><span class="legend"><b>●</b> Repartidor</span><span class="legend"><b>●</b> Local</span><span class="legend"><b>●</b> Entrega</span><span class="legend">Distancia en línea recta</span></div></div>';
+    return '<div class="map" role="img" aria-label="Esquema ficticio de locales, domicilios y repartidores"><span class="schematic">CARTAGENA DEL CHAIRÁ · ESQUEMA</span><svg viewBox="0 0 820 380" preserveAspectRatio="xMidYMid meet" aria-hidden="true">'+parts.join('')+'</svg><div class="map-legend"><span class="legend"><b>●</b> Repartidor</span><span class="legend"><b>●</b> Local</span><span class="legend"><b>●</b> Entrega</span><span class="legend">Distancia en línea recta</span></div></div>';
   }
   function options(list,active,key,label){return list.map(item=>'<option value="'+item[key]+'" '+(item[key]===active?'selected':'')+'>'+esc(label(item))+'</option>').join('')}
   function orderCard(o){
@@ -53,7 +53,7 @@
   }
   function track(){
     const target=data.orders.find(o=>o.id===selected)||data.orders[0];
-    return '<div class="heading"><div><div class="eyebrow">VISTA PARA CLIENTE</div><h1>Seguimiento del pedido</h1></div><span class="pill">Código de prueba</span></div>'+(target?'<div class="split"><section class="panel"><div class="panel-head"><div><h2>Tu pedido de ensayo</h2><p>Consulta el estado y la posición simulada del repartidor</p></div></div><div class="pad"><div class="track-code">'+esc(target.code)+'</div><p><strong>'+esc(names[target.status])+'</strong></p><div class="steps">'+['assigned','picked_up','on_the_way','delivered'].map((s,i)=>'<span class="step '+((['assigned','picked_up','on_the_way','delivered'].indexOf(target.status)>=i&&target.status!=='pending')?'done':'')+'"></span>').join('')+'</div><p class="order-location">'+esc(target.pickup)+' → '+esc(target.address||'Destino reservado hasta aceptar la oferta')+'</p><p class="caption">'+(target.offer?'Esperando confirmación del repartidor':target.driverId?'Repartidor '+esc(data.fleet.find(d=>d.id===target.driverId)?.name||'asignado')+' · localización simulada':'En espera del despacho')+'</p></div>'+drawMap([target],data.fleet.filter(d=>d.id===target.driverId&&['assigned','picked_up','on_the_way'].includes(target.status)))+'</section><section class="panel"><div class="panel-head"><h2>Pedido a consultar</h2></div><div class="order-list">'+data.orders.map(o=>'<button class="action" data-action="select-track" data-id="'+o.id+'">'+esc(o.code)+' · '+esc(names[o.status])+'</button>').join('')+'</div></section></div>':'<p class="blank">Crea un pedido de ensayo en la central para seguirlo.</p>');
+    return '<div class="heading"><div><div class="eyebrow">VISTA PARA CLIENTE</div><h1>Seguimiento del pedido</h1></div><span class="pill">Código de prueba</span></div>'+(target?'<div class="split"><section class="panel"><div class="panel-head"><div><h2>Tu pedido de ensayo</h2><p>Consulta el estado y la posición simulada del repartidor</p></div></div><div class="pad"><div class="track-code">'+esc(target.code)+'</div><p><strong>'+esc(names[target.status])+'</strong></p><div class="steps">'+['assigned','picked_up','on_the_way','delivered'].map((s,i)=>'<span class="step '+((['assigned','picked_up','on_the_way','delivered'].indexOf(target.status)>=i&&target.status!=='pending')?'done':'')+'"></span>').join('')+'</div><p class="order-location">'+esc(target.pickup)+' → '+esc(target.address||'Destino reservado hasta aceptar la oferta')+'</p><p class="caption">'+(target.offer?'Esperando confirmación del repartidor':target.driverId?'Repartidor '+esc(data.fleet.find(d=>d.id===target.driverId)?.name||'asignado')+' · localización simulada':'En espera del despacho')+'</p></div>'+drawMap([target],data.fleet.filter(d=>d.id===target.driverId&&['assigned','picked_up','on_the_way'].includes(target.status)),true)+'</section><section class="panel"><div class="panel-head"><h2>Pedido a consultar</h2></div><div class="order-list">'+data.orders.map(o=>'<button class="action" data-action="select-track" data-id="'+o.id+'">'+esc(o.code)+' · '+esc(names[o.status])+'</button>').join('')+'</div></section></div>':'<p class="blank">Crea un pedido de ensayo en la central para seguirlo.</p>');
   }
   function ghosty(){
     const enabled=['Z resumen','Z ¿Quién puede recoger LAB-0001?','Z ofrece LAB-0001 a Luna','Z estado de LAB-0001'];
@@ -124,6 +124,7 @@
   }
   async function switchView(next){
     if(!['central','driver','track','ghosty'].includes(next))return;
+    toast.classList.remove('show');clearTimeout(toastTimer);
     view=next;
     if(next==='driver'&&role!=='driver')await login('driver',driverId);
     else if(next!=='driver'&&role!=='central')await login('central');
