@@ -4,6 +4,8 @@ const offline=typeof window.portableLab==='function';
 const params=new URLSearchParams(location.search);
 const readOnly=!offline && params.has('seguir');
 const driverLink=!offline && [1,2,3].includes(Number(params.get('repartidor')));
+const commerce=!!$('labShop');
+let movingTrip=null,followingTrip=false;
 const riderNames=['Luna','Sol','Río'];
 const phases={pending:'En preparación',assigned:'Asignado',picked_up:'Recogido',on_the_way:'En camino',delivered:'Entregado',cancelled:'Cancelado'};
 let page=readOnly?'track':driverLink?'driver':'central';
@@ -26,11 +28,12 @@ const glyphs={
 const symbol=k=>glyphs[k]?`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">${glyphs[k]}</svg>`:icon(k);
 const control=(action,label,cls='',extra='')=>`<button type="button" class="${cls}" data-lab="${action}" ${extra}>${label}</button>`;
 const accessible=label=>`aria-label="${plain(label)}" title="${plain(label)}"`;
-const phase=o=>o.offer?'Esperando respuesta':o.status==='pending'&&o.ready?'Listo para recoger':phases[o.status];
+const phase=o=>page==='track'?customerPhase(o):o.offer?'Esperando respuesta':o.status==='pending'&&o.ready?'Listo para recoger':startOfOrder(o)?'Recibido':phases[o.status];
 const done=o=>o&&['delivered','cancelled'].includes(o.status);
 const stageClass=o=>o.offer?'offer':done(o)?'done':o.ready?'ready':'waiting';
 const role=()=>page==='driver'?{role:'driver',driverId:riderId}:{role:'central'};
 const num=(n=0)=>String(n).padStart(2,'0');
+// LAB_STORE_ADAPTER
 
 document.title='Ghost Map 3.0 LAB · Cartagena del Chairá';
 desk.id='labDesk';
@@ -148,6 +151,7 @@ async function refresh(force=false){
 }
 async function switchDesk(to,driver=riderId) {
   if(busy || (readOnly && to!=='track') || (driverLink && (to!=='driver'||driver!==riderId)))return;
+  movingTrip=null;followingTrip=false;
   const before=role(),turn=++generation;
   ++fetchSeq;openForm=false;preferred=null;page=to;riderId=driver;
   const current=role();
@@ -178,9 +182,11 @@ const countdown=offer=>`<time data-until="${offer.expires}"></time>`;
 function navigation(){
   const count=state.orders.filter(o=>o.offer).length;
   nav.hidden=readOnly||driverLink;
-  nav.innerHTML=nav.hidden?'':[
+  nav.innerHTML=nav.hidden?'':(shopEnabled?[
+    ['central','box','Central'],['kitchen','city','Local'],['ghosty','stars','Ghosty'],['driver','ride','Reparto'],['track','route','Cliente']
+  ]:[
     ['central','box','Central'],['driver','ride','Repartidor'],['track','route','Seguimiento'],['ghosty','stars','Ghosty']
-  ].map(([id,key,label])=>control(id,symbol(key)+label+(id==='driver'&&count?'<b>'+count+'</b>':''),'',`aria-pressed="${page===id}"`)).join('');
+  ]).map(([id,key,label])=>control(id,symbol(key)+label+(id==='driver'&&count?'<b>'+count+'</b>':''),'',`aria-pressed="${(followingTrip?'track':page)===id}"`)).join('');
 }
 
 function routeCard(o){
@@ -246,10 +252,11 @@ function menu(o) {
 function centralPage(o) {
   head.innerHTML=`<div class="lab-row"><h2>Despacho</h2>${control('new',icon('plus')+'Pedido','lab-add',accessible('Nuevo pedido'))}</div>
     <div class="lab-summary">${state.orders.filter(x=>!done(x)).length} en curso <i></i> ${state.orders.filter(done).length} entregados <i></i> ${state.fleet.filter(d=>d.on&&d.fresh).length} en turno con GPS</div>${menu(o)}`;
-  if(!o){body.innerHTML='<p>Crea tu primer pedido de prueba.</p>';foot.innerHTML='';return}
+  if(!o){body.innerHTML='<p>Crea tu primer pedido de prueba.</p>';foot.innerHTML=shopEnabled?control('store','Abrir Servicios Ghost','lab-primary'):'';return}
   body.innerHTML=routeCard(o)+metrics(o)+choices(o);
   const id=o.driverId||o.offer?.driverId;
   if(done(o))foot.innerHTML=control('new','Nuevo pedido','lab-primary');
+  else if(o.web&&!o.ready)foot.innerHTML=control('kitchen','Ver pedido en cocina'+symbol('arrow'),'lab-primary');
   else if(id)foot.innerHTML=control('riderView',(o.offer?'Ver oferta de ':'Abrir reparto de ')+plain(chosenRider?.name)+symbol('arrow'),'lab-primary');
   else if(o.scenario==='recoger')foot.innerHTML=control(o.ready?'pickup':'ready',o.ready?'Confirmar retiro en local':'Marcar listo','lab-primary');
   else if(!chosenRider && needsSignal())foot.innerHTML=control('renew','Renovar GPS de prueba','lab-primary');
@@ -272,6 +279,7 @@ function driverPage(o) {
     body.innerHTML=(done(o)?`<div class="lab-success">${icon('check')}${o.code} entregado</div>`:'')+
       `<p>${d.on?'Tu bandeja está al día. Aquí aparecerá la próxima oferta.':'Entra en turno para recibir una oferta de prueba.'}</p>`;
     foot.innerHTML=control(d.on?'move':'duty',d.on?'Actualizar GPS de prueba':'Entrar en turno','lab-primary');
+    if(shopEnabled&&done(o))foot.innerHTML=control('track','Ver entrega como cliente'+symbol('arrow'),'lab-primary');
     return;
   }
   const pending=o.stops.find(s=>!s.collected);
@@ -282,6 +290,38 @@ function driverPage(o) {
   else foot.innerHTML=control('move',icon('pin')+(plan.legs[0]?.road?.total&&o.status!=='picked_up'?'Avanzar':'GPS'),'lab-secondary',accessible('Simular avance GPS'))+
     (pending?control('collect','Confirmar recogida'+(o.stops.length>1?' '+pending.position:''),'lab-primary'):
     o.status==='picked_up'?control('depart','Iniciar entrega','lab-primary'):control('deliver','Confirmar entrega','lab-primary'));
+  if(commerce&&!o.offer){
+    const remaining=plan.legs[0]?.road?.total;
+    if(o.status==='picked_up')foot.innerHTML=control('depart','Iniciar entrega'+symbol('arrow'),'lab-primary');
+    else if(movingTrip){
+      foot.innerHTML=control('pauseRide','Pausar','lab-secondary')+
+        (shopEnabled?control('track','Ver como cliente'+symbol('arrow'),'lab-primary'):'<small>Recorriendo la ruta de prueba…</small>');
+    }else if(remaining>0){
+      foot.innerHTML=control('move','Un paso','lab-secondary')+
+        control('drive',icon('ride')+(pending?'Ir al local':'Ir a la entrega'),'lab-primary');
+    }else if(remaining===0)foot.querySelector('[data-lab=move]')?.remove();
+  }
+}
+
+// Run a real sequence of simulated GPS updates. Only the assigned driver
+// session can move this motorcycle. Never collect or deliver automatically.
+async function driveTrip(){
+  if(movingTrip||page!=='driver'||!liveOrder||liveOrder.offer||!chosenRider)return;
+  const ride=movingTrip={id:liveOrder.id,phase:liveOrder.status};
+  renderDesk();
+  let previous=Infinity;
+  for(let i=0;i<40;i++){
+    await new Promise(resolve=>setTimeout(resolve,820));
+    if(ride!==movingTrip)return;
+    if(disconnected||document.hidden||!visible()||liveOrder?.id!==ride.id||ride.phase!==liveOrder?.status)break;
+    const distance=plan.legs[0]?.road?.total;
+    if(!distance)break;
+    if(distance>=previous){toast('Revisa el tramo antes de continuar.');break}
+    previous=distance;
+    const step=layer.stepAlongRoad(liveOrder,chosenRider);
+    if(!await send({action:'move',step}))break;
+  }
+  if(movingTrip===ride){movingTrip=null;renderDesk()}
 }
 function trackPage(o) {
   head.innerHTML=`<div class="lab-row"><h2>Seguimiento</h2>${readOnly?`<strong>${plain(o.code)}</strong>`:''}</div>${readOnly?'':menu(o)}`;
@@ -290,6 +330,13 @@ function trackPage(o) {
   body.innerHTML=o?`<div class="lab-status">${done(o)?'Entrega completada':driver?plain(driver.name)+(driver.fresh?' · GPS simulado':' · Sin señal reciente'):phase(o)}${estimate}</div>
     ${progress(o)}${readOnly?'':metrics(o)}`:'<p>Sin pedidos.</p>';
   foot.innerHTML=readOnly?'':offline?control('central','Volver al despacho','lab-secondary'):control('trackTab',icon('external')+'Abrir vista del cliente','lab-primary');
+  if(shopEnabled){
+    if(!o||done(o))foot.innerHTML=control('store','Volver a Servicios Ghost','lab-primary');
+    else if(o.driverId)foot.innerHTML=control('riderView','Volver al reparto'+symbol('arrow'),'lab-primary');
+    else if(o.web&&!o.ready)foot.innerHTML=control('kitchen','Ver pedido en cocina','lab-primary');
+    else foot.innerHTML=control('central','Ver despacho','lab-primary');
+    if(!offline&&o)foot.insertAdjacentHTML('beforeend',control('trackTab',icon('external'),'lab-secondary',accessible('Abrir seguimiento en otra pestaña')));
+  }
 }
 
 function ghostPage(o) {
@@ -303,6 +350,7 @@ function ghostPage(o) {
     <div id="labMessages" role="log" aria-live="polite">${historyLines.map(([who,s])=>`<p class="${who}">${plain(s)}</p>`).join('')}</div>`;
   foot.innerHTML=`<form id="labChat"><input aria-label="Instrucción para Ghosty" required maxlength="160" placeholder="Z resumen" autocomplete="off"><button aria-label="Enviar a Ghosty">${symbol('arrow')}</button></form>`;
   body.scrollTop=body.scrollHeight;
+  if(shopEnabled&&o?.web)commerceGhost(o,next);
 }
 function newOrder(){
   openForm=true;layer.clear();fold(false);fit();
@@ -327,6 +375,7 @@ function renderDesk(refit=false) {
   const oldText=$('labChat')?.querySelector('input')?.value;
   const oldScroll=body.scrollTop;
   navigation();
+  syncShop();
   const orders=state.orders;
   const selected=orders.find(o=>o.id===chosenId);
   const active=orders.find(o=>!done(o));
@@ -345,7 +394,7 @@ function renderDesk(refit=false) {
   const pins=candidates.map(d=>({...d,location:state.fleet.find(r=>r.id===d.id)}));
   layer.paint(plan,pins,refit||key!==viewKey);
   const previousKey=viewKey;viewKey=key;
-  ({central:centralPage,driver:driverPage,track:trackPage,ghosty:ghostPage})[page](o);
+  ({central:centralPage,kitchen:kitchenPage,driver:driverPage,track:trackPage,ghosty:ghostPage})[followingTrip?'track':page](o);
   if(page!=='ghosty')body.scrollTop=previousKey===key?oldScroll:0;
   if(oldText && $('labChat'))$('labChat').querySelector('input').value=oldText;
   if(lastFocus?.closest('form')?.id==='labChat' && $('labChat'))$('labChat').querySelector('input').focus({preventScroll:true});
@@ -376,7 +425,7 @@ async function send(bodyToSend,chat=false) {
   try{
     const payload=chat?routeCommand(bodyToSend.message):bodyToSend;
     const result=payload.reply?payload:await request(chat?'ghosty':'action',payload);
-    if(chat) {
+    if(chat && !bodyToSend.suggestion) {
       historyLines.push(['question',bodyToSend.message],['answer',result.reply]);
       if(historyLines.length>24)historyLines.splice(0,2);
     }
@@ -387,6 +436,7 @@ async function send(bodyToSend,chat=false) {
     if(result.driverId)toast('Oferta de prueba para '+riderNames[result.driverId-1]);
     if(bodyToSend.action==='refreshFleet')toast('Señales de prueba renovadas · '+result.count);
     await refresh(true);
+    return result;
   } catch(error) {
     if(chat)historyLines.push(['answer',error.message]);
     toast(error.message,4800);
@@ -423,14 +473,30 @@ desk.addEventListener('click',event=>{
   if(!button||busy)return;
   const action=button.dataset.lab,o=liveOrder;
   const involved=o?.offer?.driverId||o?.driverId;
-  if(['central','driver','track','ghosty'].includes(action)){
+  if(action==='drive'){driveTrip();return}
+  if(action==='pauseRide'){movingTrip=null;renderDesk();return}
+  if(shopEnabled&&page==='driver'&&movingTrip&&action==='track'){
+    followingTrip=true;renderDesk();return;
+  }
+  if(followingTrip&&['driver','riderView'].includes(action)){
+    followingTrip=false;renderDesk();return;
+  }
+  if(action==='store'){showShop(true);return}
+  if(action==='prepare'){
+    const to=button.dataset.state==='received'?'preparing':'ready';
+    send({action:'kitchen',orderId:o.id,shop:button.dataset.shop,to}).then(result=>{
+      if(result&&liveOrder?.ready&&liveOrder.scenario!=='recoger')switchDesk('ghosty');
+    });
+    return;
+  }
+  if(['central','driver','track','ghosty','kitchen'].includes(action)){
     if(action===page && !openForm){fold(false);layer.focusRoute();return}
     const destination=involved||state.orders.find(job=>job.offer)?.offer.driverId||riderId;
     switchDesk(action,action==='driver'?destination:riderId);return;
   }
   if(action==='retry'){switchDesk(page);return}
   if(action==='back'){openForm=false;receipt=null;renderDesk(true);return}
-  if(action==='new'){newOrder();return}
+  if(action==='new'){if(shopEnabled)showShop(true);else newOrder();return}
   if(action==='riderView'){switchDesk('driver',involved);return}
   if(action==='choose'){preferred=Number(button.dataset.id);renderDesk(true);return}
   if(action==='sound'){
@@ -449,7 +515,7 @@ desk.addEventListener('click',event=>{
   }
   if(action==='status'||action==='summary'||action==='recommend') {
     const text=action==='summary'?'Z resumen':action==='status'?'Z estado de '+o.code:'Z ofrece '+o.code+' a '+candidates[0].name;
-    send({message:text},true);return;
+    send({message:text,suggestion:shopEnabled&&action==='recommend'},true);return;
   }
   if(action==='renew')send({action:'refreshFleet'});
   if(action==='duty')send({action,on:!state.fleet[0].on});
@@ -459,7 +525,9 @@ desk.addEventListener('click',event=>{
   }
   if(action==='ready'||action==='pickup')send({action,orderId:o.id});
   if(action==='offer'||action==='readyOffer')send({action,orderId:o.id,target:chosenRider.id});
-  if(action==='accept'||action==='decline')send({action:'respond',offerId:o.offer.id,decision:action==='accept'?'accepted':'declined'});
+  if(action==='accept'||action==='decline')send({action:'respond',offerId:o.offer.id,decision:action==='accept'?'accepted':'declined'}).then(result=>{
+    if(result&&shopEnabled&&action==='decline')switchDesk('ghosty');
+  });
   if(action==='collect')send({action,orderId:o.id,position:o.stops.find(s=>!s.collected).position});
   if(action==='depart'||action==='deliver')send({action:'advance',orderId:o.id,to:action==='depart'?'on_the_way':'delivered'});
 });
@@ -477,3 +545,4 @@ setInterval(poll,offline?3500:2100);
 setInterval(updateTimer,500);
 openDesk();
 switchDesk(page);
+if(shopEnabled)mountShop();

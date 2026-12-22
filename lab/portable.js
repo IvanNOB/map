@@ -15,16 +15,16 @@ function pureModule(file){
   return source;
 }
 
-export function buildPortable(file) {
+export function buildPortable(file, shopRoot=process.env.GHOST_LAB_SHOP) {
   if(!file) throw Error('Indica la ruta del mapa original.');
   const schema=read('../db/schema.sql')+'\n'+read('./schema.sql');
-  const rules=['../src/utils.js','../src/workflow.js','./fixtures.js','./engine.js','./ghosty.js','./actions.js'].map(pureModule).join('\n');
+  const rules=['../src/utils.js','../src/workflow.js','./fixtures.js','./menu.js','./engine.js','./ghosty.js','./actions.js'].map(pureModule).join('\n');
   const sqlite=read('../node_modules/sql.js/dist/sql-asm.js');
   const license=read('../node_modules/sql.js/LICENSE');
-  const init=`(()=>{\n${rules}\nconst schema=${JSON.stringify(schema)};\n${read('./ui/portable-store.js')}\n})();`;
+  const init=`(()=>{\n${rules}\nconst examples=${!shopRoot},schema=${JSON.stringify(schema)};\n${read('./ui/portable-store.js')}\n})();`;
   const script=code=>'<script>'+code.replace(/<\/script/gi,'<\\/script')+'</script>';
-  const offline=`<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">\n<!-- ${license} -->\n`+script(sqlite)+script(init);
-  return loadOriginalMap(file,{offline});
+  const offline=`<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; connect-src 'none'; frame-src 'self'; form-action 'none'; base-uri 'none'">\n<!-- ${license} -->\n`+script(sqlite)+script(init);
+  return loadOriginalMap(file,{offline,shopRoot});
 }
 
 if(process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)) {

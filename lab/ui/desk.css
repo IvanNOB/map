@@ -233,3 +233,33 @@ body.lab-active #notice{display:none}
   .lab-timeline li span{height:19px;width:19px}
   .lab-timeline li:not(:last-child):after{top:21px;height:4px;left:9px}
 }
+
+/* The local shop is isolated from the original map's stylesheet. */
+#labStore{position:fixed;inset:0;z-index:999999;display:flex;flex-direction:column;background:#0b0b0b}
+#labStore[hidden],#shopStatus[hidden]{display:none!important}
+#shopTop{display:flex;align-items:center;gap:10px;justify-content:space-between;min-height:44px;padding:4px 15px;border-bottom:1px solid #49381c;background:#211c14;color:#f6ce73;font-size:13px}
+#shopTop button,header #toStore{color:#ffdb80;border:1px solid #705732;background:#352a19;border-radius:10px;font-size:13px;font-weight:700;padding:0 11px;min-height:34px;gap:6px}
+#shopTop button svg{width:16px;height:16px}
+#shopTop:has(#shopStatus:not([hidden])) strong span{display:none}
+#shopTop #shopStatus{background:none;border:none;padding:0;color:#92ebc9;min-width:0}
+#labStore iframe{display:block;border:0;flex:1;width:100%;min-height:0;color-scheme:dark}
+.lab-ticket{display:grid;gap:12px;padding:14px 15px;background:#1d2229;border:1px solid #363d47;border-radius:14px;margin:13px 0;font-size:14px}
+.lab-ticket .lab-row{gap:8px}
+.lab-ticket .lab-row:first-child{color:#92eed3}
+.lab-ticket .lab-row:last-child{padding-top:10px;border-top:1px solid #3b4048;color:#fbd174}
+.lab-ticket b{white-space:nowrap}
+@media(max-width:760px){
+  body.lab-commerce header .brand span,body.lab-commerce header #labMode{display:none}
+  body.lab-commerce #labNav button{flex:1 1 0;padding-inline:1px;min-width:0}
+  #shopTop{gap:4px;padding-inline:10px;font-size:12px}
+  #shopTop button{font-size:12px;padding:0 8px}
+}
+.lab-commerce #labChat{margin:10px 0 6px}
+.lab-commerce #labChat input{padding:9px 12px;font-size:15px}
+.lab-commerce #labChat button{min-height:42px}
+@media(max-width:760px){
+  body.lab-commerce.lab-active header #labMode{display:flex;margin-right:auto}
+  body.lab-commerce header #toStore{font-size:12px;padding-inline:9px}
+  .lab-commerce #labBody .lab-tip{line-height:1.4;margin:8px 0}
+  .lab-commerce #labBody .lab-chips{margin:7px 0}
+}

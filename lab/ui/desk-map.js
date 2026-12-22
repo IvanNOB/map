@@ -17,7 +17,7 @@ function createDeskMap(selectDriver) {
   function rank(order,fleet) {
     const pickup=toPoint(order?.stops[0]);
     if(!pickup) return [];
-    return (order.ready?order.candidates:order.preview).map(candidate=>{
+    return (order.ready?order.candidates:order.preview).filter(d=>!order.returned?.includes(d.id)).map(candidate=>{
       const rider=fleet.find(d=>d.id===candidate.id);
       const from=toPoint(rider);
       return {...candidate,leg:from?roadBetween(from,pickup):null};
@@ -123,7 +123,7 @@ function createDeskMap(selectDriver) {
     if(!model) return;
     const road=model.legs.find(l=>l.road && l.road.length>9);
     strip.innerHTML=`<button data-fit aria-label="Centrar ruta" title="Centrar ruta">${icon('focus')}</button>`+
-      (model.total>9?`<button data-play>${icon('play')} Simular ruta</button>`:'')+
+      (model.total>9?`<button data-play>${icon('play')} ${commerce?'Vista previa':'Simular ruta'}</button>`:'')+
       (road?`<button data-moto>${icon('ride')} Moto 3D</button>`:'');
     strip.querySelector('[data-fit]').onclick=focusRoute;
     const start=strip.querySelector('[data-play]');

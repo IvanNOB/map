@@ -1,0 +1,21 @@
+/* Only the local storefront inside the sandbox. */
+html body :is(#ghostLoading,#ghostMaintenancePreview,#headerWa,.sg-menu,#fab,.footer,#como-funciona,.cta,
+  #almuerzos,#populares,#recomendado,[data-compartir],.cart-nota,.header__nav,#especialAtemporal,.cart-line__desc:empty){display:none!important}
+html #shopConfirm{display:grid;gap:11px;color:#f6f5f2;text-align:left;padding:15px 0 18px;font-size:15px}
+#shopConfirm label{font-size:17px;font-weight:750}
+#deliveryDemo,#submitDemo{font:inherit;border-radius:14px;min-height:49px;padding:10px 14px;width:100%}
+#deliveryDemo{background:#1c1b1a;color:white;border:1px solid #53472d}
+#destinationDemo{padding:13px 15px;background:#282317;border:1px solid #56482a;border-radius:15px}
+#destinationDemo strong{display:flex;align-items:center;gap:9px;color:#ffdb82;font-size:16px}
+#destinationDemo strong:before{content:"";width:7px;height:7px;border-radius:50%;background:#ffca50;box-shadow:0 0 0 4px #ffca5022}
+#destinationDemo p{line-height:1.4;margin:6px 0 0;color:#e0d7c6;font-size:14px}
+.sumDemo{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:15px}
+#feeDemo{color:#c7c2b8;font-size:13px}
+#feeDemo:empty,#shopError:empty,#feeReason:empty{display:none}
+html #shopConfirm #feeReason{text-align:left;margin-top:-6px}
+#shopError{color:#ff9781}
+#submitDemo{font-weight:800;color:#17120a;background:linear-gradient(120deg,#ffde89,#f5b32b);border:0;cursor:pointer;font-size:16px}
+#shopConfirm small{color:#b9b6b1;text-align:center;font-size:12px}
+html .sheet__body:has(#shopConfirm){display:block!important;max-width:620px;width:100%;margin:0 auto;padding-bottom:105px!important}
+html body .sg-dock [data-lab-track]{display:flex!important}
+html body #productoDetalle .detalle-nota{display:none!important}

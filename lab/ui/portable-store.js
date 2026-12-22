@@ -27,7 +27,7 @@ const instance=initSqlJs().then(SQL=>{
       };
     },
   };
-  return createLabStore(db,schema);
+  return createLabStore(db,schema,Date.now,examples);
 });
 window.portableLab=async function(profile,endpoint,payload) {
   const db=await instance;

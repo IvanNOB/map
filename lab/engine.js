@@ -1,6 +1,7 @@
 import { haversineDistance } from '../src/utils.js';
 import { nextDeliveryState } from '../src/workflow.js';
-import { coordinates, makeFixture, mapPoint, riders, scenarios } from './fixtures.js';
+import { coordinates, makeFixture, mapPoint, riders, scenarios, places } from './fixtures.js';
+import { labMenu } from './menu.js';
 
 export const GPS_MAX_MS = 5 * 60 * 1000;
 export const OFFER_MS = 90_000;
@@ -31,7 +32,7 @@ function transaction(db, fn) {
 
 // Shared domain logic. SQLite runs in Node for the local LAB and in memory
 // in the portable browser edition. No access to a production data source.
-export function createLabStore(db, schema, now = Date.now) {
+export function createLabStore(db, schema, now = Date.now, examples = true) {
   db.exec('PRAGMA foreign_keys=ON; PRAGMA busy_timeout=3000');
   const one = (sql, ...values) => db.prepare(sql).get(...values);
   const rows = (sql, ...values) => db.prepare(sql).all(...values);
@@ -83,9 +84,47 @@ export function createLabStore(db, schema, now = Date.now) {
     event(id, null, 'received', 'Pedido de ensayo registrado.');
     return { id, code, repeated: false };
   }
+  function checkout({receipt,scenario,lines}) {
+    check(Array.isArray(lines) && lines.length>0 && lines.length<=labMenu.length,'Carrito inválido.',400);
+    const seen=new Set();
+    const items=lines.map(line=>{
+      const product=labMenu.find(p=>p.id===line?.id);
+      check(product && !seen.has(product.id) && Number.isInteger(line.quantity) && line.quantity>=1 && line.quantity<=99,
+        'Revisa los productos y cantidades del carrito.',400);
+      seen.add(product.id);
+      const {id,name,shop,price}=product;
+      return {id,name,shop,price,quantity:line.quantity};
+    });
+    const shops=[...new Set(items.map(i=>i.shop))];
+    check(shops.length===2 ? scenario==='multiple' : ['personal','regalo','manual','recoger'].includes(scenario),
+      'La entrega no coincide con el carrito.',400);
+    const result=receive({receipt,scenario,restaurant:shops[0]});
+    if(result.repeated){
+      check(job(result.id).items===JSON.stringify(items),'Este comprobante ya corresponde a otro carrito.');
+      return result;
+    }
+    put('UPDATE orders SET items=? WHERE id=?',JSON.stringify(items),result.id);
+    for(const shop of shops)put('INSERT INTO lab_kitchen(order_id,shop) VALUES(?,?)',result.id,shop);
+    event(result.id,null,'shop','Servicios Ghost recibió el carrito de prueba.');
+    return result;
+  }
+  function tickets(id) {
+    return rows('SELECT shop,state FROM lab_kitchen WHERE order_id=?',id);
+  }
+  function kitchen(id,shop,to) {
+    const ticket=tickets(id).find(t=>t.shop===shop);
+    check(ticket,'El local no tiene este pedido.',404);
+    if(ticket.state===to)return;
+    check(job(id).status==='pending' && (ticket.state==='received' && to==='preparing' ||
+      ticket.state==='preparing' && to==='ready'),'Confirma la preparación en orden.');
+    put('UPDATE lab_kitchen SET state=? WHERE order_id=? AND shop=?',to,id,shop);
+    event(id,null,'kitchen',places[shop].label+(to==='ready'?' terminó el pedido.':' aceptó el pedido.'));
+    if(tickets(id).every(t=>t.state==='ready'))ready(id);
+  }
   function ready(id) {
     const o = job(id);
     if (o.ready) return;
+    check(tickets(id).every(t=>t.state==='ready'),'Espera la confirmación de cada restaurante.');
     check(o.status === 'pending', 'El pedido ya salió de preparación.');
     put('UPDATE lab_jobs SET ready=1 WHERE order_id=?', id);
     event(id, null, 'ready', 'El restaurante confirmó que está listo.');
@@ -224,7 +263,14 @@ export function createLabStore(db, schema, now = Date.now) {
       const o=job(id);
       const offer=one("SELECT id,driver_id driverId,expires_ms expires FROM lab_offers WHERE order_id=? AND state='open'",id) ?? null;
       const visible=all || (o.driver_id===driverId && !['delivered','cancelled'].includes(o.status));
+      const shops=tickets(id);
+      const lines=shops.length?JSON.parse(o.items):[];
       return {
+        ...(all && shops.length ? {
+          web:{shops:shops.map(t=>({...t,label:places[t.shop].label})),lines,
+            subtotal:lines.reduce((sum,i)=>sum+i.price*i.quantity,0)},
+          returned:rows("SELECT DISTINCT driver_id id FROM lab_offers WHERE order_id=? AND state IN ('declined','expired')",id).map(r=>r.id),
+        }:{}),
         id, code:o.code, status:o.status, ready:!!o.ready, scenario:o.scenario,
         pickup:o.pickup_address, driverId:o.driver_id, receipt:all?o.receipt:undefined,
         stops:rows('SELECT position,label,lat,lng,collected FROM lab_stops WHERE order_id=? ORDER BY position',id)
@@ -255,9 +301,11 @@ export function createLabStore(db, schema, now = Date.now) {
           put('INSERT INTO drivers(user_id,status,lat,lng,last_seen) VALUES(?,?,?,?,?)',r.id,online?'available':'offline',p.lat,p.lng,iso());
           put('INSERT INTO lab_duty(driver_id,on_duty,gps_ms) VALUES(?,?,?)',r.id,Number(online),now());
         }
-        const first=receive({receipt:'LAB-INICIAL-1',scenario:'personal',restaurant:'brasa'});
-        ready(first.id);
-        receive({receipt:'LAB-INICIAL-2',scenario:'regalo',restaurant:'miga'});
+        if(examples){
+          const first=receive({receipt:'LAB-INICIAL-1',scenario:'personal',restaurant:'brasa'});
+          ready(first.id);
+          receive({receipt:'LAB-INICIAL-2',scenario:'regalo',restaurant:'miga'});
+        }
       }
     });
   } catch (err) { db.close(); throw err; }
@@ -265,6 +313,7 @@ export function createLabStore(db, schema, now = Date.now) {
   const write = fn => { atomic(expire); return atomic(fn); };
   return {
     snapshot, close:()=>db.close(), receive:p=>write(()=>receive(p)), ready:id=>write(()=>ready(id)),
+    checkout:p=>write(()=>checkout(p)), kitchen:(id,shop,to)=>write(()=>kitchen(id,shop,to)),
     readyAndOffer:(id,d)=>write(()=>readyAndOffer(id,d)),
     offer:(id,d=null)=>write(()=>offerTo(id,d)), respond:(f,d,a)=>write(()=>respond(f,d,a)),
     refreshFleet:()=>write(()=>{
@@ -283,6 +332,7 @@ export function createLabStore(db, schema, now = Date.now) {
       const d=moving && detail.driver_id?driver(detail.driver_id):null;
       const fresh=d && d.gps_ms>=now()-GPS_MAX_MS;
       return { code:o.code,status:o.status,ready:!!detail.ready,scenario:detail.scenario,
+        preparing:tickets(o.id).some(t=>t.state!=='received'),
         rider:d?{name:d.name,...(fresh?mapPoint(d.lat,d.lng):{}),fresh}:null };
     },
   };

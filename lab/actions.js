@@ -7,6 +7,8 @@ function id(value) {
   return value;
 }
 const controlActions = {
+  checkout: (s,p) => s.checkout(p),
+  kitchen: (s,p) => s.kitchen(id(p.orderId),p.shop,p.to),
   receive: (s,p) => s.receive({receipt:p.receipt,scenario:p.scenario,restaurant:p.restaurant}),
   ready: (s,p) => s.ready(id(p.orderId)),
   offer: (s,p) => s.offer(id(p.orderId),p.target == null ? null : id(p.target)),

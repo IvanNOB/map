@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { createLabStore } from './engine.js';
 export { GPS_MAX_MS, OFFER_MS, statusNames, LabError } from './engine.js';
 
-export function openLab(filename = ':memory:', now = Date.now) {
+export function openLab(filename = ':memory:', now = Date.now, examples = true) {
   const applicationId = 0x47484c33;
   const existing = filename !== ':memory:' && existsSync(filename);
   const db = new DatabaseSync(filename);
@@ -16,5 +16,5 @@ export function openLab(filename = ':memory:', now = Date.now) {
     readFileSync(new URL('../db/schema.sql',import.meta.url),'utf8'),
     readFileSync(new URL('./schema.sql',import.meta.url),'utf8'),
   ].join('\n');
-  return createLabStore(db,schema,now);
+  return createLabStore(db,schema,now,examples);
 }

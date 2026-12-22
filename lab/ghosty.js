@@ -23,7 +23,7 @@ export function askGhosty(store, message) {
   if (!order) throw new LabError('Ese código no existe en el laboratorio.', 404);
   if (intent === 'estado de') {
     const label=order.offer?'Oferta pendiente de respuesta':order.status==='pending'?
-      (order.ready?'Listo para recoger':'En preparación'):statusNames[order.status];
+      (order.ready?'Listo para recoger':order.web?.shops.every(t=>t.state==='received')?'Recibido':'En preparación'):statusNames[order.status];
     return {reply:order.code+' · '+label+'.'};
   }
   if (intent === 'quien puede recoger') return { reply: order.candidates.length

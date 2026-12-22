@@ -50,7 +50,7 @@ export function makeServer(store, originalMap = null) {
       if (req.method === 'GET' && (url.pathname === '/original-map' || (originalMap && url.pathname === '/'))) {
         if (!originalMap) throw new LabError('Configura GHOST_LAB_ORIGINAL_MAP con el HTML original.',404);
         res.writeHead(200,{...headers,'Content-Type':'text/html; charset=utf-8',
-          'Content-Security-Policy':"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'self'; media-src data: blob:; frame-ancestors 'none'; form-action 'none'; base-uri 'none'"
+          'Content-Security-Policy':"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'self'; media-src data: blob:; frame-src 'self'; frame-ancestors 'none'; form-action 'none'; base-uri 'none'"
         });
         return res.end(originalMap);
       }
@@ -94,11 +94,12 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   if (args.some(v=>v!=='--memory' && !/^--port=\d+$/.test(v))) throw new Error('Opciones admitidas: --memory y --port=4317.');
   const port = Number(args.find(a=>a.startsWith('--port='))?.slice(7) ?? '4317');
   if (!Number.isInteger(port) || port<0 || port>65535) throw new Error('Puerto inválido.');
-  const memory = args.includes('--memory');
+  const shopRoot=process.env.GHOST_LAB_SHOP;
+  const memory = !!shopRoot || args.includes('--memory');
   const folder = new URL('./.local/',import.meta.url);
   if (!memory) mkdirSync(folder,{recursive:true});
-  const originalMap = loadOriginalMap(process.env.GHOST_LAB_ORIGINAL_MAP);
-  const store = openLab(memory?':memory:':fileURLToPath(new URL('ghost-map-v3.sqlite',folder)));
+  const originalMap = loadOriginalMap(process.env.GHOST_LAB_ORIGINAL_MAP,{shopRoot});
+  const store = openLab(memory?':memory:':fileURLToPath(new URL('ghost-map-v3.sqlite',folder)),Date.now,!shopRoot);
   const server = makeServer(store,originalMap);
   server.on('close',()=>store.close());
   server.on('error',e=>{ console.error(e.message); store.close(); process.exitCode=1; });

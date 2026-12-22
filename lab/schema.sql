@@ -37,3 +37,9 @@ CREATE TABLE IF NOT EXISTS lab_events (
   driver_id INTEGER REFERENCES drivers(user_id),
   kind TEXT NOT NULL, message TEXT NOT NULL, created_ms INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS lab_kitchen (
+  order_id INTEGER NOT NULL REFERENCES lab_jobs(order_id),
+  shop TEXT NOT NULL CHECK(shop IN ('brasa','miga')),
+  state TEXT NOT NULL DEFAULT 'received' CHECK(state IN ('received','preparing','ready')),
+  PRIMARY KEY(order_id,shop)
+);
