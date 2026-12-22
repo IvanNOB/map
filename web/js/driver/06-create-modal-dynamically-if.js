@@ -23,7 +23,7 @@
     var btnAccept = document.getElementById('btn-accept-available');
     if (btnAccept) {
       btnAccept.disabled = false;
-      btnAccept.textContent = '👻 ACEPTAR PEDIDO';
+      btnAccept.textContent = 'ACEPTAR PEDIDO';
     }
 
     modal.classList.remove('hidden');
@@ -82,12 +82,12 @@
           displayNextAvailableOrder();
         } else {
           showToast(err.error || 'Error al aceptar', 'error');
-          if (btnAccept) { btnAccept.disabled = false; btnAccept.textContent = '👻 ACEPTAR PEDIDO'; }
+          if (btnAccept) { btnAccept.disabled = false; btnAccept.textContent = 'ACEPTAR PEDIDO'; }
         }
       }
     } catch (e) {
       showToast('Error de conexion', 'error');
-      if (btnAccept) { btnAccept.disabled = false; btnAccept.textContent = '👻 ACEPTAR PEDIDO'; }
+      if (btnAccept) { btnAccept.disabled = false; btnAccept.textContent = 'ACEPTAR PEDIDO'; }
     } finally {
       acceptingOrderId = null;
     }
@@ -98,7 +98,7 @@
     overlay.id = 'modal-available-order';
     overlay.className = 'avail-modal-overlay hidden';
     overlay.innerHTML = '<div class="avail-modal">' +
-      '<div class="avail-modal-header"><span class="avail-pulse"></span><h3>🚨 Nuevo Pedido Disponible!</h3></div>' +
+      '<div class="avail-modal-header"><span class="avail-pulse"></span><h3>Nuevo Pedido Disponible!</h3></div>' +
       '<div class="avail-modal-body">' +
         '<div class="avail-code" id="avail-order-code">ORD-XXXX</div>' +
         '<div class="avail-details">' +
@@ -110,7 +110,7 @@
         '</div>' +
       '</div>' +
       '<div class="avail-modal-actions">' +
-        '<button id="btn-accept-available" class="avail-btn-accept">👻 ACEPTAR PEDIDO</button>' +
+        '<button id="btn-accept-available" class="avail-btn-accept">ACEPTAR PEDIDO</button>' +
         '<button id="btn-ignore-available" class="avail-btn-ignore">Ignorar</button>' +
       '</div>' +
       '<div style="text-align:center;font-size:0.7rem;color:#9ca3af;padding:0.5rem;">Se oculta en 60 segundos</div>' +

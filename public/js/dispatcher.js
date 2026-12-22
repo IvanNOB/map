@@ -1970,12 +1970,12 @@
           </div>
         </div>
         <div class="order-actions">
-          ${order.status !== 'cancelled' ? '<button class="btn btn-outline btn-sm" data-edit="' + order.id + '">✏️ Editar</button>' : ''}
+          ${order.status !== 'cancelled' ? '<button class="btn btn-outline btn-sm" data-edit="' + order.id + '">Editar</button>' : ''}
           ${order.status === 'pending' ? '<button class="btn btn-primary btn-sm" data-assign="' + order.id + '">Asignar</button>' : ''}
-          ${order.status === 'pending' ? '<button class="btn btn-outline btn-sm" data-auto="' + order.id + '" title="Asignar al repartidor disponible mas cercano">⚡ Auto-asignar</button>' : ''}
-          ${['assigned', 'picked_up', 'on_the_way'].includes(order.status) ? '<button class="btn btn-warning btn-sm" data-reassign="' + order.id + '">🔄 Reasignar</button>' : ''}
+          ${order.status === 'pending' ? '<button class="btn btn-outline btn-sm" data-auto="' + order.id + '" title="Asignar al repartidor disponible mas cercano">Auto-asignar</button>' : ''}
+          ${['assigned', 'picked_up', 'on_the_way'].includes(order.status) ? '<button class="btn btn-warning btn-sm" data-reassign="' + order.id + '">Reasignar</button>' : ''}
           ${['assigned', 'picked_up', 'on_the_way'].includes(order.status) ? '<button class="btn btn-outline btn-sm" data-route="' + order.id + '">Ver Ruta</button>' : ''}
-          ${order.status === 'delivered' ? '<button class="btn btn-outline btn-sm proof-thumb-btn" data-proof="' + order.id + '">📸 Foto</button>' : ''}
+          ${order.status === 'delivered' ? '<button class="btn btn-outline btn-sm proof-thumb-btn" data-proof="' + order.id + '">Foto</button>' : ''}
           <button class="btn btn-outline btn-sm" data-copy-link="${escapeHtml(order.code)}">Copiar Link</button>
           ${waBtn}
           ${['pending', 'assigned'].includes(order.status) ? '<button class="btn btn-danger btn-sm" data-cancel="' + order.id + '">Cancelar</button>' : ''}
@@ -2471,7 +2471,7 @@
     box.addEventListener('change', () => {
       const checked = box.querySelectorAll('.clear-order-check:checked');
       if (btnDel) btnDel.style.display = checked.length > 0 ? 'block' : 'none';
-      if (btnDel && checked.length > 0) btnDel.textContent = '🗑️ Eliminar ' + checked.length + ' seleccionado(s)';
+      if (btnDel && checked.length > 0) btnDel.textContent = 'Eliminar ' + checked.length + ' seleccionado(s)';
     });
   }
 
@@ -2879,8 +2879,8 @@
         </div>
         <div class="driver-card-actions">
           <button class="btn btn-outline btn-sm" data-edit-driver="${d.id}">Editar</button>
-          <button class="btn btn-outline btn-sm" data-history-driver="${d.id}">📊 Historial</button>
-          <button class="btn btn-warning btn-sm" data-vibrate-driver="${d.id}" title="Enviar alerta para que active la ubicacion">📍 UBI</button>
+          <button class="btn btn-outline btn-sm" data-history-driver="${d.id}">Historial</button>
+          <button class="btn btn-warning btn-sm" data-vibrate-driver="${d.id}" title="Enviar alerta para que active la ubicacion">UBI</button>
           <button class="btn btn-danger btn-sm" data-del-driver="${d.id}">Eliminar</button>
         </div>
       `;
@@ -2963,7 +2963,7 @@
       overlay.innerHTML = `
         <div class="modal-content" style="max-width:500px;max-height:80vh;overflow-y:auto;">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
-            <h2 style="margin:0;">📊 ${escapeHtml(d.name)}</h2>
+            <h2 style="margin:0;">${escapeHtml(d.name)}</h2>
             <button class="btn btn-outline btn-sm" id="close-driver-history">✕</button>
           </div>
           <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:0.5rem;margin-bottom:1rem;">

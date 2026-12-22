@@ -379,7 +379,7 @@
         confirmLng = pos.coords.longitude;
         if (coordsEl) { coordsEl.classList.remove('hidden'); coordsEl.textContent = '📍 Ubicación lista ✓'; }
         useBtn.disabled = false;
-        useBtn.textContent = '📍 Actualizar mi ubicación';
+        useBtn.textContent = 'Actualizar mi ubicación';
         showToast('Ubicación obtenida', 'success');
       }, function () {
         useBtn.disabled = false;
@@ -688,7 +688,7 @@
         '<div style="font-size:3rem;margin-bottom:0.8rem;">📍</div>' +
         '<h3 style="margin:0 0 0.6rem;font-size:1.1rem;color:var(--gold,#d4af37);">Comparte tu ubicacion</h3>' +
         '<p style="color:var(--text-muted);font-size:0.85rem;margin:0 0 1.2rem;line-height:1.4;">Para que tu repartidor llegue <b>directo a donde estas</b>, comparte tu ubicacion. Es segura y privada.</p>' +
-        '<button id="btn-share-my-loc" style="display:block;width:100%;padding:0.9rem;border:none;border-radius:12px;background:linear-gradient(180deg,#f4d97a,#d4af37);color:#111;font-size:1rem;font-weight:800;cursor:pointer;margin-bottom:0.6rem;box-shadow:0 4px 14px rgba(212,175,55,0.4);">📍 Compartir mi ubicacion</button>' +
+        '<button id="btn-share-my-loc" style="display:block;width:100%;padding:0.9rem;border:none;border-radius:12px;background:linear-gradient(180deg,#f4d97a,#d4af37);color:#111;font-size:1rem;font-weight:800;cursor:pointer;margin-bottom:0.6rem;box-shadow:0 4px 14px rgba(212,175,55,0.4);">Compartir mi ubicacion</button>' +
         '<button id="btn-skip-loc" style="display:block;width:100%;padding:0.6rem;border:1px solid var(--border);border-radius:10px;background:transparent;color:var(--text-muted);font-size:0.8rem;cursor:pointer;">No, escribo mi direccion</button>' +
       '</div>';
     document.body.appendChild(overlay);

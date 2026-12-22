@@ -245,8 +245,8 @@
         </div>
         <div class="driver-card-actions">
           <button class="btn btn-outline btn-sm" data-edit-driver="${d.id}">Editar</button>
-          <button class="btn btn-outline btn-sm" data-history-driver="${d.id}">📊 Historial</button>
-          <button class="btn btn-warning btn-sm" data-vibrate-driver="${d.id}" title="Enviar alerta para que active la ubicacion">📍 UBI</button>
+          <button class="btn btn-outline btn-sm" data-history-driver="${d.id}">Historial</button>
+          <button class="btn btn-warning btn-sm" data-vibrate-driver="${d.id}" title="Enviar alerta para que active la ubicacion">UBI</button>
           <button class="btn btn-danger btn-sm" data-del-driver="${d.id}">Eliminar</button>
         </div>
       `;

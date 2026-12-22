@@ -110,7 +110,7 @@
     document.documentElement.setAttribute('data-theme', theme);
     localStorage.setItem('theme', theme);
     var btn = document.getElementById('btn-theme');
-    if (btn) btn.textContent = theme === 'light' ? '☀️ Cambiar tema' : '🌙 Cambiar tema';
+    if (btn) btn.textContent = theme === 'light' ? 'Cambiar tema' : 'Cambiar tema';
   }
 
   function autoThemeCheck() {
@@ -1333,7 +1333,7 @@
     var btnAccept = document.getElementById('btn-accept-available');
     if (btnAccept) {
       btnAccept.disabled = false;
-      btnAccept.textContent = '👻 ACEPTAR PEDIDO';
+      btnAccept.textContent = 'ACEPTAR PEDIDO';
     }
 
     modal.classList.remove('hidden');
@@ -1392,12 +1392,12 @@
           displayNextAvailableOrder();
         } else {
           showToast(err.error || 'Error al aceptar', 'error');
-          if (btnAccept) { btnAccept.disabled = false; btnAccept.textContent = '👻 ACEPTAR PEDIDO'; }
+          if (btnAccept) { btnAccept.disabled = false; btnAccept.textContent = 'ACEPTAR PEDIDO'; }
         }
       }
     } catch (e) {
       showToast('Error de conexion', 'error');
-      if (btnAccept) { btnAccept.disabled = false; btnAccept.textContent = '👻 ACEPTAR PEDIDO'; }
+      if (btnAccept) { btnAccept.disabled = false; btnAccept.textContent = 'ACEPTAR PEDIDO'; }
     } finally {
       acceptingOrderId = null;
     }
@@ -1408,7 +1408,7 @@
     overlay.id = 'modal-available-order';
     overlay.className = 'avail-modal-overlay hidden';
     overlay.innerHTML = '<div class="avail-modal">' +
-      '<div class="avail-modal-header"><span class="avail-pulse"></span><h3>🚨 Nuevo Pedido Disponible!</h3></div>' +
+      '<div class="avail-modal-header"><span class="avail-pulse"></span><h3>Nuevo Pedido Disponible!</h3></div>' +
       '<div class="avail-modal-body">' +
         '<div class="avail-code" id="avail-order-code">ORD-XXXX</div>' +
         '<div class="avail-details">' +
@@ -1420,7 +1420,7 @@
         '</div>' +
       '</div>' +
       '<div class="avail-modal-actions">' +
-        '<button id="btn-accept-available" class="avail-btn-accept">👻 ACEPTAR PEDIDO</button>' +
+        '<button id="btn-accept-available" class="avail-btn-accept">ACEPTAR PEDIDO</button>' +
         '<button id="btn-ignore-available" class="avail-btn-ignore">Ignorar</button>' +
       '</div>' +
       '<div style="text-align:center;font-size:0.7rem;color:#9ca3af;padding:0.5rem;">Se oculta en 60 segundos</div>' +
@@ -1618,7 +1618,7 @@
     overlay.style.cssText = 'position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.7);backdrop-filter:blur(4px);';
     overlay.innerHTML =
       '<div style="background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:1.5rem;max-width:320px;width:90%;text-align:center;">' +
-        '<h3 style="margin:0 0 0.8rem;color:var(--gold);">🌙 Resumen del Dia</h3>' +
+        '<h3 style="margin:0 0 0.8rem;color:var(--gold);">Resumen del Dia</h3>' +
         '<div style="display:flex;gap:0.6rem;margin-bottom:1rem;">' +
           '<div style="flex:1;padding:0.8rem;background:var(--bg-alt);border-radius:10px;"><div style="font-size:1.2rem;font-weight:700;color:var(--gold);">$' + earning + '</div><div style="font-size:0.65rem;color:var(--text-muted);">Ganancias</div></div>' +
           '<div style="flex:1;padding:0.8rem;background:var(--bg-alt);border-radius:10px;"><div style="font-size:1.2rem;font-weight:700;color:var(--success);">' + deliveries + '</div><div style="font-size:0.65rem;color:var(--text-muted);">Entregas</div></div>' +

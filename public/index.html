@@ -76,7 +76,7 @@
             <a href="/customer.html" class="dropdown-item" title="Seguimiento de Pedido"><i data-lucide="map-pin"></i> Seguimiento</a>
             <a href="/restaurant.html" class="dropdown-item" title="Portal de Restaurantes" target="_blank" rel="noopener"><i data-lucide="utensils"></i> Restaurantes</a>
             <button id="btn-ai-assistant" class="dropdown-item ai-trigger" title="Abrir asistente operativo"><i data-lucide="sparkles"></i> Asistente IA</button>
-            <button id="btn-ghosty-voice" class="dropdown-item ghosty-voice-trigger" title="Ghosty Voice (Ctrl+Shift+G)">👻 Ghosty Voz</button>
+            <button id="btn-ghosty-voice" class="dropdown-item ghosty-voice-trigger" title="Ghosty Voice (Ctrl+Shift+G)">Ghosty Voz</button>
           </div>
         </div>
 
@@ -112,7 +112,7 @@
           <!-- IZQUIERDA: Pedidos -->
           <aside class="dispatch-side">
             <div class="dispatch-side-head">
-              <h2>📦 Pedidos</h2>
+              <h2>Pedidos</h2>
               <div class="dispatch-actions">
                 <button class="btn btn-primary btn-sm" id="btn-new-order">+ Nuevo pedido</button>
                 <button class="btn btn-outline btn-sm" id="btn-clear-orders" title="Eliminar pedidos"><i data-lucide="trash-2"></i></button>
@@ -156,7 +156,7 @@
           <aside class="dispatch-chat">
             <div class="dispatch-chat-title">
               <span>💬 Chat con repartidor</span>
-              <button id="btn-notify" class="btn btn-outline btn-sm" title="Enviar una notificación a los repartidores">🔔 Aviso</button>
+              <button id="btn-notify" class="btn btn-outline btn-sm" title="Enviar una notificación a los repartidores">Aviso</button>
             </div>
             <div class="chat-contacts" id="chat-contacts"></div>
             <div class="chat-panel">
@@ -284,7 +284,7 @@
           <!-- Cierre de caja -->
           <div class="cash-section">
             <div class="toolbar">
-              <h2 style="font-size:1.05rem;">📒 Cierre de caja diario</h2>
+              <h2 style="font-size:1.05rem;">Cierre de caja diario</h2>
               <input type="date" id="cash-date" style="padding:0.4rem 0.7rem;border-radius:8px;border:1px solid var(--border);background:var(--bg-alt);color:var(--text);">
               <button class="btn btn-primary btn-sm" id="btn-load-cash">Ver caja</button>
             </div>
@@ -296,7 +296,7 @@
       <!-- Actividad View -->
       <section id="view-actividad" class="hidden">
         <div class="toolbar">
-          <h2 style="font-size:1.1rem;">📝 Registro de actividad</h2>
+          <h2 style="font-size:1.1rem;">Registro de actividad</h2>
           <button class="btn btn-outline btn-sm" id="btn-refresh-activity">Actualizar</button>
         </div>
         <div id="activity-list" class="activity-list"></div>
@@ -304,7 +304,7 @@
 
       <!-- Contactos View -->
       <section id="view-contactos" class="hidden">
-        <div class="view-header"><h2>📱 Directorio WhatsApp</h2><p>Contactos organizados por etiquetas. Escribe directo desde aqui.</p></div>
+        <div class="view-header"><h2>Directorio WhatsApp</h2><p>Contactos organizados por etiquetas. Escribe directo desde aqui.</p></div>
         <div style="display:flex;gap:1rem;flex-wrap:wrap;margin-bottom:1rem;">
           <!-- Agregar etiqueta -->
           <div style="display:flex;gap:0.4rem;align-items:center;">
@@ -356,7 +356,7 @@
         </div>
 
         <div class="config-card">
-          <h2 style="font-size:1.05rem;margin-bottom:0.8rem;">🔑 Cambiar mi contraseña</h2>
+          <h2 style="font-size:1.05rem;margin-bottom:0.8rem;">Cambiar mi contraseña</h2>
           <div class="form-group">
             <label>Contraseña actual</label>
             <input type="password" id="cfg-current-password" autocomplete="current-password">
@@ -369,7 +369,7 @@
         </div>
 
         <div class="config-card config-wide">
-          <h2 style="font-size:1.05rem;margin-bottom:0.5rem;">🗺️ Zonas de cobertura</h2>
+          <h2 style="font-size:1.05rem;margin-bottom:0.5rem;">Zonas de cobertura</h2>
           <p style="color:var(--text-muted);font-size:0.83rem;margin-bottom:0.6rem;">
             Haz clic en el mapa para fijar el centro de una zona, define el nombre y el radio, y guarda.
           </p>
@@ -389,7 +389,7 @@
         </div>
 
         <div class="config-card">
-          <h2 style="font-size:1.05rem;margin-bottom:0.5rem;">🏢 Sucursales</h2>
+          <h2 style="font-size:1.05rem;margin-bottom:0.5rem;">Sucursales</h2>
           <p style="color:var(--text-muted);font-size:0.83rem;margin-bottom:0.6rem;">
             Crea puntos/sucursales para organizar los pedidos por ubicacion.
           </p>
@@ -720,7 +720,7 @@
         <button class="btn btn-outline" data-clear="delivered"><i data-lucide="trash-2"></i> Eliminar todos los entregados</button>
         <button class="btn btn-outline" data-clear="cancelled"><i data-lucide="trash-2"></i> Eliminar todos los cancelados</button>
         <button class="btn btn-outline" data-clear="old"><i data-lucide="trash-2"></i> Eliminar pedidos de dias anteriores</button>
-        <button class="btn btn-danger" data-clear="all">⚠️ Eliminar TODOS los pedidos</button>
+        <button class="btn btn-danger" data-clear="all">Eliminar TODOS los pedidos</button>
       </div>
       <!-- Selección individual -->
       <div style="border-top:1px solid var(--border);padding-top:0.8rem;">
@@ -756,7 +756,7 @@
   <!-- Proof Image Modal -->
   <div id="modal-proof" class="modal-overlay hidden">
     <div class="modal" style="max-width:520px;">
-      <h2>📸 Prueba de entrega</h2>
+      <h2>Prueba de entrega</h2>
       <img id="proof-image" alt="Prueba de entrega" style="width:100%;border-radius:10px;margin:0.5rem 0;">
       <div class="modal-actions">
         <button type="button" class="btn btn-outline" id="btn-close-proof">Cerrar</button>
@@ -779,7 +779,7 @@
       </div>
       <div class="form-group" style="display:flex;align-items:center;gap:0.5rem;">
         <input type="checkbox" id="notify-group-wa" checked style="width:auto;">
-        <label for="notify-group-wa" style="margin:0;cursor:pointer;">📢 Publicar en grupo de WhatsApp</label>
+        <label for="notify-group-wa" style="margin:0;cursor:pointer;">Publicar en grupo de WhatsApp</label>
       </div>
       <div class="modal-actions">
         <button type="button" class="btn btn-outline" id="btn-cancel-assign">Cancelar</button>

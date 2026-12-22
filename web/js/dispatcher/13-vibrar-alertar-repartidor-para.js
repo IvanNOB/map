@@ -60,7 +60,7 @@
       overlay.innerHTML = `
         <div class="modal-content" style="max-width:500px;max-height:80vh;overflow-y:auto;">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
-            <h2 style="margin:0;">📊 ${escapeHtml(d.name)}</h2>
+            <h2 style="margin:0;">${escapeHtml(d.name)}</h2>
             <button class="btn btn-outline btn-sm" id="close-driver-history">✕</button>
           </div>
           <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:0.5rem;margin-bottom:1rem;">

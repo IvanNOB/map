@@ -204,12 +204,12 @@
         ${data.items ? '<div>📦 ' + escapeHtml(data.items) + '</div>' : ''}
       </div>
       <div class="ghosty-suggest-driver">
-        <label>🛵 Repartidor:</label>
+        <label>Repartidor:</label>
         <select class="ghosty-driver-select">${driverOptions}</select>
       </div>
       <div class="ghosty-suggest-actions">
-        <button class="btn btn-primary btn-sm ghosty-confirm-btn">✅ Confirmar</button>
-        <button class="btn btn-outline btn-sm ghosty-reject-btn">❌ Manual</button>
+        <button class="btn btn-primary btn-sm ghosty-confirm-btn">Confirmar</button>
+        <button class="btn btn-outline btn-sm ghosty-reject-btn">Manual</button>
       </div>
     `;
 

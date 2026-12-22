@@ -142,7 +142,7 @@
         confirmLng = pos.coords.longitude;
         if (coordsEl) { coordsEl.classList.remove('hidden'); coordsEl.textContent = '📍 Ubicación lista ✓'; }
         useBtn.disabled = false;
-        useBtn.textContent = '📍 Actualizar mi ubicación';
+        useBtn.textContent = 'Actualizar mi ubicación';
         showToast('Ubicación obtenida', 'success');
       }, function () {
         useBtn.disabled = false;

@@ -79,7 +79,7 @@
     box.addEventListener('change', () => {
       const checked = box.querySelectorAll('.clear-order-check:checked');
       if (btnDel) btnDel.style.display = checked.length > 0 ? 'block' : 'none';
-      if (btnDel && checked.length > 0) btnDel.textContent = '🗑️ Eliminar ' + checked.length + ' seleccionado(s)';
+      if (btnDel && checked.length > 0) btnDel.textContent = 'Eliminar ' + checked.length + ' seleccionado(s)';
     });
   }
 

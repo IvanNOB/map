@@ -109,7 +109,7 @@
     document.documentElement.setAttribute('data-theme', theme);
     localStorage.setItem('theme', theme);
     var btn = document.getElementById('btn-theme');
-    if (btn) btn.textContent = theme === 'light' ? '☀️ Cambiar tema' : '🌙 Cambiar tema';
+    if (btn) btn.textContent = theme === 'light' ? 'Cambiar tema' : 'Cambiar tema';
   }
 
   function autoThemeCheck() {
