@@ -38,6 +38,10 @@ npm test                      # reglas, GPS, recorrido completo y copias
 archivos, sintaxis y emojis en títulos o botones. Agrega una prueba en `tests/`
 para cada comportamiento nuevo.
 
+Las pantallas (escritorio y 360 px) se prueban con `GHOST_QA_BROWSER` (Chromium),
+`GHOST_QA_PLAYWRIGHT` y, sin internet, `GHOST_QA_VENDOR` (carpeta con leaflet,
+lucide y chart.js); `GHOST_QA_SCREENSHOTS` guarda las capturas.
+
 ## Reglas de las pantallas
 - Pruébalas a 360 px. Botones de acción de 44 px o más y nada desbordado.
 - Sin adornos: nada de emojis en títulos ni en botones con texto. Se conservan
