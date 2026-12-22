@@ -8,6 +8,11 @@ export async function checkScreens({origin, admin, rider, rest, order, r}) {
   const dir=process.env.GHOST_QA_SCREENSHOTS;
   if(dir) mkdirSync(dir,{recursive:true});
   const ctx=await browser.newContext({viewport:{width:1440,height:900},serviceWorkers:'block'});
+  // Sin internet: GHOST_QA_VENDOR apunta a una carpeta node_modules con leaflet, lucide y chart.js.
+  if(process.env.GHOST_QA_VENDOR) await ctx.route(/^https:\/\/(unpkg\.com|cdn\.jsdelivr\.net)\//,route=>{
+    const ruta=new URL(route.request().url()).pathname.replace(/^\/npm\//,'/').replace(/^\/([^/@]+)@[^/]+/,'/$1');
+    route.fulfill({path:join(process.env.GHOST_QA_VENDOR,ruta)}).catch(()=>route.abort());
+  });
   const page=await ctx.newPage();
   page.setDefaultTimeout(12000);
   const errors=[];
@@ -63,14 +68,17 @@ export async function checkScreens({origin, admin, rider, rest, order, r}) {
     await page.locator('#report-restaurant').selectOption(String(r.id));
     await page.waitForFunction(()=>document.querySelector('#summary-total-revenue').textContent.replace(/\D/g,'')==='3000');
     await shot('04-reportes');
-    await page.setViewportSize({width:390,height:844});
+    await page.setViewportSize({width:360,height:780});
     await page.locator('[data-mobile-target=inicio]').click();
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth+2),'overflow on mobile dispatch');
+    assert.ok(await page.evaluate(()=>[...document.querySelectorAll('.navbar-right > button, #btn-tools-toggle')].filter(b=>b.offsetParent).every(b=>b.getBoundingClientRect().height>=44)),'botones de la barra de menos de 44 px');
     await shot('06-admin-movil');
     await page.goto(origin+'/driver.html',{waitUntil:'domcontentloaded'});
     await page.locator('#app:visible #consent-location').waitFor();
     assert.equal(await page.locator('#consent-location').isChecked(),false);
     await page.locator('#tut-skip').click();
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth+2),'desborde a 360 px en el repartidor');
+    assert.ok(await page.evaluate(()=>[...document.querySelectorAll('.drv-nav-item')].every(b=>b.getBoundingClientRect().height>=44)),'menu del repartidor de menos de 44 px');
     await shot('07-repartidor');
     await ctx.grantPermissions(['geolocation'],{origin});
     await ctx.setGeolocation({latitude:1.34,longitude:-74.84,accuracy:5});
@@ -83,8 +91,12 @@ export async function checkScreens({origin, admin, rider, rest, order, r}) {
     await page.waitForFunction(()=>document.querySelector('#weekly-commission')?.textContent.includes('%'));
     await page.goto(origin+'/customer.html?code='+encodeURIComponent(order.code),{waitUntil:'domcontentloaded'});
     await page.locator('#track-code',{hasText:order.code}).waitFor();
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth+2),'desborde a 360 px en el seguimiento');
+    await shot('08-seguimiento');
     await page.goto(origin+'/restaurant.html',{waitUntil:'domcontentloaded'});
     await page.locator('#app:visible #order-form').waitFor();
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth+2),'desborde a 360 px en el restaurante');
+    await shot('09-restaurante');
     assert.deepEqual(errors,[]);
     console.log('PASS · navegador escritorio y móvil, alta de pedido, flota, restaurantes, reportes, repartidor y seguimiento');
   } finally {await browser.close();}

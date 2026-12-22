@@ -710,6 +710,15 @@
   }
 
   #app .navbar-right { margin-left: auto; }
+}
+
+/* A 360 px la barra no se sale de la pantalla y sus botones se tocan bien. */
+@media (max-width: 480px) {
+  #app .navbar-right { flex-wrap: wrap; justify-content: flex-end; max-width: 100%; }
+  #app .navbar-right #live-clock { display: none; }
+  #app .navbar-right > .btn,
+  #app .navbar-right > .icon-btn,
+  #app .navbar-right #btn-tools-toggle { min-height: 44px; min-width: 44px; }
 
   #app .dispatch {
     height: auto;
