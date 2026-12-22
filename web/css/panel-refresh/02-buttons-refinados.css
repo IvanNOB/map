@@ -1,0 +1,214 @@
+.chat-panel {
+  border-radius: 10px;
+  border: 1px solid rgba(255,255,255,0.05);
+}
+.chat-header {
+  font-size: 0.85rem;
+  padding: 0.6rem 0.8rem;
+  background: rgba(255,255,255,0.02);
+}
+.chat-msg {
+  border-radius: 12px;
+  font-size: 0.82rem;
+  padding: 0.5rem 0.75rem;
+}
+.chat-msg.mine {
+  background: linear-gradient(135deg, var(--gold), #b8860b);
+  color: #000;
+  border-bottom-right-radius: 4px;
+}
+.chat-msg.theirs {
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-bottom-left-radius: 4px;
+}
+
+.chat-input-row input {
+  border-radius: 10px;
+  font-size: 0.82rem;
+  padding: 0.55rem 0.9rem;
+}
+
+/* ─── Buttons refinados ──────────────────────────────────────────────────── */
+.btn {
+  border-radius: 8px;
+  font-size: 0.8rem;
+  transition: all 0.15s ease;
+}
+.btn:hover {
+  transform: translateY(-1px);
+}
+.btn:active {
+  transform: translateY(0) scale(0.97);
+}
+.btn-sm {
+  padding: 0.35rem 0.7rem;
+  font-size: 0.75rem;
+  border-radius: 7px;
+}
+.btn-primary {
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(212,175,55,0.3);
+}
+.btn-primary:hover {
+  box-shadow: 0 4px 14px rgba(212,175,55,0.45);
+}
+
+/* ─── Modal refinado ─────────────────────────────────────────────────────── */
+.modal-overlay {
+  backdrop-filter: blur(6px);
+  background: rgba(0,0,0,0.65);
+}
+.modal {
+  border-radius: 16px;
+  border: 1px solid rgba(212,175,55,0.15);
+  box-shadow: 0 24px 60px rgba(0,0,0,0.6);
+  padding: 1.8rem;
+}
+.modal h2 {
+  font-size: 1.1rem;
+  margin-bottom: 1.2rem;
+  color: var(--gold);
+}
+
+/* ─── Config cards refinadas ─────────────────────────────────────────────── */
+.config-card {
+  border-radius: 14px;
+  padding: 1.3rem;
+}
+.config-card h2 {
+  font-size: 0.95rem;
+  color: var(--gold);
+}
+
+/* ─── Drivers grid refinado ──────────────────────────────────────────────── */
+.driver-card {
+  border-radius: 12px;
+  padding: 1rem;
+  transition: all 0.15s;
+}
+.driver-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+  border-color: rgba(212,175,55,0.2);
+}
+
+/* ─── Reports refinado ───────────────────────────────────────────────────── */
+.reports-container {
+  border-radius: 14px;
+  padding: 1.5rem;
+}
+.summary-card {
+  border-radius: 12px;
+  padding: 1rem;
+  transition: all 0.15s;
+}
+.summary-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+}
+.chart-card {
+  border-radius: 14px;
+  padding: 1.2rem;
+}
+
+/* ─── Scrollbar refinada ─────────────────────────────────────────────────── */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(212,175,55,0.2);
+  border-radius: 10px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(212,175,55,0.4);
+}
+
+/* ─── Toast refinado ─────────────────────────────────────────────────────── */
+.toast {
+  border-radius: 10px;
+  padding: 0.7rem 1rem;
+  font-size: 0.82rem;
+  backdrop-filter: blur(8px);
+  background: rgba(22,21,27,0.95);
+  border: 1px solid rgba(255,255,255,0.08);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+}
+.toast.success { border-left: 3px solid var(--success); }
+.toast.error { border-left: 3px solid var(--danger); }
+.toast.info { border-left: 3px solid var(--gold); }
+.toast.warning { border-left: 3px solid #f59e0b; }
+
+/* ─── Login refinado ─────────────────────────────────────────────────────── */
+.login-card {
+  border-radius: 20px;
+  padding: 2.5rem 2rem;
+  border: 1px solid rgba(212,175,55,0.15);
+  box-shadow: 0 20px 60px rgba(0,0,0,0.5), 0 0 0 1px rgba(212,175,55,0.05);
+}
+.login-card h1 {
+  font-size: 1.4rem;
+  margin-bottom: 0.4rem;
+}
+.form-group input, .form-group select, .form-group textarea {
+  border-radius: 10px;
+  padding: 0.65rem 0.9rem;
+  transition: all 0.2s;
+}
+.form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px rgba(212,175,55,0.12);
+}
+
+/* ─── Smooth entrance animations ────────────────────────────────────────── */
+@keyframes fadeSlideUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.dispatch-side, .dispatch-main, .dispatch-chat {
+  animation: fadeSlideUp 0.4s ease both;
+}
+.dispatch-main { animation-delay: 0.1s; }
+.dispatch-chat { animation-delay: 0.2s; }
+
+/* ─── Conn indicator refinado ────────────────────────────────────────────── */
+.conn-indicator {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  transition: all 0.3s;
+}
+.conn-indicator.online {
+  background: var(--gold);
+  box-shadow: 0 0 8px var(--gold), 0 0 2px var(--gold);
+}
+
+/* ─── WhatsApp button ────────────────────────────────────────────────────── */
+.btn-whatsapp {
+  background: linear-gradient(180deg, #2bd471, #1da851);
+  border: none;
+  color: #fff;
+  font-weight: 600;
+  box-shadow: 0 2px 6px rgba(37,211,102,0.3);
+}
+.btn-whatsapp:hover {
+  background: linear-gradient(180deg, #34e87e, #25d366);
+  box-shadow: 0 4px 12px rgba(37,211,102,0.4);
+}
+
+/* ─── Activity items ─────────────────────────────────────────────────────── */
+.activity-item {
+  border-radius: 8px;
+  padding: 0.55rem 0.8rem;
+  border: 1px solid rgba(255,255,255,0.04);
+  transition: all 0.12s;
+}
+.activity-item:hover {
+  background: rgba(255,255,255,0.03);
+  border-color: rgba(212,175,55,0.1);
+}

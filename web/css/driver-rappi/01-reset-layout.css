@@ -1,0 +1,235 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   DRIVER APP — Diseño compacto estilo app delivery moderna
+   Fondo oscuro, cards redondeadas, bottom nav
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ─── Reset & Layout ─────────────────────────────────────────────────────── */
+#app.app-container {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background: #0a0a0c;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+/* ─── Header ─────────────────────────────────────────────────────────────── */
+.drv-header {
+  display: flex;
+  align-items: center;
+  padding: 0.9rem 1rem;
+  background: #151519;
+  border-bottom: none;
+  gap: 0.7rem;
+  flex-shrink: 0;
+}
+.drv-header .drv-name {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex: 1;
+  font-weight: 700;
+  font-size: 1rem;
+  color: #ffffff;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.drv-header .drv-name .drv-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #2a2a30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #fff;
+  flex-shrink: 0;
+  border: 2px solid #3a3a42;
+}
+.drv-header .drv-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+/* Settings button */
+.drv-header .icon-btn {
+  width: 34px;
+  height: 34px;
+  font-size: 1rem;
+  background: transparent;
+  border: none;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #888;
+  cursor: pointer;
+}
+.drv-header .icon-btn:active { background: rgba(255,255,255,0.05); }
+.drv-settings { position: relative; }
+.drv-settings-menu {
+  display: none;
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  background: #1e1e24;
+  border: 1px solid #2a2a30;
+  border-radius: 12px;
+  padding: 0.4rem;
+  min-width: 150px;
+  box-shadow: 0 8px 30px rgba(0,0,0,0.7);
+  z-index: 999;
+}
+.drv-settings-menu.show { display: block; }
+.drv-settings-menu button {
+  display: block;
+  width: 100%;
+  padding: 0.6rem 0.8rem;
+  border: none;
+  background: transparent;
+  color: #ddd;
+  font-size: 0.85rem;
+  text-align: left;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.drv-settings-menu button:hover { background: rgba(255,255,255,0.05); }
+
+/* ─── Main scrollable content ────────────────────────────────────────────── */
+.drv-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0.8rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  padding-bottom: 70px; /* space for bottom nav */
+}
+
+/* ─── Card base ──────────────────────────────────────────────────────────── */
+.drv-card {
+  background: #1a1a20;
+  border-radius: 16px;
+  padding: 1rem 1.1rem;
+  border: 1px solid #2a2a30;
+}
+
+/* ─── Earnings + Online Toggle row ───────────────────────────────────────── */
+.drv-earnings-row {
+  display: flex;
+  gap: 0.7rem;
+  align-items: stretch;
+}
+.drv-earnings-card {
+  flex: 1;
+  background: #1a1a20;
+  border-radius: 16px;
+  padding: 1rem 1.1rem;
+  border: 1px solid #2a2a30;
+}
+.drv-earnings-card .earnings-label {
+  font-size: 0.75rem;
+  color: #888;
+  margin-bottom: 0.3rem;
+}
+.drv-earnings-card .earnings-value {
+  font-size: 1.8rem;
+  font-weight: 900;
+  color: #ffffff;
+  line-height: 1.1;
+}
+.drv-earnings-card .earnings-sub {
+  font-size: 0.78rem;
+  color: #666;
+  margin-top: 0.2rem;
+}
+
+/* Online/Offline toggle button */
+.drv-online-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  background: #1a1a20;
+  border-radius: 16px;
+  padding: 1rem 1.2rem;
+  border: 1px solid #2a2a30;
+  cursor: pointer;
+  min-width: 100px;
+  transition: all 0.2s ease;
+}
+.drv-online-btn .online-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 2px solid #555;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+  color: #888;
+  transition: all 0.2s ease;
+}
+.drv-online-btn .online-text {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #888;
+  text-transform: lowercase;
+}
+.drv-online-btn.active {
+  border-color: #22c55e;
+  background: rgba(34,197,94,0.05);
+}
+.drv-online-btn.active .online-icon {
+  border-color: #22c55e;
+  color: #22c55e;
+  background: rgba(34,197,94,0.1);
+}
+.drv-online-btn.active .online-text {
+  color: #22c55e;
+}
+
+/* ─── GPS Status Bar ─────────────────────────────────────────────────────── */
+.drv-gps-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  background: #1a1a20;
+  border-radius: 16px;
+  padding: 0.85rem 1.1rem;
+  border: 1px solid #2a2a30;
+}
+.drv-gps-bar .gps-icon {
+  font-size: 1.1rem;
+  flex-shrink: 0;
+}
+.drv-gps-bar .gps-text {
+  flex: 1;
+  font-size: 0.85rem;
+  color: #ccc;
+  font-weight: 500;
+}
+.drv-gps-bar .gps-speed-val {
+  color: #888;
+  font-size: 0.82rem;
+}
+.drv-gps-bar .sos-btn {
+  background: #dc2626;
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 800;
+  padding: 0.35rem 0.7rem;
+  border-radius: 8px;
+  border: none;
+  cursor: pointer;
+  letter-spacing: 0.5px;
+}
+.drv-gps-bar .sos-btn:active { background: #b91c1c; }
+

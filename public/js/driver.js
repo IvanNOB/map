@@ -1,3 +1,4 @@
+/* Generado por scripts/construir.mjs desde web/js/. No editar a mano. */
 /* ─── Driver App JavaScript ───────────────────────────────────────────────── */
 
 (function () {

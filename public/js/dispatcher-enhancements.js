@@ -1,3 +1,4 @@
+/* Generado por scripts/construir.mjs desde web/js/. No editar a mano. */
 /* dispatcher-enhancements.js — 10 mejoras para el panel admin */
 (function() {
   'use strict';

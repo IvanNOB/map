@@ -1,3 +1,4 @@
+/* Generado por scripts/construir.mjs desde web/js/. No editar a mano. */
 /**
  * Ghosty Voice Commands — Web Speech API integration for the admin panel.
  *

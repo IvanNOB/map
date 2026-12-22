@@ -1,0 +1,264 @@
+#app .chat-msg {
+  max-width: 84%;
+  padding: 7px 9px;
+  border: 0;
+  border-radius: 11px;
+  box-shadow: none;
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
+#app .chat-msg.mine {
+  color: var(--ui-text);
+  border-bottom-right-radius: 4px;
+  background: var(--ui-gold-soft);
+  box-shadow: inset -2px 0 0 var(--ui-gold);
+}
+
+#app .chat-msg.theirs {
+  color: var(--ui-text);
+  border: 1px solid var(--ui-line);
+  border-bottom-left-radius: 4px;
+  background: var(--ui-surface-hover);
+}
+
+#app .chat-input-row {
+  gap: 5px;
+  padding: 7px;
+  border-top: 1px solid var(--ui-line);
+  background: transparent;
+}
+
+#app .chat-input-row input {
+  min-width: 0;
+  min-height: 34px;
+  padding: 7px 10px;
+  color: var(--ui-text);
+  border: 1px solid var(--ui-line);
+  border-radius: 8px;
+  background: var(--ui-surface);
+}
+
+#app .chat-input-row input:focus {
+  border-color: var(--ui-gold);
+  box-shadow: 0 0 0 3px var(--ui-gold-soft);
+}
+
+/* Repartidores y vistas secundarias */
+#app .drivers-grid {
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 12px;
+}
+
+#app .driver-card,
+#app .reports-container,
+#app .config-card,
+#app .summary-card,
+#app .chart-card {
+  border: 1px solid var(--ui-line);
+  border-radius: 10px;
+  background: var(--ui-surface);
+  box-shadow: none;
+}
+
+#app .driver-card:hover,
+#app .summary-card:hover {
+  border-color: var(--ui-line);
+  background: var(--ui-surface-hover);
+  box-shadow: none;
+  transform: none;
+}
+
+#app .driver-stats-row {
+  gap: 4px;
+  padding: 8px;
+  border: 1px solid var(--ui-line);
+  border-radius: 8px;
+  background: var(--ui-surface-2);
+}
+
+#app .driver-stat-mini .driver-stat-num {
+  font-variant-numeric: tabular-nums;
+}
+
+#app .form-group label {
+  color: var(--ui-muted);
+  font-weight: 550;
+}
+
+#app .form-group input,
+#app .form-group select,
+#app .form-group textarea,
+#app .assign-select {
+  color: var(--ui-text);
+  border-color: var(--ui-line);
+  border-radius: 8px;
+  background: var(--ui-surface-2);
+  box-shadow: none;
+}
+
+#app .form-group input:focus,
+#app .form-group select:focus,
+#app .form-group textarea:focus,
+#app .assign-select:focus {
+  border-color: var(--ui-gold);
+  box-shadow: 0 0 0 3px var(--ui-gold-soft);
+}
+
+#app .modal {
+  border: 1px solid var(--ui-line);
+  border-radius: 12px;
+  background: var(--ui-surface);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.35);
+}
+
+#app .modal h2 { color: var(--ui-text); }
+
+/* La interacción cambia color, no mueve la interfaz. */
+#app .dispatch-side,
+#app .dispatch-main,
+#app .dispatch-chat { animation: none; }
+
+#app .order-card,
+#app .mini-stat,
+#app .driver-card,
+#app .live-person,
+#app .btn,
+#app .filter-btn,
+#app .tab-btn {
+  transition: color 140ms ease, background-color 140ms ease, border-color 140ms ease;
+  will-change: auto;
+}
+
+/* Escritorio mediano: pedidos + mapa arriba, chat abajo. */
+@media (max-width: 1220px) and (min-width: 901px) {
+  #app .navbar-link,
+  #app .navbar-user { display: none; }
+  #app .navbar-tabs .tab-btn { padding-inline: 8px; }
+
+  #app .dispatch {
+    flex-wrap: wrap;
+    height: auto;
+  }
+
+  #app .dispatch-side {
+    width: 320px;
+    height: calc(100dvh - 80px);
+  }
+
+  #app .dispatch-main {
+    flex: 1;
+    height: calc(100dvh - 80px);
+    min-width: 520px;
+  }
+
+  #app .dispatch-chat {
+    width: 100%;
+    height: 420px;
+  }
+}
+
+@media (min-width: 1800px) {
+  #app .dispatch-side { width: 360px; }
+  #app .dispatch-chat { width: 300px; }
+}
+
+@media (max-width: 900px) {
+  #app .navbar {
+    height: auto;
+    min-height: 56px;
+    padding: 8px 12px;
+    flex-wrap: wrap;
+  }
+
+  #app .navbar-tabs {
+    order: 3;
+    width: 100%;
+    margin-left: 0;
+    overflow-x: auto;
+  }
+
+  #app .navbar-right { margin-left: auto; }
+
+  #app .dispatch {
+    height: auto;
+    flex-direction: column;
+  }
+
+  #app .dispatch-side,
+  #app .dispatch-chat {
+    width: 100%;
+  }
+
+  #app .dispatch-side .orders-list { max-height: 56vh; }
+
+  #app .dispatch-main,
+  #app .dispatch-main .map-wrap,
+  #app .dispatch-main .map-container {
+    width: 100%;
+    height: 62vh;
+    min-width: 0;
+  }
+
+  #app .dispatch-chat { height: min(620px, 74vh); }
+}
+
+@media (max-width: 640px) {
+  #app .content { padding: 8px; }
+  #app .navbar-link,
+  #app .navbar-user { display: none; }
+
+  #app .dispatch-side,
+  #app .dispatch-chat { padding: 10px; }
+
+  #app .dispatch-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #app .live-people {
+    top: 8px;
+    left: 8px;
+    width: min(224px, calc(100% - 16px));
+  }
+}
+
+@media (max-width: 460px) {
+  #app .chat-input-row { flex-wrap: wrap; }
+  #app .chat-input-row input { flex: 1 1 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #app *,
+  #app *::before,
+  #app *::after,
+  .modal,
+  .modal * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Los modales viven fuera de #app en el DOM del panel. */
+.modal-overlay {
+  background: rgba(0, 0, 0, 0.68);
+  backdrop-filter: blur(4px);
+}
+
+.modal {
+  color: var(--ui-text);
+  border: 1px solid var(--ui-line);
+  border-radius: 12px;
+  background: var(--ui-surface);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.35);
+  animation: none;
+}
+
+.modal h2 { color: var(--ui-text); }
+
+.modal .form-group label {
+  color: var(--ui-muted);
+  font-weight: 550;
+}
+

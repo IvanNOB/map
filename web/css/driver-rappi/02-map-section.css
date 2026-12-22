@@ -1,0 +1,242 @@
+/* ─── Map section ────────────────────────────────────────────────────────── */
+.drv-map-section {
+  position: relative;
+  background: #1a1a20;
+  border-radius: 16px;
+  border: 1px solid #2a2a30;
+  overflow: hidden;
+  height: 220px;
+  transition: height 0.3s ease;
+  flex-shrink: 0;
+}
+.drv-map-section.expanded {
+  height: 380px;
+}
+.drv-map-section #driver-map {
+  width: 100% !important;
+  height: 100% !important;
+  position: absolute !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  border: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border-radius: 16px !important;
+  z-index: 1;
+  background: #111 !important;
+}
+/* Fix Leaflet tile rendering */
+.drv-map-section .leaflet-container {
+  width: 100% !important;
+  height: 100% !important;
+  background: #111 !important;
+}
+.drv-map-section .map-collapsed-text {
+  display: none;
+}
+.drv-map-section .map-expand-btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1000;
+  background: rgba(0,0,0,0.7);
+  border: none;
+  color: #fff;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(4px);
+}
+
+/* ─── GPS activate CTA ──────────────────────────────────────────────────── */
+.drv-gps-cta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  background: #1a1a20;
+  border-radius: 16px;
+  padding: 1.5rem 1rem;
+  border: 1px solid #2a2a30;
+  text-align: center;
+}
+.drv-gps-cta .cta-icon {
+  font-size: 1.5rem;
+  color: #555;
+}
+.drv-gps-cta .cta-text {
+  font-size: 0.88rem;
+  color: #888;
+  font-weight: 500;
+  line-height: 1.4;
+}
+.drv-gps-cta.hidden { display: none; }
+
+/* ─── Stats row (inside content) ─────────────────────────────────────────── */
+.drv-stats {
+  display: none; /* Hidden - replaced by earnings card */
+}
+
+/* ─── Bottom Navigation ──────────────────────────────────────────────────── */
+.drv-bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  background: #111115;
+  border-top: 1px solid #2a2a30;
+  padding: 0.6rem 0;
+  padding-bottom: max(0.6rem, env(safe-area-inset-bottom));
+  z-index: 1000;
+}
+.drv-nav-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.3rem 1rem;
+  border: none;
+  background: transparent;
+  color: #666;
+  font-size: 0.68rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 0.2s;
+  position: relative;
+}
+.drv-nav-item .nav-icon {
+  font-size: 1.2rem;
+}
+.drv-nav-item.active {
+  color: #ffffff;
+}
+.drv-nav-item.active .nav-icon {
+  color: #ffffff;
+}
+.drv-nav-item .nav-badge {
+  position: absolute;
+  top: 0;
+  right: 0.5rem;
+  background: #dc2626;
+  color: #fff;
+  font-size: 0.55rem;
+  font-weight: 700;
+  min-width: 14px;
+  height: 14px;
+  border-radius: 99px;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 0 3px;
+}
+.drv-nav-item .nav-badge.show { display: flex; }
+
+/* ─── Panels (for tab switching) ─────────────────────────────────────────── */
+.drv-panel {
+  display: none;
+}
+.drv-panel.active {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+/* ─── Order cards ────────────────────────────────────────────────────────── */
+.drv-panel .driver-order-card {
+  background: #1a1a20;
+  border: 1px solid #2a2a30;
+  border-radius: 14px;
+  padding: 1rem 1.1rem;
+  margin-bottom: 0;
+  border-left: 3px solid #d4af37;
+}
+.order-code {
+  color: #f0c75e;
+  font-weight: 800;
+  font-size: 0.88rem;
+}
+.order-detail {
+  font-size: 0.82rem;
+  color: #bbb;
+  line-height: 1.5;
+  margin-bottom: 0.2rem;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+}
+.order-detail strong { color: #eee; }
+
+/* Boton principal pedido */
+.order-main-action {
+  display: block;
+  width: 100%;
+  border-radius: 12px;
+  font-size: 0.95rem;
+  font-weight: 800;
+  padding: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  margin-top: 0.7rem;
+  border: none;
+  cursor: pointer;
+}
+.order-main-action:active { transform: scale(0.97); }
+.order-main-action.action-pickup { background: #10b981; color: #fff; }
+.order-main-action.action-enroute { background: #d4af37; color: #111; }
+.order-main-action.action-deliver { background: #3b82f6; color: #fff; }
+
+/* Botones secundarios */
+.order-secondary-actions {
+  display: flex;
+  gap: 0.4rem;
+  margin-top: 0.5rem;
+  flex-wrap: wrap;
+}
+.order-secondary-actions .btn {
+  border-radius: 8px;
+  font-size: 0.72rem;
+  padding: 0.35rem 0.6rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* ─── Weekly stats panel ─────────────────────────────────────────────────── */
+.drv-weekly-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+.drv-weekly-card {
+  background: #1a1a20;
+  border-radius: 14px;
+  border: 1px solid #2a2a30;
+  padding: 1rem 1.1rem;
+}
+.drv-weekly-card .weekly-title {
+  font-size: 0.78rem;
+  color: #888;
+  margin-bottom: 0.5rem;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+.drv-weekly-card .weekly-value {
+  font-size: 1.6rem;
+  font-weight: 900;
+  color: #fff;
+}
+.drv-weekly-card .weekly-sub {
+  font-size: 0.78rem;
+  color: #666;
+  margin-top: 0.2rem;
+}
+

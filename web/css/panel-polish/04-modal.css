@@ -1,0 +1,57 @@
+.modal .form-group input,
+.modal .form-group select,
+.modal .form-group textarea {
+  color: var(--ui-text);
+  border-color: var(--ui-line);
+  border-radius: 8px;
+  background: var(--ui-surface-2);
+  box-shadow: none;
+}
+
+.modal .form-group input:focus,
+.modal .form-group select:focus,
+.modal .form-group textarea:focus {
+  border-color: var(--ui-gold);
+  box-shadow: 0 0 0 3px var(--ui-gold-soft);
+}
+
+.modal .btn {
+  min-height: 36px;
+  padding: 7px 12px;
+  border-radius: 8px;
+  box-shadow: none;
+  font-size: 0.78rem;
+  font-weight: 650;
+}
+
+.modal .btn-sm {
+  min-height: 32px;
+  padding: 5px 9px;
+  border-radius: 7px;
+  font-size: 0.72rem;
+}
+
+.modal .btn:hover,
+.modal .btn:active { transform: none; }
+
+.modal .btn-primary {
+  color: #17130a;
+  border: 1px solid var(--ui-gold);
+  background: var(--ui-gold);
+}
+
+.modal .btn-primary:hover {
+  color: #17130a;
+  border-color: var(--ui-gold-hover);
+  background: var(--ui-gold-hover);
+}
+
+.modal .btn-outline {
+  color: var(--ui-text);
+  border: 1px solid var(--ui-line);
+  background: transparent;
+}
+
+.modal .btn-outline:hover { background: var(--ui-surface-hover); }
+.modal .btn-danger { color: #fff; background: #c9444b; }
+.modal .btn-danger:hover { background: #b7373e; }
