@@ -7,6 +7,9 @@ import { logActivity } from "./activity.js";
 const JWT_SECRET = process.env.JWT_SECRET || "dev-secret-change-me";
 const TOKEN_TTL = "12h";
 
+if (!process.env.JWT_SECRET && process.env.NODE_ENV === "production") {
+  throw new Error("JWT_SECRET es obligatorio en produccion");
+}
 if (!process.env.JWT_SECRET) {
   console.warn("[WARN] JWT_SECRET env var is not set. Using insecure default secret. Set JWT_SECRET in production.");
 }
