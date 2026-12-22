@@ -21,6 +21,9 @@ test('API HTTP: roles, bandejas, asignación simultánea y seguimiento',async t=
   const action=(token,body)=>req('/api/lab/action',body,token);
   assert.equal((await req('/api/lab/state')).status,401);
   assert.equal((await action(luna,{action:'ready',orderId:1})).status,403);
+  assert.equal((await action(luna,{action:'readyOffer',orderId:2,target:1})).status,403);
+  assert.equal((await action(luna,{action:'refreshFleet'})).status,403);
+  assert.equal((await action(central,{action:'move'})).status,403);
   const offers=await Promise.all([action(central,{action:'offer',orderId:1,target:1}),action(central,{action:'offer',orderId:1,target:2})]);
   assert.equal(offers.filter(x=>x.status===200).length,1);
   const offer=offers.find(x=>x.status===200).result;
@@ -39,7 +42,10 @@ test('API HTTP: roles, bandejas, asignación simultánea y seguimiento',async t=
   assert.equal((await req('/api/lab/track?code=LAB-0001')).result.rider,null);
   const page=await fetch(base+'/');
   assert.equal(page.status,200);
-  assert.match(await page.text(),/leaflet@1\.9\.4/);
+  const html=await page.text();
+  assert.match(html,/leaflet@1\.9\.4/);
+  assert.doesNotMatch(html,/href="\/original-map"/);
+  assert.equal((await fetch(base+'/original-map')).status,404);
   const layerScript=await fetch(base+'/map-layers.js');
   assert.equal(layerScript.status,200);
   const layers=await layerScript.text();

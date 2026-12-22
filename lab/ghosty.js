@@ -1,4 +1,4 @@
-import { LabError, statusNames } from './store.js';
+import { LabError, statusNames } from './engine.js';
 
 function normalize(value) {
   return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
@@ -21,7 +21,11 @@ export function askGhosty(store, message) {
   const [, intent, code, name] = match;
   const order = state.orders.find(o => o.code === code.toUpperCase());
   if (!order) throw new LabError('Ese código no existe en el laboratorio.', 404);
-  if (intent === 'estado de') return { reply: order.code + ' · ' + (order.offer ? 'Oferta pendiente de respuesta' : statusNames[order.status]) + '.' };
+  if (intent === 'estado de') {
+    const label=order.offer?'Oferta pendiente de respuesta':order.status==='pending'?
+      (order.ready?'Listo para recoger':'En preparación'):statusNames[order.status];
+    return {reply:order.code+' · '+label+'.'};
+  }
   if (intent === 'quien puede recoger') return { reply: order.candidates.length
     ? order.candidates.map(c => c.name + ' (' + c.meters + ' m en línea recta)').join(', ') + '.'
     : 'No hay candidatos para este pedido en su estado actual.' };

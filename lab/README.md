@@ -1,26 +1,41 @@
 # Ghost Map 3.0 LAB
 
-Entorno de ensayo de la central logística, construido sobre el esquema, las transiciones de pedidos y el cálculo de distancias de Fleet Tracker. Tiene almacenamiento propio, ofertas persistentes y cuatro vistas: central, repartidor, seguimiento y comandos de Ghosty.
+Central de despacho de prueba para Cartagena del Chairá. El mapa privado aporta el terreno, las calles, las restricciones de circulación, los sectores, las tarifas y las vistas 3D. El laboratorio de Fleet Tracker gestiona los pedidos y turnos ficticios con SQLite. La aplicación comercial, el rastreo operativo y los despliegues quedan fuera de este ensayo.
 
-## Ejecutar localmente
+## Abrir la central con el mapa original
 
-Requiere Node.js 24 o superior. No requiere instalar dependencias del laboratorio.
+Usa Node.js 24 o superior. En PowerShell, desde la raíz del repositorio, ejecuta lo siguiente.
 
-```bash
-npm run lab -- --memory
+```powershell
+$env:GHOST_LAB_ORIGINAL_MAP = Join-Path $env:USERPROFILE 'Downloads\Mapa-Cartagena-del-Chaira.html'
+node lab/server.js --memory --port=4327
 ```
 
-Abrir http://127.0.0.1:4317/ en el navegador del mismo equipo. La opción `--memory` reinicia los datos ficticios al detener el servicio. Para conservar los ensayos, ejecutar `npm run lab` (base propia en `lab/.local/ghost-map-v3.sqlite`). Para utilizar otro puerto, añadir `--port=4318`.
+Abre [la central](http://127.0.0.1:4327/) en el mismo equipo. Funciona sin instalar dependencias adicionales. Puedes abrir [la bandeja de Sol](http://127.0.0.1:4327/?repartidor=2) y [el seguimiento de LAB-0001](http://127.0.0.1:4327/?seguir=LAB-0001) en otras ventanas del mismo navegador. El perfil de seguimiento recibe el estado y la moto asignada mientras dure la entrega. Los cambios aparecen en las vistas abiertas y visibles tras una consulta periódica de unos dos segundos. Activa el altavoz del repartidor para un aviso sonoro dentro de la aplicación.
 
-## Recorrido de prueba
+El servidor verifica el SHA-256 del HTML privado antes de adaptar una copia en memoria. El original permanece intacto y se excluye del repositorio. Las preferencias locales del mapa de prueba usan claves separadas. `/original-map` abre la misma vista y `/panel` conserva el panel anterior. Sin `GHOST_LAB_ORIGINAL_MAP`, el inicio abre ese panel alternativo de Leaflet. Solo ese panel necesita recursos externos de unpkg, OSM e IGAC y calcula la proximidad en línea recta.
 
-1. En Central, crear un pedido personal, de regalo, con referencia manual, de varios locales o para retirar en el local.
-2. Marcarlo listo. Ofrecerlo al repartidor elegible más cercano según distancia en línea recta y GPS fresco. Los turnos y cargas se tienen en cuenta.
-3. Abrir Repartidor y elegir el perfil de ensayo que recibió la oferta. Aceptar, confirmar cada recogida, iniciar entrega, simular GPS y confirmar entrega.
-4. Abrir Seguimiento y elegir el código. También existe una API de consulta por código de prueba.
-5. En Ghosty IA escribir «Z resumen», «Z quién puede recoger LAB-0001», «Z ofrece LAB-0001 a Luna» o «Z estado de LAB-0001». Son comandos deterministas locales, sin modelo de IA ni voz.
+Con `--memory` la sesión dura hasta detener el proceso. Sin esa opción el servidor conserva los ensayos en `lab/.local/ghost-map-v3.sqlite`. El servidor solo escucha en la dirección de bucle local y rechaza el entorno `production`.
 
-Las ofertas duran 90 segundos. Un GPS de más de cinco minutos deja de ser elegible. Todos los lugares, identidades y pedidos son ficticios. El mapa comparte Leaflet, OpenStreetMap y la capa Ortoimagen IGAC 2024 con el panel original. Las coordenadas son de ensayo en Cartagena del Chairá. Las líneas indican distancia directa, no rutas viales calculadas.
+## Ensayar una entrega
+
+1. En **Central**, selecciona LAB-0001 o crea un pedido personal, un regalo, dos recogidas, una referencia manual sin GPS o un retiro en el local. El destino procede del escenario elegido. Un retiro en local se completa en la central.
+2. Revisa la ruta, el tiempo estimado y la tarifa del sector. El mapa ordena los repartidores elegibles por coste de la ruta hasta la recogida. La lista tiene en cuenta las calles y los cierres guardados en esta copia. No incluye tráfico real. Puedes escoger otro repartidor.
+3. Pulsa **Ofrecer** o **Listo y ofrecer**. La segunda opción confirma la preparación y crea la oferta en una sola transacción. Si falla la oferta, se conserva el estado anterior. La oferta caduca a los 90 segundos. Una señal de más de cinco minutos queda fuera de las sugerencias hasta renovarla.
+4. En **Repartidor**, acepta o devuelve la oferta. La dirección de entrega aparece solo al aceptar y se oculta al finalizar. Confirma cada recogida antes de iniciar la entrega. **Avanzar** mueve la moto simulada hasta 100 metros por la ruta de la vista original. **Confirmar entrega** cierra el pedido y deja al repartidor disponible.
+5. **Simular ruta** permite pausar y recorrer el trazado sin modificar el pedido. **Moto 3D** usa el visor nativo para un tramo. La cámara y los avisos son independientes del estado de entrega.
+6. En **Seguimiento** consulta el progreso. En **Ghosty** prueba «Z resumen», «Z quién puede recoger LAB-0001», «Z estado de LAB-0001» o «Z ofrece LAB-0001 a Sol». El despacho cartográfico usa la ruta vial al resolver una oferta sin nombre. Los comandos son locales y deterministas.
+
+## Generar el HTML portátil
+
+Instala las dependencias ya fijadas en el repositorio para disponer de `sql.js`. Elige un nombre de salida nuevo fuera del repositorio.
+
+```powershell
+npm ci --ignore-scripts
+node lab/portable.js $env:GHOST_LAB_ORIGINAL_MAP "$env:USERPROFILE\Downloads\Ghost_Map_3_LAB.html"
+```
+
+Abre el HTML descargado en un navegador Chromium con JavaScript habilitado. El archivo contiene la cartografía privada y el motor de datos de ensayo. No lo publiques ni lo agregues al repositorio. Cada apertura tiene su propia base en memoria, aislada del servidor y de otras pestañas. Al recargar se restauran los dos pedidos de ejemplo. Las opciones de mapa pueden conservarse en el almacenamiento local del navegador.
 
 ## Verificación
 
@@ -28,29 +43,14 @@ Las ofertas duran 90 segundos. Un GPS de más de cinco minutos deja de ser elegi
 npm run test:lab
 ```
 
-Las pruebas cubren idempotencia de entrada, permisos por sesión, ofertas exclusivas, aceptación concurrente, varios locales, recogida personal, regalo, referencia manual, vencimiento, GPS antiguo, Ghosty y persistencia. El inicio local de perfiles es únicamente para simulación y no sustituye autenticación de producción.
+Las pruebas automatizadas cubren idempotencia, permisos, concurrencia, turnos, vencimientos, pasos simulados, retorno de ofertas, tipos de pedido, seguimiento, comandos y persistencia. El ensayo adicional en navegador requiere el HTML original, `sql.js`, Playwright para Python y Chromium. Se puede especificar `CHROMIUM_PATH` si el navegador ya está instalado.
+
+```bash
+python lab/tests/browser.py
+```
+
+La prueba genera un archivo temporal, abre las vistas sin conexión, comprueba la llegada a cero metros y usa un servidor local efímero para validar tres pestañas sincronizadas. No se incluyen pedidos ni teléfonos reales.
 
 ## Límites
 
-El servidor escucha solo en 127.0.0.1. El navegador solicita recursos cartográficos públicos de Leaflet, OSM e IGAC. No hay conexión con APIs operativas externas, WhatsApp, push real, rastreo físico ni conexión a Servicios Ghost. No se usa la base de producción. El código del servidor y los datos del laboratorio no deben desplegarse como servicio público. Antes de una futura integración se requieren autenticación real, controles de acceso, consentimiento GPS, contrato de pedidos, pruebas móviles y un plan de despliegue aprobado. La versión anterior puede utilizarse desde su rama original.
-
-## Mapa original de Cartagena del Chairá (integración optativa)
-
-La cartografía original se conserva exactamente en el archivo del usuario
-`Mapa-Cartagena-del-Chaira.html` (8.200.261 bytes). No se incluye en Git.
-En PowerShell, desde la raíz del repositorio:
-
-```powershell
-$env:GHOST_LAB_ORIGINAL_MAP = 'C:\Users\PC\Downloads\Mapa-Cartagena-del-Chaira.html'
-node lab/server.js --memory --port=4321
-```
-
-Abrir http://127.0.0.1:4321/original-map y el panel de despacho en
-http://127.0.0.1:4321/. La vista original recibe exclusivamente la proyección
-de datos ficticios desde `/api/lab/cartography` cada tres segundos. Usa el
-motor de coordenadas y el grafo vial del HTML original; las rutas se dibujan
-solo cuando el motor encuentra un camino. El HTML fuente no se reescribe y
-se verifica su SHA-256 antes de aplicar el adaptador en memoria. El botón
-Operación del mapa original sigue siendo local y no actualiza el backend
-LAB; los cambios de estado del ensayo se hacen desde el panel de despacho.
-El mapa original no utiliza GPS real ni pedidos de producción en esta vista.
+Los perfiles se seleccionan libremente para ensayar. Las sesiones restringen los datos devueltos por perfil y no acreditan la identidad de un usuario real. Se deshabilitan la geolocalización física y las conexiones entre dispositivos en el mapa adaptado. No hay notificaciones push, voz, modelo generativo, WhatsApp ni intercambio de pedidos con la web comercial. No expongas el servidor ni el HTML privado a Internet.

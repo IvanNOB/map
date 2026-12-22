@@ -4,7 +4,7 @@ import { openLab } from '../store.js';
 import { makeServer } from '../server.js';
 import { loadOriginalMap,cartography } from '../original-map.js';
 
-test('Original map is opt-in, pinned and read-only',async t=>{
+test('Mapa original verificado como inicio, panel alternativo y permisos por perfil',async t=>{
   assert.equal(loadOriginalMap(null),null);
   assert.throws(()=>loadOriginalMap(new URL('./original-map.test.js',import.meta.url)),/no coincide/);
   const store=openLab();
@@ -12,16 +12,30 @@ test('Original map is opt-in, pinned and read-only',async t=>{
   await new Promise(r=>server.listen(0,'127.0.0.1',r));
   t.after(async()=>{await new Promise(r=>server.close(r));store.close();});
   const url='http://127.0.0.1:'+server.address().port;
+  assert.equal(await (await fetch(url+'/')).text(),'<html>original map fixture</html>');
+  assert.match(await (await fetch(url+'/panel')).text(),/href="\/original-map"/);
   const page=await fetch(url+'/original-map');
   assert.equal(page.status,200);
   assert.equal(await page.text(),'<html>original map fixture</html>');
   assert.match(page.headers.get('permissions-policy'),/geolocation=\(\)/);
-  const payload=await (await fetch(url+'/api/lab/cartography')).json();
+  const path=url+'/api/lab/cartography';
+  assert.equal((await fetch(path)).status,401);
+  const login=async profile=>{
+    const res=await fetch(url+'/api/lab/session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(profile)});
+    return {Authorization:'Bearer '+(await res.json()).token};
+  };
+  const headers=await login({role:'central'});
+  const payload=await (await fetch(path,{headers})).json();
   assert.equal(payload.orders.length,2);
   assert.equal(payload.fleet.length,3);
   assert.equal(payload.orders[0].address,undefined);
   assert.equal(payload.fleet[0].id,undefined);
   assert.deepEqual(payload,cartography(store));
+  store.offer(1,1);
+  const restricted=await (await fetch(path,{headers:await login({role:'driver',driverId:1})})).json();
+  assert.equal(restricted.orders.length,1);
+  assert.equal(restricted.orders[0].destination,null);
+  assert.equal(restricted.fleet.length,1);
   const r=await fetch(url+'/api/lab/cartography',{method:'POST'});
   assert.equal(r.status,404);
 });

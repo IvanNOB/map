@@ -97,3 +97,60 @@ test('Persistencia local entre reinicios',()=>{
     try{assert.equal(order(s,id).offer.id,f.offerId)}finally{s.close()}
   }finally{rmSync(dir,{recursive:true,force:true})}
 });
+
+test('Listo y ofrecer es una sola operación reversible e idempotente',t=>{
+  const {s}=fixture(t);
+  assert.equal(order(s,2).preview.length,2);
+  assert.equal(order(s,2).candidates.length,0);
+  const initial=s.snapshot().events.length;
+  assert.throws(()=>s.readyAndOffer(2,3),/elegible/);
+  assert.equal(s.snapshot().events.length,initial);
+  assert.equal(order(s,2).ready,false);
+  const offer=s.readyAndOffer(2,2);
+  assert.equal(order(s,2).ready,true);
+  assert.equal(s.readyAndOffer(2,2).offerId,offer.offerId);
+  assert.equal(s.snapshot().events.length,initial+2);
+  assert.throws(()=>s.readyAndOffer(2,1));
+  assert.throws(()=>s.offer(1,2));
+  s.respond(offer.offerId,2,'declined');
+  assert.equal(s.offer(1,2).driverId,2);
+});
+
+test('Una señal vencida oculta la ubicación. La renovación respeta cada turno',t=>{
+  const {s,tick}=fixture(t);
+  const offer=s.offer(1,1);
+  s.respond(offer.offerId,1,'accepted');
+  tick(GPS_MAX_MS+1);
+  const stale=s.track('LAB-0001').rider;
+  assert.equal(stale.fresh,false);
+  assert.equal(stale.lat,undefined);
+  assert.equal(stale.lng,undefined);
+  assert.equal(s.refreshFleet().count,2);
+  assert.ok(s.track('LAB-0001').rider.lat);
+  assert.equal(s.snapshot().fleet[2].fresh,false);
+  assert.deepEqual(order(s,2).preview.map(d=>d.id),[2]);
+});
+
+test('Pasos simulados acotados y privacidad al cerrar el reparto',t=>{
+  const {s}=fixture(t);
+  const offer=s.offer(1,2);
+  s.respond(offer.offerId,2,'accepted');
+  const before=s.snapshot(2).fleet[0];
+  const step={orderId:1,phase:'assigned',since:before.lastSeen,east:-315,north:155};
+  assert.throws(()=>s.move(2,{...step,east:5000}),/inválido/);
+  assert.throws(()=>s.move(2,{...step,orderId:2}),/cambió/);
+  s.move(2,step);
+  const rider=s.track('LAB-0001').rider;
+  assert.ok(rider.lng<before.lng && rider.lat>before.lat);
+  assert.throws(()=>s.move(2,step),/cambió/);
+  s.collect(1,2,1);
+  const {fleet:[d],orders:[o]}=s.snapshot(2);
+  assert.equal(d.lat,o.stops[0].lat);
+  assert.equal(d.lng,o.stops[0].lng);
+  s.advance(1,2,'on_the_way');
+  s.advance(1,2,'delivered');
+  const closed=s.snapshot(2).orders[0];
+  assert.equal(closed.address,null);
+  assert.equal(closed.destination,null);
+  assert.equal(s.track('LAB-0001').rider,null);
+});
