@@ -263,3 +263,7 @@ body.lab-active #notice{display:none}
   .lab-commerce #labBody .lab-tip{line-height:1.4;margin:8px 0}
   .lab-commerce #labBody .lab-chips{margin:7px 0}
 }
+/* Botones de acción de 44 px o más, también en celular. El tirador del panel conserva su raya pero se toca en 44 px. */
+#labDesk .lab-add,#labDesk .lab-close,#labDesk .lab-secondary,.lab-sound,#labDesk .lab-choice,#labOrder,#labStrip button,header .actions button,#map .switch button,#map #buildings{min-height:44px}
+#labHandle span{margin:20px auto}
+@media(max-width:760px){#labHandle{height:44px;align-items:center}}
