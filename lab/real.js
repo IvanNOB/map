@@ -66,7 +66,8 @@ export async function fetchRealOrders({ url, key, now = Date.now, fetcher = fetc
   });
   const res = await fetcher(url.replace(/\/$/, '') + '/rest/v1/pedidos?' + query, {
     method: 'GET',
-    headers: { apikey: key, Authorization: 'Bearer ' + key, Accept: 'application/json' },
+    // Las claves nuevas (sb_secret_) van solo en apikey; la antigua service_role también en Authorization.
+    headers: { apikey: key, ...(key.startsWith('eyJ') ? { Authorization: 'Bearer ' + key } : {}), Accept: 'application/json' },
   });
   if (!res.ok) throw new Error('La tienda respondió ' + res.status + ' al leer pedidos.');
   const rows = await res.json();

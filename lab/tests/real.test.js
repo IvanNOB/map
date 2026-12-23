@@ -37,6 +37,8 @@ test('La lectura de la tienda es solo GET y solo pedidos activos de las últimas
     fetcher: async (url, opt) => { seen = { url, opt }; return { ok: true, json: async () => [pedido('GH-1')] }; } });
   assert.equal(rows.length, 1);
   assert.equal(seen.opt.method, 'GET');
+  assert.equal(seen.opt.headers.apikey, 'k');
+  assert.equal(seen.opt.headers.Authorization, undefined);
   assert.match(seen.url, /\/rest\/v1\/pedidos\?/);
   assert.match(decodeURIComponent(seen.url), /estado=in\.\(recibido,preparando,listo\)/);
   assert.match(decodeURIComponent(seen.url), /creado_en=gte\.2026-12-21T00:00:00\.000Z/);

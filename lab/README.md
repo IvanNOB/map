@@ -28,6 +28,8 @@ Para volver al laboratorio sin tienda, detén el servidor y ejecuta `Remove-Item
 
 ## Central con pedidos reales (copia)
 
+En Windows basta con abrir **Abrir central.bat** (en la raíz). La primera vez pide la clave secreta de Supabase y la guarda cifrada con tu usuario de Windows en `lab/.local/`. Para cambiarla: `"Abrir central.bat" -nuevaclave`.
+
 La central puede leer los pedidos activos de la tienda (recibido, preparando y listo, de las últimas 48 horas) cada 20 segundos. Solo lee: ofrecer, recoger y entregar quedan en la copia de este computador y nunca cambian nada en la tienda. Los repartidores siguen siendo los de prueba hasta conectar la app real.
 
 ```powershell
