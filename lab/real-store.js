@@ -1,17 +1,8 @@
 // Copia de pedidos reales dentro de la base del laboratorio. Lo que pase aquí
 // (ofrecer, recoger, entregar) queda en la copia y nunca vuelve a la tienda.
 import { LabError } from './engine.js';
-import { readFileSync } from 'node:fs';
 import { normalize } from './real.js';
 import { ubicacionDeEnlace } from './google-maps.js';
-
-// Puntos de Google Maps de los locales aliados (lab/locales.json).
-export function localesConocidos() {
-  try {
-    const j = JSON.parse(readFileSync(new URL('./locales.json', import.meta.url), 'utf8'));
-    return Object.entries(j).filter(([k, v]) => !k.startsWith('_') && v && inTown(v.lat, v.lng));
-  } catch { return []; }
-}
 
 const TABLES = `
 CREATE TABLE IF NOT EXISTS lab_real (
@@ -25,7 +16,8 @@ CREATE TABLE IF NOT EXISTS lab_pins (
 // Casco urbano y alrededores de Cartagena del Chairá.
 export const inTown = (lat, lng) => lat > 1.29 && lat < 1.38 && lng > -74.89 && lng < -74.80;
 
-export function attachReal(store, db, now = Date.now) {
+// locales: [[id,{name,lat,lng}]] ya conocidos (Google Maps o guardados). onPin avisa cada local ubicado a mano.
+export function attachReal(store, db, now = Date.now, { locales = [], onPin = () => {} } = {}) {
   db.exec(TABLES);
   const one = (sql, ...v) => db.prepare(sql).get(...v);
   const rows = (sql, ...v) => db.prepare(sql).all(...v);
@@ -107,6 +99,7 @@ export function attachReal(store, db, now = Date.now) {
       if (!name) throw new LabError('Ningún pedido abierto usa ese local.', 404);
       put('INSERT INTO lab_pins(shop,name,lat,lng) VALUES(?,?,?,?) ON CONFLICT(shop) DO UPDATE SET lat=excluded.lat,lng=excluded.lng', shop, name, lat, lng);
       restop(shop, name);
+      onPin(shop, name, lat, lng);
       return { shop, lat, lng };
     });
   }
@@ -114,7 +107,8 @@ export function attachReal(store, db, now = Date.now) {
   // Los locales con ficha en Google Maps quedan ubicados desde el arranque.
   // Un punto que ya se ajustó a mano en la central no se pisa.
   atomic(() => {
-    for (const [shop, v] of localesConocidos()) {
+    for (const [shop, v] of locales) {
+      if (!v || !inTown(v.lat, v.lng)) continue;
       if (one('SELECT 1 FROM lab_pins WHERE shop=?', shop)) continue;
       put('INSERT INTO lab_pins(shop,name,lat,lng) VALUES(?,?,?,?)', shop, v.name, v.lat, v.lng);
       restop(shop, v.name);

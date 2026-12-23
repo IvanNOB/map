@@ -8,9 +8,9 @@ const read=file=>readFileSync(new URL(file,import.meta.url),'utf8');
 // These pure ES modules only use named exports and single-line imports.
 // Bundle just the shared domain rules. Node, fetch and filesystem adapters
 // stay out of the mobile database, and no network loader is required.
-function pureModule(file){
+export function pureModule(file){
   const source=read(file).replace(/^import \{[^}]+\} from '[^']+';$/gm,'')
-    .replace(/^export (?=(const|function|class) )/gm,'');
+    .replace(/^export (?=(const|function|class|async function) )/gm,'');
   if(/^\s*(import|export)\b/m.test(source)) throw Error('Módulo incompatible con la edición portátil: '+file);
   return source;
 }

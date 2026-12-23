@@ -2,6 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { existsSync, readFileSync } from 'node:fs';
 import { createLabStore } from './engine.js';
 import { attachReal } from './real-store.js';
+import { localesConocidos } from './locales.js';
 export { GPS_MAX_MS, OFFER_MS, statusNames, LabError } from './engine.js';
 
 export function openLab(filename = ':memory:', now = Date.now, examples = true) {
@@ -17,5 +18,5 @@ export function openLab(filename = ':memory:', now = Date.now, examples = true) 
     readFileSync(new URL('../db/schema.sql',import.meta.url),'utf8'),
     readFileSync(new URL('./schema.sql',import.meta.url),'utf8'),
   ].join('\n');
-  return attachReal(createLabStore(db,schema,now,examples),db,now);
+  return attachReal(createLabStore(db,schema,now,examples),db,now,{locales:localesConocidos()});
 }

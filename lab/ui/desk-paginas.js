@@ -5,15 +5,15 @@ function centralPage(o) {
   body.innerHTML=realCard(o)+routeCard(o)+metrics(o)+choices(o);
   const id=o.driverId||o.offer?.driverId;
   if(done(o))foot.innerHTML=control('new','Nuevo pedido','lab-primary');
-  else if(o.web&&!o.ready)foot.innerHTML=control('kitchen','Ver pedido en cocina'+symbol('arrow'),'lab-primary');
+  else if(o.web&&!o.ready)foot.innerHTML=control('kitchen','Ver pedido en cocina','lab-primary');
   else if(o.real?.shops.some(x=>!x.pinned)){const x=o.real.shops.find(x=>!x.pinned);foot.innerHTML=control('pin','Ubicar '+plain(x.name),'lab-primary',`data-shop="${plain(x.id)}" data-name="${plain(x.name)}"`)}
-  else if(id)foot.innerHTML=control('riderView',(o.offer?'Ver oferta de ':'Abrir reparto de ')+plain(chosenRider?.name)+symbol('arrow'),'lab-primary');
+  else if(id)foot.innerHTML=control('riderView',(o.offer?'Ver oferta de ':'Abrir reparto de ')+plain(chosenRider?.name),'lab-primary');
   else if(o.scenario==='recoger')foot.innerHTML=control(o.ready?'pickup':'ready',o.ready?'Confirmar retiro en local':'Marcar listo','lab-primary');
   else if(!chosenRider && needsSignal())foot.innerHTML=control('renew','Renovar GPS de prueba','lab-primary');
   else {
     const suggested=chosenRider?plain(chosenRider.name):'repartidor';
     foot.innerHTML=(!o.ready && chosenRider?control('ready','Solo marcar listo','lab-link'):'')+
-    (chosenRider?control(o.ready?'offer':'readyOffer',(o.ready?'Ofrecer a ':'Listo y ofrecer a ')+suggested+symbol('arrow'),'lab-primary'):
+    (chosenRider?control(o.ready?'offer':'readyOffer',(o.ready?'Ofrecer a ':'Listo y ofrecer a ')+suggested,'lab-primary'):
     control(o.ready?'driver':'ready',o.ready?'Revisar turnos':'Marcar listo','lab-primary'));
   }
 }
@@ -29,7 +29,7 @@ function driverPage(o) {
     body.innerHTML=(done(o)?`<div class="lab-success">${icon('check')}${o.code} entregado</div>`:'')+
       `<p>${d.on?'Tu bandeja está al día. Aquí aparecerá la próxima oferta.':'Entra en turno para recibir una oferta de prueba.'}</p>`;
     foot.innerHTML=control(d.on?'move':'duty',d.on?'Actualizar GPS de prueba':'Entrar en turno','lab-primary');
-    if(shopEnabled&&done(o))foot.innerHTML=control('track','Ver entrega como cliente'+symbol('arrow'),'lab-primary');
+    if(shopEnabled&&done(o))foot.innerHTML=control('track','Ver entrega como cliente','lab-primary');
     return;
   }
   const pending=o.stops.find(s=>!s.collected);
@@ -42,10 +42,10 @@ function driverPage(o) {
     o.status==='picked_up'?control('depart','Iniciar entrega','lab-primary'):control('deliver','Confirmar entrega','lab-primary'));
   if(commerce&&!o.offer){
     const remaining=plan.legs[0]?.road?.total;
-    if(o.status==='picked_up')foot.innerHTML=control('depart','Iniciar entrega'+symbol('arrow'),'lab-primary');
+    if(o.status==='picked_up')foot.innerHTML=control('depart','Iniciar entrega','lab-primary');
     else if(movingTrip){
       foot.innerHTML=control('pauseRide','Pausar','lab-secondary')+
-        (shopEnabled?control('track','Ver como cliente'+symbol('arrow'),'lab-primary'):'<small>Recorriendo la ruta de prueba…</small>');
+        (shopEnabled?control('track','Ver como cliente','lab-primary'):'<small>Recorriendo la ruta de prueba…</small>');
     }else if(remaining>0){
       foot.innerHTML=control('move','Un paso','lab-secondary')+
         control('drive',icon('ride')+(pending?'Ir al local':'Ir a la entrega'),'lab-primary');
@@ -82,7 +82,7 @@ function trackPage(o) {
   foot.innerHTML=readOnly?'':offline?control('central','Volver al despacho','lab-secondary'):control('trackTab',icon('external')+'Abrir vista del cliente','lab-primary');
   if(shopEnabled){
     if(!o||done(o))foot.innerHTML=control('store','Volver a Servicios Ghost','lab-primary');
-    else if(o.driverId)foot.innerHTML=control('riderView','Volver al reparto'+symbol('arrow'),'lab-primary');
+    else if(o.driverId)foot.innerHTML=control('riderView','Volver al reparto','lab-primary');
     else if(o.web&&!o.ready)foot.innerHTML=control('kitchen','Ver pedido en cocina','lab-primary');
     else foot.innerHTML=control('central','Ver despacho','lab-primary');
     if(!offline&&o)foot.insertAdjacentHTML('beforeend',control('trackTab',icon('external'),'lab-secondary',accessible('Abrir seguimiento en otra pestaña')));

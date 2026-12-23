@@ -26,6 +26,15 @@ Para probar tres pestañas, abre [la bandeja de Sol](http://127.0.0.1:4331/?repa
 
 Para volver al laboratorio sin tienda, detén el servidor y ejecuta `Remove-Item Env:GHOST_LAB_SHOP` en esa consola.
 
+## Central en el navegador (servicioghost.es/central)
+
+Funciona sin computador prendido: se abre en el celular con la cuenta de administrador de la tienda.
+`node lab/cloud.js <mapa.html> central.enc` (con `GHOST_CENTRAL_LLAVE`) arma la central con el mapa privado y la cifra.
+El archivo cifrado va en `servicios-ghost/central/central.enc`; la llave está en la tabla `central_llave`, que solo leen
+administradores, y nunca en el repositorio. Las ubicaciones de los locales se guardan en `central_ubicaciones`.
+Cada celular guarda su propia copia del despacho. Los enlaces cortos de Google Maps (maps.app.goo.gl) no se pueden
+leer desde el navegador: se toca el punto en el mapa o se pega el enlace largo.
+
 ## Central con pedidos reales (copia)
 
 En Windows basta con abrir **Abrir central.bat** (en la raíz). La primera vez pide la clave secreta de Supabase y la guarda cifrada con tu usuario de Windows en `lab/.local/`. Para cambiarla: `"Abrir central.bat" -nuevaclave`.

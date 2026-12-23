@@ -12,3 +12,4 @@ db/data.sqlite-wal
 
 # Base sintética del laboratorio local
 /lab/.local/
+__pycache__/
