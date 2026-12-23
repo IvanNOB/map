@@ -54,8 +54,10 @@ async function leerClientes(){
 function estado(){
   const p=panel,ahora=Date.parse(p.ahora);
   const ocupados=new Set(p.pedidos.map(x=>x.servicio?.repartidor).filter(Boolean));
+  // El último punto del turno se conserva y se dibuja siempre; "vivo" dice si llegó hace menos de 90 segundos.
   const fleet=p.equipo.map(a=>({id:num(a.id),name:a.nombre,lat:a.punto?.lat??null,lng:a.punto?.lng??null,
-    status:ocupados.has(a.id)?'busy':'available',on:!!a.turno,fresh:!!a.punto,lastSeen:ahora,
+    status:ocupados.has(a.id)?'busy':'available',on:!!a.turno,fresh:!!a.punto,
+    vivo:!!a.punto?.hora&&ahora-Date.parse(a.punto.hora)<=90e3,lastSeen:a.punto?.hora?Date.parse(a.punto.hora):null,
     vinculado:!!a.vinculado,vence:a.vence,avisos:!!a.avisos}));
   const orders=p.pedidos.map(x=>{
     const s=x.servicio,etapa=s?.etapa,d=x.destino||{},r=clientes.get(String(x.codigo));

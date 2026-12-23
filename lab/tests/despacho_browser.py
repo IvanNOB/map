@@ -140,7 +140,12 @@ def main():
         revisar_celular(tab, 'equipo-invitacion', capturas)
 
         # El repartidor entra en turno con GPS desde su celular.
-        s['equipo'][0].update(vinculado=True, turno=True, punto={'lat': 1.3361, 'lng': -74.8437})
+        s['equipo'][0].update(vinculado=True, turno=True, punto={'lat': 1.3361, 'lng': -74.8437, 'hora': '2099-01-01T00:06:00Z'})
+        tab.click('[data-lab="equipoCopiar"]')
+        expect(tab.locator('#labBody')).to_contain_text('En turno · Ubicación de hace 4 min', timeout=8000)
+        expect(tab.locator('.lab-pin.alt')).to_contain_text('Repartidor Uno')
+        expect(tab.locator('.lab-pin.alt')).to_be_visible()
+        revisar_celular(tab, 'equipo-ubicacion', capturas)
         tab.click('#labNav [data-lab="central"]')
         elegir = body.locator('[data-lab="choose"]')
         expect(elegir).to_contain_text('Repartidor Uno', timeout=8000)

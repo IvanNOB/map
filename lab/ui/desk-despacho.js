@@ -18,10 +18,11 @@ if(despacho){
   };
   needsSignal=()=>false;
   const elegir=choices;
-  choices=o=>elegir(o).replace('GPS simulado',chosenRider?.fresh?'GPS en vivo':'Sin GPS reciente')
+  choices=o=>elegir(o).replace(/GPS (simulado|vencido)/,senal(chosenRider))
     .replace('Revisa los turnos y las ofertas abiertas.','Nadie en turno. Invita o avisa a un repartidor desde Equipo.');
   const central=centralPage;
   centralPage=o=>{
+    document.body.classList.remove('lab-equipo');
     central(o);
     head.querySelector('[data-lab="new"]')?.remove();
     if(!o){body.innerHTML='<p>Sin pedidos activos en la tienda. Los nuevos aparecen aquí solos.</p>';foot.innerHTML='';return}
@@ -32,8 +33,18 @@ if(despacho){
   paginasExtra.equipo=equipoPage;
 }
 
+// Hora de la última ubicación del repartidor, para la central.
+function senal(d){
+  if(!d?.lastSeen)return 'Sin ubicación todavía';
+  if(d.vivo)return 'Ubicación en vivo';
+  const min=Math.max(1,Math.round((state.now-d.lastSeen)/60000));
+  return min<60?'Ubicación de hace '+min+' min':'Ubicación de las '+new Date(d.lastSeen).toLocaleTimeString('es-CO',{timeZone:'America/Bogota',hour:'2-digit',minute:'2-digit'});
+}
 function equipoPage(){
   const r=despacho.resumen(),equipo=state.fleet;
+  document.body.classList.add('lab-equipo');
+  // En Equipo el mapa muestra a todos los que tienen ubicación en este turno.
+  layer.paint(layer.describe(null,null),equipo.filter(d=>d.lat!=null).map(d=>({...d,leg:true,location:d})),false);
   const enTurno=equipo.filter(d=>d.on).length;
   head.innerHTML=`<div class="lab-row"><h2>Equipo</h2>${control('equipoPausa',r.activo?'Pausar ofertas':'Reanudar ofertas','lab-add')}</div>
     <div class="lab-summary">${enTurno} en turno <i></i> ${equipo.length} en el equipo <i></i> ${r.entregados} entregados hoy</div>`;
@@ -43,7 +54,7 @@ function equipoPage(){
       <div class="lab-real-contact">${control('equipoCopiar','Copiar','lab-secondary')}
       <a class="lab-secondary" href="https://wa.me/?text=${encodeURIComponent('Tu enlace de reparto de Servicios Ghost: '+enlaceNuevo.enlace)}" target="_blank" rel="noopener">Enviar por WhatsApp</a></div></div>`:'';
   const filas=equipo.map(d=>{
-    const estado=d.status==='busy'?'En reparto':d.on?(d.fresh?'En turno · GPS en vivo':'En turno · sin GPS'):d.vinculado?'Fuera de turno':'Sin entrar todavía';
+    const estado=(d.status==='busy'?'En reparto · ':d.on?'En turno · ':'')+(d.on||d.status==='busy'?senal(d):d.vinculado?'Fuera de turno':'Sin entrar todavía');
     const retirar=retiroPedido===d.id?control('equipoRetirar','Confirmar retiro','lab-secondary',`data-id="${d.id}"`):control('equipoRetirar','Retirar','lab-link',`data-id="${d.id}"`);
     return `<div class="lab-equipo"><div><strong>${plain(d.name)}</strong><small>${estado}${d.avisos?' · avisos activos':''}</small></div>
       <div class="lab-row">${control('equipoRenovar','Nuevo enlace','lab-link',`data-id="${d.id}"`)}${retirar}</div></div>`;

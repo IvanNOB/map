@@ -195,6 +195,7 @@ body.lab-active #notice{display:none}
   .lab-pin svg,.lab-preview svg{width:17px;height:17px}
   .lab-pin:after{width:7px;height:7px;border-width:1px;margin:-5px 0 -5px}
   #labPins .alt{display:none}
+  body.lab-equipo #labPins .alt{display:flex}
   body.lab-active #map #toast{bottom:76px;max-width:93%;padding:9px}
 }
 @media(max-width:760px) and (max-height:830px){
