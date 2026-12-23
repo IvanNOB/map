@@ -90,3 +90,38 @@ test('Listo en la tienda se refleja; lo que deja de estar activo se cierra si na
     assert.equal(store.snapshot().orders.find(x => x.code === 'GH-C').status, 'pending');
   } finally { store.close(); }
 });
+
+import { coordenadasDe, esEnlaceGoogle, ubicacionDeEnlace } from '../google-maps.js';
+
+test('Los enlaces de Google Maps dan la ubicación del local y los demás se rechazan', async () => {
+  assert.deepEqual(coordenadasDe('https://www.google.com/maps/place/X/@1.33,-74.84,17z/data=!3m1!4b1!4m6!3m5!1s0x0:0x0!8m2!3d1.3341891!4d-74.8425531'), { lat: 1.3341891, lng: -74.8425531 });
+  assert.deepEqual(coordenadasDe('https://maps.google.com/?q=1.3329,-74.8410'), { lat: 1.3329, lng: -74.841 });
+  assert.equal(esEnlaceGoogle('https://maps.app.goo.gl/abc123'), true);
+  assert.equal(esEnlaceGoogle('https://evil.example/maps/@1.33,-74.84'), false);
+  assert.equal(esEnlaceGoogle('http://maps.app.goo.gl/abc123'), false);
+  const visitas = [];
+  const fetcher = async url => {
+    visitas.push(url);
+    if (url.includes('goo.gl')) return { ok: false, headers: new Map([['location', 'https://www.google.com/maps/place/Local/@1.335,-74.845,17z']]) };
+    throw new Error('no debería abrir ' + url);
+  };
+  assert.deepEqual(await ubicacionDeEnlace('https://maps.app.goo.gl/abc123', fetcher), { lat: 1.335, lng: -74.845 });
+  assert.equal(visitas.length, 1);
+  await assert.rejects(ubicacionDeEnlace('https://evil.example/x', fetcher), /enlace de Google Maps/);
+});
+
+test('Un local con ficha en Google Maps llega ubicado y se puede ubicar otro con su enlace', async () => {
+  const store = openLab(':memory:', Date.now, false);
+  try {
+    const tri = pedido('GH-TRI', 'listo', { items: [{ plato: 'Burger', cantidad: 1, restaurante: 'Tricarne', restaurante_id: 'tricarne' }] });
+    store.syncReal([tri, pedido('GH-OTRO')], barrios);
+    const o = store.snapshot().orders.find(x => x.code === 'GH-TRI');
+    assert.equal(o.stops[0].label, 'Tricarne');
+    assert.ok(Math.abs(o.stops[0].lat - 1.3341891) < 1e-6);
+    assert.ok(o.candidates.length > 0, 'se puede ofrecer de una vez');
+    const fetcher = async () => ({ ok: false, headers: new Map([['location', 'https://www.google.com/maps/@1.3345,-74.8441,18z']]) });
+    await store.pinShopLink('local-prueba', 'https://maps.app.goo.gl/xyz', fetcher);
+    assert.equal(store.snapshot().orders.find(x => x.code === 'GH-OTRO').stops[0].label, 'Local Prueba');
+    await assert.rejects(store.pinShopLink('local-prueba', 'https://otro.sitio/mapa'), /Google Maps/);
+  } finally { store.close(); }
+});

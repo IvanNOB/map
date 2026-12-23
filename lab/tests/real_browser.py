@@ -55,6 +55,8 @@ def main():
             expect(tab.locator('#labOrder')).to_contain_text('GH-PRUEBA1', timeout=20000)
             body = tab.locator('#labBody')
             expect(body).to_contain_text('Falta ubicar en el mapa: Local de Prueba')
+            expect(body.locator('input[name=gmaps]')).to_be_visible()
+            assert body.locator('input[name=gmaps]').bounding_box()['height'] >= 44
             expect(body).to_contain_text('Cliente Uno')
             expect(body.locator('a[href="tel:+573000000000"]')).to_be_visible()
             expect(body.locator('a[href^="https://wa.me/573000000000"]')).to_be_visible()

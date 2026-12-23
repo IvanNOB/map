@@ -1,0 +1,16 @@
+{
+  "_nota": "Ubicación de los locales aliados según su ficha de Google Maps (consultada el 23 de diciembre de 2026). La central los usa como punto de recogida. Si un local se mudó, ubícalo de nuevo desde la central.",
+  "lucarnes": { "name": "Piqueteadero Lucarnes", "lat": 1.3324041, "lng": -74.8462896, "direccion": "Cra. 10 #3-26", "place_id": "ChIJ9c5F9LjxI44RxIhtM_hzpXs" },
+  "tricarne": { "name": "Tricarne", "lat": 1.3341891, "lng": -74.8425531, "direccion": "Cra. 5 #3-59", "place_id": "ChIJGVybfYDxI44RinZ3BgJZqhk" },
+  "delicias-de-wily": { "name": "Las Delicias de Wily", "lat": 1.3352892, "lng": -74.8470065, "direccion": "Cl. 6 #9", "place_id": "ChIJrZJP95TwI44RzJasz-Z4T-M" },
+  "cakes-and-coffee": { "name": "Cakes and Coffee", "lat": 1.33371, "lng": -74.8422521, "direccion": "Cl. 3 #5-02", "place_id": "ChIJLZYxypPwI44RKuhWdiju9CI" },
+  "donatello": { "name": "Donatello", "lat": 1.3353966, "lng": -74.8427351, "direccion": "Cl. 6", "place_id": "ChIJ8a9rLs3xI44RV519XBLNOzo" },
+  "cr7-club": { "name": "CR7 Club", "lat": 1.3314754, "lng": -74.858703, "direccion": "Cl. 3A", "place_id": "ChIJLzPYF3vxI44Rn_nQTkNyeLQ" },
+  "kaitse-coffee": { "name": "Kaitse Coffee", "lat": 1.3323855, "lng": -74.8425211, "direccion": "Cra. 6 #1-76, Primavera", "place_id": "ChIJ10e0OR7xI44R_fnQUMk81cE" },
+  "doble-capricho": { "name": "Doble Capricho Antojos y Más", "lat": 1.333786, "lng": -74.8465499, "direccion": "Calle 5 #9-36, Antioquia", "place_id": "ChIJ0-WwFADxI44R7BwQIi-JJFg" },
+  "establo": { "name": "Establo", "lat": 1.3355649, "lng": -74.8454217, "direccion": "Cl. 6 #7-26", "place_id": "ChIJuZTccgDxI44RZhqRLChRXPc" },
+  "barril-de-migue": { "name": "El Barril de Migue", "lat": 1.3352068, "lng": -74.842702, "direccion": "", "place_id": "ChIJX2qahPbxI44RH-um7UvC5Cs" },
+  "obleas-y-mas": { "name": "Obleas & Más", "lat": 1.3329113, "lng": -74.8410838, "direccion": "Cra. 4 #1-67", "place_id": "ChIJMfZNXADxI44R_-LcOgFAUXQ" },
+  "atemporal": { "name": "Atemporal Coffee", "lat": 1.3316911, "lng": -74.8573486, "direccion": "Entrada Finca Ecoturística Tayaru", "place_id": "ChIJ1-oAlAbxI44Re4ZEiG9TQb8" },
+  "granizados-dbarrio": { "name": "Granizados D’Barrio", "lat": 1.3342344, "lng": -74.8390191, "direccion": "Cl. 2 #16-17", "place_id": "ChIJqfApdpLwI44R4aWcnasvapE" }
+}

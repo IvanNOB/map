@@ -41,6 +41,8 @@ node lab/server.js --port=4327
 
 - Sin `--memory` la copia se guarda en `lab/.local/ghost-map-v3-real.sqlite`, así los locales ubicados no se pierden al reiniciar.
 - La clave solo va en esa consola. No la escribas en archivos del repositorio ni la compartas.
+- Los locales con ficha en Google Maps ya vienen ubicados desde `lab/locales.json` (13 de 23 el 23 de diciembre). Un punto ajustado a mano en la central no se pisa.
+- Para los demás, pega el enlace de Google Maps del local (Compartir en su ficha) y toca **Usar enlace**. Solo se aceptan enlaces de Google.
 - Un local que todavía no está en el mapa aparece con **Ubicar**: tócalo y luego toca el punto del local. Queda guardado para los próximos pedidos.
 - La entrega se ubica en el centro del barrio que escribió el cliente cuando coincide con un barrio del mapa, marcada como aproximada. Si no coincide, se usa la dirección escrita.
 - Un pedido que deja de estar activo en la tienda se cierra en la copia si nadie lo había tomado.

@@ -1,7 +1,17 @@
 // Copia de pedidos reales dentro de la base del laboratorio. Lo que pase aquí
 // (ofrecer, recoger, entregar) queda en la copia y nunca vuelve a la tienda.
 import { LabError } from './engine.js';
+import { readFileSync } from 'node:fs';
 import { normalize } from './real.js';
+import { ubicacionDeEnlace } from './google-maps.js';
+
+// Puntos de Google Maps de los locales aliados (lab/locales.json).
+export function localesConocidos() {
+  try {
+    const j = JSON.parse(readFileSync(new URL('./locales.json', import.meta.url), 'utf8'));
+    return Object.entries(j).filter(([k, v]) => !k.startsWith('_') && v && inTown(v.lat, v.lng));
+  } catch { return []; }
+}
 
 const TABLES = `
 CREATE TABLE IF NOT EXISTS lab_real (
@@ -71,29 +81,45 @@ export function attachReal(store, db, now = Date.now) {
     });
   }
 
+  // Pone las paradas de los pedidos abiertos que usan ese local.
+  function restop(shop, name) {
+    const owners = rows("SELECT r.order_id id,r.data FROM lab_real r JOIN orders o ON o.id=r.order_id WHERE o.status='pending'");
+    for (const o of owners) {
+      const shops = JSON.parse(o.data).shops;
+      if (!shops.some(s => s.id === shop)) continue;
+      put('DELETE FROM lab_stops WHERE order_id=?', o.id);
+      const all = pins();
+      const pinned = shops.filter(s => all[s.id]);
+      pinned.forEach((s, i) => put('INSERT INTO lab_stops(order_id,position,label,lat,lng) VALUES(?,?,?,?,?)', o.id, i + 1, s.name, all[s.id].lat, all[s.id].lng));
+      const first = all[pinned[0].id];
+      put('UPDATE orders SET pickup_lat=?,pickup_lng=? WHERE id=?', first.lat, first.lng, o.id);
+      event(o.id, 'pin', name + ' quedó ubicado en el mapa.');
+    }
+  }
+
   function pin(shop, lat, lng) {
     if (typeof shop !== 'string' || !/^[a-z0-9-]{1,60}$/.test(shop)) throw new LabError('Local inválido.', 400);
     if (!Number.isFinite(lat) || !Number.isFinite(lng) || !inTown(lat, lng)) throw new LabError('Elige un punto en Cartagena del Chairá.', 400);
     return atomic(() => {
-      const owners = rows("SELECT r.order_id id,r.data FROM lab_real r JOIN orders o ON o.id=r.order_id WHERE o.status='pending'");
+      const owners = rows("SELECT r.data FROM lab_real r JOIN orders o ON o.id=r.order_id WHERE o.status='pending'");
       const name = owners.map(o => JSON.parse(o.data).shops.find(s => s.id === shop)?.name).find(Boolean)
         ?? one('SELECT name FROM lab_pins WHERE shop=?', shop)?.name;
       if (!name) throw new LabError('Ningún pedido abierto usa ese local.', 404);
       put('INSERT INTO lab_pins(shop,name,lat,lng) VALUES(?,?,?,?) ON CONFLICT(shop) DO UPDATE SET lat=excluded.lat,lng=excluded.lng', shop, name, lat, lng);
-      for (const o of owners) {
-        const shops = JSON.parse(o.data).shops;
-        if (!shops.some(s => s.id === shop)) continue;
-        put('DELETE FROM lab_stops WHERE order_id=?', o.id);
-        const all = pins();
-        const pinned = shops.filter(s => all[s.id]);
-        pinned.forEach((s, i) => put('INSERT INTO lab_stops(order_id,position,label,lat,lng) VALUES(?,?,?,?,?)', o.id, i + 1, s.name, all[s.id].lat, all[s.id].lng));
-        const first = all[pinned[0].id];
-        put('UPDATE orders SET pickup_lat=?,pickup_lng=? WHERE id=?', first.lat, first.lng, o.id);
-        event(o.id, 'pin', name + ' quedó ubicado en el mapa.');
-      }
+      restop(shop, name);
       return { shop, lat, lng };
     });
   }
+
+  // Los locales con ficha en Google Maps quedan ubicados desde el arranque.
+  // Un punto que ya se ajustó a mano en la central no se pisa.
+  atomic(() => {
+    for (const [shop, v] of localesConocidos()) {
+      if (one('SELECT 1 FROM lab_pins WHERE shop=?', shop)) continue;
+      put('INSERT INTO lab_pins(shop,name,lat,lng) VALUES(?,?,?,?)', shop, v.name, v.lat, v.lng);
+      restop(shop, v.name);
+    }
+  });
 
   // Un pedido real se ofrece solo cuando todos sus locales están en el mapa.
   function needsPins(id) {
@@ -126,6 +152,11 @@ export function attachReal(store, db, now = Date.now) {
     snapshot,
     syncReal: sync,
     pinShop: pin,
+    pinShopLink: async (shop, url, fetcher) => {
+      let p;
+      try { p = await ubicacionDeEnlace(url, fetcher); } catch (e) { throw new LabError(e.message, 400); }
+      return pin(shop, p.lat, p.lng);
+    },
     offer: (id, d = null) => { needsPins(id); return store.offer(id, d); },
     readyAndOffer: (id, d) => { needsPins(id); return store.readyAndOffer(id, d); },
   };

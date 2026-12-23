@@ -81,7 +81,7 @@ export function makeServer(store, originalMap = null) {
       if (req.method==='GET' && url.pathname==='/api/lab/state') return respond(res,200,store.snapshot(session.driverId));
       if (req.method!=='POST' || url.pathname==='/api/lab/state') throw new LabError('Método no admitido.',405);
       const p = await readJSON(req);
-      return respond(res,200,labAction(store,session,p,url.pathname==='/api/lab/ghosty'));
+      return respond(res,200,await labAction(store,session,p,url.pathname==='/api/lab/ghosty'));
     } catch (error) {
       return respond(res,error instanceof LabError?error.status:500,{error:error instanceof LabError?error.message:'Error interno del laboratorio.'});
     }

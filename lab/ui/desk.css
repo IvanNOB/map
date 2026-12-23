@@ -279,3 +279,4 @@ body.lab-active #notice{display:none}
 #labDesk .lab-real-money{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0}
 #labDesk .lab-real-money dt{color:#9aa3ad;font-size:12px}#labDesk .lab-real-money dd{margin:0;font-weight:600}
 #labDesk .lab-real-notes{margin:0;color:#ffda82}
+#labDesk .lab-real-link{display:flex;gap:8px}#labDesk .lab-real-link input{flex:1;min-width:0;min-height:44px;border:1px solid #39404b;border-radius:10px;background:#151a21;color:#e5e8f0;padding:0 10px;font:inherit;font-size:14px}
