@@ -131,7 +131,7 @@ export function createLabStore(db, schema, now = Date.now, examples = true) {
   }
   function candidates(id, preview = false) {
     const o = job(id);
-    if (o.status !== 'pending' || (!o.ready && !preview) || o.scenario === 'recoger') return [];
+    if (o.status !== 'pending' || (!o.ready && !preview) || o.scenario === 'recoger' || o.pickup_lat == null) return [];
     return rows("SELECT d.user_id id,u.name,d.lat,d.lng FROM drivers d JOIN users u ON u.id=d.user_id JOIN lab_duty s ON s.driver_id=d.user_id WHERE s.on_duty=1 AND s.gps_ms>=? AND d.status='available' AND NOT EXISTS(SELECT 1 FROM lab_offers f WHERE f.driver_id=d.user_id AND f.state='open' AND f.expires_ms>?)",
       now()-GPS_MAX_MS, now()).map(d => ({
         id:d.id, name:d.name, meters: Math.round(1000*haversineDistance(d.lat,d.lng,o.pickup_lat,o.pickup_lng)),

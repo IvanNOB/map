@@ -15,6 +15,7 @@ const controlActions = {
   readyOffer: (s,p) => s.readyAndOffer(id(p.orderId),id(p.target)),
   refreshFleet: s => s.refreshFleet(),
   pickup: (s,p) => s.pickupByCustomer(id(p.orderId)),
+  pin: (s,p) => s.pinShop(p.shop,Number(p.lat),Number(p.lng)),
 };
 const driverActions = {
   respond: (s,p,d) => s.respond(id(p.offerId),d,p.decision),

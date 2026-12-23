@@ -4,6 +4,7 @@ import { mkdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { LabError, openLab } from './store.js';
+import { startRealSync } from './real-sync.js';
 import { labProfile, labAction } from './actions.js';
 import { loadOriginalMap, cartography } from './original-map.js';
 
@@ -99,9 +100,13 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const folder = new URL('./.local/',import.meta.url);
   if (!memory) mkdirSync(folder,{recursive:true});
   const originalMap = loadOriginalMap(process.env.GHOST_LAB_ORIGINAL_MAP,{shopRoot});
-  const store = openLab(memory?':memory:':fileURLToPath(new URL('ghost-map-v3.sqlite',folder)),Date.now,!shopRoot);
+  // Con GHOST_REAL_URL y GHOST_REAL_KEY la central copia los pedidos reales (solo lectura) en vez de los de ejemplo.
+  const real = process.env.GHOST_REAL_URL && process.env.GHOST_REAL_KEY;
+  if (real && shopRoot) throw new Error('El modo de pedidos reales no se mezcla con la tienda de ensayo.');
+  const store = openLab(memory?':memory:':fileURLToPath(new URL(real?'ghost-map-v3-real.sqlite':'ghost-map-v3.sqlite',folder)),Date.now,!shopRoot && !real);
   const server = makeServer(store,originalMap);
-  server.on('close',()=>store.close());
+  const stopReal = real ? startRealSync(store,originalMap,{url:process.env.GHOST_REAL_URL,key:process.env.GHOST_REAL_KEY}) : ()=>{};
+  server.on('close',()=>{ stopReal(); store.close(); });
   server.on('error',e=>{ console.error(e.message); store.close(); process.exitCode=1; });
   for (const signal of ['SIGINT','SIGTERM']) process.once(signal,()=>server.close());
   server.listen(port,'127.0.0.1',()=>console.log('Ghost Map LAB · http://127.0.0.1:'+server.address().port));

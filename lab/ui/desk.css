@@ -267,3 +267,15 @@ body.lab-active #notice{display:none}
 #labDesk .lab-add,#labDesk .lab-close,#labDesk .lab-secondary,.lab-sound,#labDesk .lab-choice,#labOrder,#labStrip button,header .actions button,#map .switch button,#map #buildings{min-height:44px}
 #labHandle span{margin:20px auto}
 @media(max-width:760px){#labHandle{height:44px;align-items:center}}
+/* Pedido real de la tienda: cliente, productos, cobro y locales por ubicar. */
+#labDesk .lab-real,#labDesk .lab-real-warn{border:1px solid #32373f;border-radius:12px;padding:12px;margin:0 0 12px;display:grid;gap:8px}
+#labDesk .lab-real-warn{border-color:#6d5732;background:#2a2418}
+#labDesk .lab-real-warn small,#labDesk .lab-real .lab-row small{color:#9aa3ad}
+#labDesk .lab-real-contact{display:flex;flex-wrap:wrap;gap:8px}
+#labDesk .lab-real-contact a{display:inline-flex;align-items:center;justify-content:center;flex:1;min-height:44px;border:1px solid #39404b;border-radius:10px;background:#1c2129;color:#e5e8f0;text-decoration:none;font-size:14px}
+#labDesk .lab-real-lines{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+#labDesk .lab-real-lines li{display:flex;justify-content:space-between;gap:8px}
+#labDesk .lab-real-lines small{color:#9aa3ad;text-align:right}
+#labDesk .lab-real-money{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0}
+#labDesk .lab-real-money dt{color:#9aa3ad;font-size:12px}#labDesk .lab-real-money dd{margin:0;font-weight:600}
+#labDesk .lab-real-notes{margin:0;color:#ffda82}

@@ -33,7 +33,7 @@ export function loadOriginalMap(file,{offline = '',shopRoot}={}) {
   html=html.replace('function openPanel(on,pg=tab){', `function openPanel(on,pg=tab){
     if(on && ['dispatch','orders'].includes(pg) && window.openLabDesk){window.openLabDesk();return}`);
   const destinations={personal:coordinates(places.casa),regalo:coordinates(places.regalo)};
-  const bridge = ['desk-map','desk','desk-paginas'].map(name=>read('./ui/'+name+'.js')).join('\n')
+  const bridge = ['desk-map','desk-real','desk','desk-paginas'].map(name=>read('./ui/'+name+'.js')).join('\n')
     .replace('// LAB_STORE_ADAPTER',()=>'const mockDestinations='+JSON.stringify(destinations)+';\n'+read('./ui/shop-bridge.js'));
   insert('window.syncOps=()=>{refreshPlan();heatList();refreshDraft()};', '\n;(()=>{\n'+bridge+'\n})();\n');
   return html;

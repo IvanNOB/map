@@ -2,10 +2,11 @@ function centralPage(o) {
   head.innerHTML=`<div class="lab-row"><h2>Despacho</h2>${control('new',icon('plus')+'Pedido','lab-add',accessible('Nuevo pedido'))}</div>
     <div class="lab-summary">${state.orders.filter(x=>!done(x)).length} en curso <i></i> ${state.orders.filter(done).length} entregados <i></i> ${state.fleet.filter(d=>d.on&&d.fresh).length} en turno con GPS</div>${menu(o)}`;
   if(!o){body.innerHTML='<p>Crea tu primer pedido de prueba.</p>';foot.innerHTML=shopEnabled?control('store','Abrir Servicios Ghost','lab-primary'):'';return}
-  body.innerHTML=routeCard(o)+metrics(o)+choices(o);
+  body.innerHTML=realCard(o)+routeCard(o)+metrics(o)+choices(o);
   const id=o.driverId||o.offer?.driverId;
   if(done(o))foot.innerHTML=control('new','Nuevo pedido','lab-primary');
   else if(o.web&&!o.ready)foot.innerHTML=control('kitchen','Ver pedido en cocina'+symbol('arrow'),'lab-primary');
+  else if(o.real?.shops.some(x=>!x.pinned)){const x=o.real.shops.find(x=>!x.pinned);foot.innerHTML=control('pin','Ubicar '+plain(x.name),'lab-primary',`data-shop="${plain(x.id)}" data-name="${plain(x.name)}"`)}
   else if(id)foot.innerHTML=control('riderView',(o.offer?'Ver oferta de ':'Abrir reparto de ')+plain(chosenRider?.name)+symbol('arrow'),'lab-primary');
   else if(o.scenario==='recoger')foot.innerHTML=control(o.ready?'pickup':'ready',o.ready?'Confirmar retiro en local':'Marcar listo','lab-primary');
   else if(!chosenRider && needsSignal())foot.innerHTML=control('renew','Renovar GPS de prueba','lab-primary');
@@ -33,7 +34,7 @@ function driverPage(o) {
   }
   const pending=o.stops.find(s=>!s.collected);
   body.innerHTML=`<div class="lab-row lab-status"><strong>${o.code} · ${o.offer?'Nueva oferta':phase(o)}</strong>${o.offer?countdown(o.offer):''}</div>`+
-    routeCard(o)+metrics(o);
+    routeCard(o)+metrics(o)+(o.offer?'':realCard(o));
   if(o.offer)foot.innerHTML=control('decline','Devolver','lab-secondary')+
     (d.fresh?control('accept','Aceptar pedido','lab-primary'):control('move','Renovar GPS','lab-primary'));
   else foot.innerHTML=control('move',icon('pin')+(plan.legs[0]?.road?.total&&o.status!=='picked_up'?'Avanzar':'GPS'),'lab-secondary',accessible('Simular avance GPS'))+
@@ -231,6 +232,7 @@ desk.addEventListener('click',event=>{
     followingTrip=false;renderDesk();return;
   }
   if(action==='store'){showShop(true);return}
+  if(action==='pin'){pinShop(button);return}
   if(action==='prepare'){
     const to=button.dataset.state==='received'?'preparing':'ready';
     send({action:'kitchen',orderId:o.id,shop:button.dataset.shop,to}).then(result=>{

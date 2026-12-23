@@ -26,6 +26,24 @@ Para probar tres pestañas, abre [la bandeja de Sol](http://127.0.0.1:4331/?repa
 
 Para volver al laboratorio sin tienda, detén el servidor y ejecuta `Remove-Item Env:GHOST_LAB_SHOP` en esa consola.
 
+## Central con pedidos reales (copia)
+
+La central puede leer los pedidos activos de la tienda (recibido, preparando y listo, de las últimas 48 horas) cada 20 segundos. Solo lee: ofrecer, recoger y entregar quedan en la copia de este computador y nunca cambian nada en la tienda. Los repartidores siguen siendo los de prueba hasta conectar la app real.
+
+```powershell
+$env:GHOST_LAB_ORIGINAL_MAP = Join-Path $env:USERPROFILE 'Downloads\Mapa-Cartagena-del-Chaira.html'
+$env:GHOST_REAL_URL = 'https://pljbshoffskusdvjmidv.supabase.co'
+$env:GHOST_REAL_KEY = '<clave secreta de Supabase: Project Settings > API Keys>'
+node lab/server.js --port=4327
+```
+
+- Sin `--memory` la copia se guarda en `lab/.local/ghost-map-v3-real.sqlite`, así los locales ubicados no se pierden al reiniciar.
+- La clave solo va en esa consola. No la escribas en archivos del repositorio ni la compartas.
+- Un local que todavía no está en el mapa aparece con **Ubicar**: tócalo y luego toca el punto del local. Queda guardado para los próximos pedidos.
+- La entrega se ubica en el centro del barrio que escribió el cliente cuando coincide con un barrio del mapa, marcada como aproximada. Si no coincide, se usa la dirección escrita.
+- Un pedido que deja de estar activo en la tienda se cierra en la copia si nadie lo había tomado.
+- Prueba: `python3 lab/tests/real_browser.py` usa una tienda falsa con datos inventados y comprueba que la tienda solo recibe lecturas.
+
 ## Abrir la central con el mapa original
 
 Usa Node.js 24 o superior. En PowerShell, desde la raíz del repositorio, ejecuta lo siguiente.
