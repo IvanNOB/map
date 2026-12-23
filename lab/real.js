@@ -54,12 +54,12 @@ export function normalize(p, barrios = [], pins = {}) {
   };
 }
 
-export async function fetchRealOrders({ url, key, now = Date.now, fetcher = fetch }) {
+export async function fetchRealOrders({ url, key, now = Date.now, fetcher = fetch, estados = ACTIVE }) {
   if (!url || !key) throw new Error('Faltan GHOST_REAL_URL y GHOST_REAL_KEY.');
   const since = new Date(now() - HOURS * 3600e3).toISOString();
   const query = new URLSearchParams({
     select: 'codigo,estado,cliente,items,total,creado_en',
-    estado: 'in.(' + ACTIVE.join(',') + ')',
+    estado: 'in.(' + estados.join(',') + ')',
     creado_en: 'gte.' + since,
     order: 'creado_en.asc',
     limit: '60',

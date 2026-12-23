@@ -144,7 +144,7 @@ function renderDesk(refit=false) {
   const pins=candidates.map(d=>({...d,location:state.fleet.find(r=>r.id===d.id)}));
   layer.paint(plan,pins,refit||key!==viewKey);
   const previousKey=viewKey;viewKey=key;
-  ({central:centralPage,kitchen:kitchenPage,driver:driverPage,track:trackPage,ghosty:ghostPage})[followingTrip?'track':page](o);
+  ({central:centralPage,kitchen:kitchenPage,driver:driverPage,track:trackPage,ghosty:ghostPage,...paginasExtra})[followingTrip?'track':page](o);
   if(page!=='ghosty')body.scrollTop=previousKey===key?oldScroll:0;
   if(oldText && $('labChat'))$('labChat').querySelector('input').value=oldText;
   if(lastFocus?.closest('form')?.id==='labChat' && $('labChat'))$('labChat').querySelector('input').focus({preventScroll:true});
@@ -240,7 +240,7 @@ desk.addEventListener('click',event=>{
     });
     return;
   }
-  if(['central','driver','track','ghosty','kitchen'].includes(action)){
+  if(['central','driver','track','ghosty','kitchen','equipo'].includes(action)){
     if(action===page && !openForm){fold(false);layer.focusRoute();return}
     const destination=involved||state.orders.find(job=>job.offer)?.offer.driverId||riderId;
     switchDesk(action,action==='driver'?destination:riderId);return;

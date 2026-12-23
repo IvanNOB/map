@@ -11,6 +11,7 @@ const phases={pending:'En preparación',assigned:'Asignado',picked_up:'Recogido'
 let page=readOnly?'track':driverLink?'driver':'central';
 let riderId=driverLink?Number(params.get('repartidor')):1, chosenId=1, preferred=null;
 let state=null,plan=null,candidates=[],liveOrder=null,chosenRider=null;
+const paginasExtra={}; // vistas que agrega la central en vivo (desk-despacho)
 let token='',generation=0,busy=false,fetchSeq=0,signature='',serverOffset=0,viewKey='',receipt=null;
 let disconnected=false,alerted=0,audio=null,sound=false,openForm=false;
 const historyLines=[];

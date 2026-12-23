@@ -138,6 +138,7 @@ body.lab-active #notice{display:none}
   header .brand{gap:6px;font-size:16px}
   #labMode{font-size:0;gap:5px}
   #labMode:after{content:'LAB';font-size:11px;color:#f6cf75}
+  #labMode.en-vivo:after{content:'En vivo'}
   #labMode.lost:after{content:'Sin red';color:#ffad9c}
   #labMode:before{width:5px;height:5px}
   header #openOps span{display:inline;font-size:12px}
@@ -280,3 +281,12 @@ body.lab-active #notice{display:none}
 #labDesk .lab-real-money dt{color:#9aa3ad;font-size:12px}#labDesk .lab-real-money dd{margin:0;font-weight:600}
 #labDesk .lab-real-notes{margin:0;color:#ffda82}
 #labDesk .lab-real-link{display:flex;gap:8px}#labDesk .lab-real-link input{flex:1;min-width:0;min-height:44px;border:1px solid #39404b;border-radius:10px;background:#151a21;color:#e5e8f0;padding:0 10px;font:inherit;font-size:14px}
+/* Central en vivo: vista Equipo */
+#labDesk .lab-equipo{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #2a3039}
+#labDesk .lab-equipo>div:first-child{display:grid;gap:2px;min-width:0}
+#labDesk .lab-equipo small,#labDesk .lab-live{color:#a8b0bf;font-size:13px}
+#labDesk .lab-equipo .lab-link{min-height:44px;padding:0 6px}
+#labDesk .lab-enlace input,#labEquipo input{width:100%;min-height:44px;border-radius:10px;border:1px solid #39404b;background:#11151b;color:#e5e8f0;padding:0 12px;font-size:15px;box-sizing:border-box}
+#labEquipo{width:100%;gap:8px}
+#labEquipo input{flex:1;min-width:0}
+#labEquipo .lab-primary{flex:0 0 auto;padding:0 18px}

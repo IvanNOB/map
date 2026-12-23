@@ -10,16 +10,15 @@ import { pureModule } from './portable.js';
 
 const read = file => readFileSync(new URL(file, import.meta.url), 'utf8');
 export const SUPABASE = 'https://pljbshoffskusdvjmidv.supabase.co';
-const MODULOS = ['../src/utils.js', '../src/workflow.js', './fixtures.js', './menu.js', './engine.js', './ghosty.js',
-  './actions.js', './real.js', './google-maps.js', './real-store.js'];
+// En el navegador la central no lleva motor propio: todo pasa por el despacho compartido.
+const MODULOS = ['./real.js', './google-maps.js'];
 
 export function buildCloud(file) {
-  const schema = read('../db/schema.sql') + '\n' + read('./schema.sql');
   const rules = MODULOS.map(pureModule).join('\n');
-  const init = `(()=>{\n${rules}\nconst schema=${JSON.stringify(schema)};\n${read('./ui/cloud-store.js')}\n})();`;
+  const init = `(()=>{\n${rules}\n${read('./ui/cloud-despacho.js')}\n})();`;
   const script = code => '<script>' + code.replace(/<\/script/gi, '<\\/script') + '</script>';
   const csp = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; connect-src ${SUPABASE}; frame-src 'self'; form-action 'none'; base-uri 'none'">\n`;
-  const head = csp + '<!-- ' + read('../node_modules/sql.js/LICENSE') + ' -->\n' + script(read('../node_modules/sql.js/dist/sql-asm.js')) + script(init);
+  const head = csp + script(init);
   return loadOriginalMap(file, { offline: head });
 }
 
