@@ -2,7 +2,6 @@ import { readFileSync, writeFileSync, renameSync, existsSync } from "fs";
 import { fileURLToPath } from "url";
 import { dirname, join } from "path";
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
 
 const DATABASE_URL = process.env.DATABASE_URL;
 export const isPostgres = !!DATABASE_URL;
@@ -154,7 +153,7 @@ if (isPostgres) {
   const initSqlJs = (await import("sql.js")).default;
   const SQL = await initSqlJs();
 
-  const DB_PATH = process.env.DB_PATH || join(__dirname, "data.sqlite");
+  const DB_PATH = process.env.DB_PATH || join(dirname(fileURLToPath(import.meta.url)), "data.sqlite");
   const raw = existsSync(DB_PATH) ? new SQL.Database(readFileSync(DB_PATH)) : new SQL.Database();
 
   let dirty = false;
@@ -246,6 +245,14 @@ if (isPostgres) {
 /** Create tables and indexes. Call once at startup. */
 export async function init() {
   registerShutdownHandlers();
+  if (isPostgres && process.env.DB_SCHEMA_MANAGED_EXTERNALLY === "true") {
+    // The deployment role applies migrations. Verify the schema with runtime permissions.
+    await impl.get(`SELECT d.last_location_at, d.gps_accuracy, d.heading, o.restaurant_id,
+      e.captured_at, s.closed, h.hours, r.entry_key
+      FROM drivers d, orders o, location_events e, driver_location_sessions s,
+           restaurant_hours h, restaurant_entries r LIMIT 0`);
+    return;
+  }
   if (isPostgres) {
     await impl.exec(`
       CREATE TABLE IF NOT EXISTS users (
