@@ -53,7 +53,7 @@ config.assets={directory:"./static",binding:"ASSETS",run_worker_first:true,html_
 writeFileSync(resolve(out,"wrangler.ci.jsonc"),JSON.stringify(config));
 const source=readFileSync("tests/operations-e2e.mjs","utf8");
 const api=source.slice(source.indexOf("async function api("),source.indexOf("\ntry {\n  for(let attempt="))
-  .replace("const res=await fetch(","console.log('QA',body?'POST':'GET',path.split('?')[0].replace(/track.+/,'track')); const res=await fetch(")
+  .replace("const res = await fetch(","console.log('QA',body?'POST':'GET',path.split('?')[0].replace(/track.+/,'track')); const res=await fetch(")
   .replace("{method:body?", "{signal:AbortSignal.timeout(12000),method:body?");
 let test=source.slice(source.indexOf("  const login ="),source.indexOf("} finally {\n  child.kill"));
 assert.ok(api.length>100 && test.includes("PASS · pedido"));

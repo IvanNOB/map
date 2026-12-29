@@ -23,7 +23,21 @@ export class PanelTest extends DurableObject {
         !process.env.JWT_SECRET || process.env.JWT_SECRET.length<32) {
       return new Response(null,{status:503});
     }
-    this.mount ??= import("./.build/mount.mjs").then(module => module.mount());
+    if (!this.mount) console.log("QA iniciando entorno");
+    this.mount ??= import("./.build/mount.mjs").then(async module => {
+      console.log("QA módulos cargados");
+      const handle=module.mount();
+      console.log("QA servidor listo");
+      const {default:db}=await import("../../db/database.js");
+      try {
+        await db.get("SELECT 1");
+        console.log("QA conexión SQL lista");
+      } catch(e) {
+        console.error("QA SQL",e.code || e.name,String(e.message).replace(/postgres(ql)?:\S+/gi,"[base]").slice(0,130));
+        throw Error("PostgreSQL sin respuesta");
+      }
+      return handle;
+    });
     return (await this.mount)(request);
   }
 }

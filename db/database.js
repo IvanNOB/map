@@ -1,4 +1,5 @@
 import { readFileSync, writeFileSync, renameSync, existsSync } from "fs";
+import pg from "pg";
 import { fileURLToPath } from "url";
 import { dirname, join } from "path";
 
@@ -83,8 +84,7 @@ let impl;
 
 if (isPostgres) {
   // ─── PostgreSQL backend ────────────────────────────────────────────────────
-  const pg = await import("pg");
-  const { Pool } = pg.default;
+  const { Pool } = pg;
 
   const needSsl = /render\.com/.test(DATABASE_URL) || process.env.PGSSL === "true";
   const pool = new Pool({
