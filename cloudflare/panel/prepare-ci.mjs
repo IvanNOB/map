@@ -37,6 +37,7 @@ config.migrations[0].new_sqlite_classes=["PanelTest"];
 for(const sub of ["lib","encodings"]) {
   cpSync("node_modules/iconv-lite/"+sub, resolve(out,"iconv",sub), {recursive:true});
 }
+writeFileSync(resolve(out,"iconv/package.json"),JSON.stringify({type:"commonjs"}));
 config.alias={
   "iconv-lite":"./iconv/lib/index.js",
   "sql.js":"../forbidden.mjs","firebase-admin/app":"../forbidden.mjs",
