@@ -8,6 +8,15 @@ jobs:
   socket:
     runs-on: ubuntu-latest
     timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: ghost_ops_ci
+          POSTGRES_USER: ghost_test
+          POSTGRES_PASSWORD: test_local_only
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
     env:
       WRANGLER_SEND_METRICS: 'false'
     steps:
@@ -27,3 +36,12 @@ jobs:
         run: node cloudflare/panel/check-local.mjs
       - name: GPS local
         run: npm run test:gps
+
+      - name: Servidor de referencia con datos sintéticos
+        run: |
+          node tests/operations-e2e.mjs
+          npm run test:backup-local
+      - name: Panel completo sobre PostgreSQL efímero
+        run: |
+          node cloudflare/panel/prepare-ci.mjs
+          node cloudflare/panel/check-local.mjs panel

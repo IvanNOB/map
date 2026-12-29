@@ -13,6 +13,12 @@ import { sendWhatsApp } from "./whatsapp.js";
  */
 export default function createOrdersRouter(io) {
   const router = Router();
+  const manualOnly = process.env.GHOST_MANUAL_ONLY === "1";
+  if (manualOnly) {
+    router.post(["/:id/accept", "/:id/auto-assign"], requireAuth, (_req, res) => {
+      res.status(403).json({ error: "Solo la central puede asignar pedidos" });
+    });
+  }
 
   // ─── Helpers ───────────────────────────────────────────────────────────────
 
@@ -174,7 +180,7 @@ export default function createOrdersRouter(io) {
   // ─── Proof of delivery ──────────────────────────────────────────────────────
 
   // POST /api/orders/:id/proof - driver (own order) or admin uploads a photo (data URL)
-  router.post("/:id/proof", requireAuth, async (req, res) => {
+  router.post("/:id/proof", requireAuth, requireRole("admin", "driver"), async (req, res) => {
     const { image } = req.body || {};
     if (!image || typeof image !== "string" || !image.startsWith("data:image/")) {
       return res.status(400).json({ error: "Imagen invalida" });
@@ -197,7 +203,7 @@ export default function createOrdersRouter(io) {
   });
 
   // GET /api/orders/:id/proof - view proof (admin or assigned driver)
-  router.get("/:id/proof", requireAuth, async (req, res) => {
+  router.get("/:id/proof", requireAuth, requireRole("admin", "driver"), async (req, res) => {
     const order = await db.get("SELECT id, driver_id FROM orders WHERE id = ?", [req.params.id]);
     if (!order) return res.status(404).json({ error: "Orden no encontrada" });
     if (req.user.role === "driver" && order.driver_id !== req.user.id) {
@@ -214,6 +220,8 @@ export default function createOrdersRouter(io) {
     const order = await db.get("SELECT * FROM orders WHERE id = ?", [req.params.id]);
     if (!order) return res.status(404).json({ error: "Orden no encontrada" });
 
+    if (req.user.role === "restaurant" && order.restaurant_id !== req.user.id)
+      return res.status(403).json({error:"No autorizado"});
     // Drivers can only view their own assigned orders
     if (req.user.role === "driver" && order.driver_id !== req.user.id) {
       return res.status(403).json({ error: "No autorizado para esta orden" });
@@ -363,7 +371,7 @@ export default function createOrdersRouter(io) {
     if (initialDriver) {
       io.to(`driver:${initialDriver}`).emit("order:assigned",order);
       sendPush(initialDriver,{title:"Pedido asignado",body:order.code,url:"/driver.html"});
-    } else io.to("drivers").emit("order:available", order);
+    } else if (!manualOnly) io.to("drivers").emit("order:available", order);
 
     // Push to all admins
     db.all("SELECT id FROM users WHERE role = 'admin'").then((admins) => {
@@ -371,7 +379,7 @@ export default function createOrdersRouter(io) {
     }).catch(() => {});
 
     // Push to all online drivers
-    if (!initialDriver) db.all("SELECT user_id as id FROM drivers WHERE status = 'available'").then((onlineDrivers) => {
+    if (!manualOnly && !initialDriver) db.all("SELECT user_id as id FROM drivers WHERE status = 'available'").then((onlineDrivers) => {
       onlineDrivers.forEach((d) => sendPush(d.id, { title: "Nuevo pedido disponible!", body: order.code + " - " + (order.dropoff_address || "Aceptar para ver detalles"), url: "/driver.html" }));
     }).catch(() => {});
 

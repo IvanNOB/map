@@ -12,8 +12,9 @@ await new Promise(done=>probe.close(done));
 const env = { CI:"true", WRANGLER_SEND_METRICS:"false" };
 for (const k of ["PATH","Path","HOME","TMPDIR","TEMP","TMP","SystemRoot","USERPROFILE","APPDATA","LOCALAPPDATA"])
   if (process.env[k]) env[k]=process.env[k];
+const panel=process.argv[2]==="panel";
 const args = ["dev","--local","--ip","127.0.0.1","--port","8793",
-  "--config","cloudflare/panel/wrangler.lab.jsonc"];
+  "--config",panel?"cloudflare/panel/.build/wrangler.ci.jsonc":"cloudflare/panel/wrangler.lab.jsonc"];
 const worker = spawn(process.execPath,[resolve("node_modules/wrangler/bin/wrangler.js"),...args],
   {stdio:"inherit",env,detached:process.platform!=="win32"});
 const exit = once(worker,"exit");
@@ -28,7 +29,7 @@ try {
     await pause(250);
   }
   assert.ok(healthy,"motor de Cloudflare local no disponible");
-  const test=spawn(process.execPath,["--test","cloudflare/panel/workerd.test.mjs"],{stdio:"inherit",env});
+  const test=spawn(process.execPath,panel?["cloudflare/panel/.build/operations.mjs"]:["--test","cloudflare/panel/workerd.test.mjs"],{stdio:"inherit",env});
   assert.equal((await once(test,"exit"))[0],0);
 } finally {
   if(worker.exitCode===null) {

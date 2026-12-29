@@ -16,6 +16,7 @@ export async function getSettingsMap() {
   const rows = await db.all("SELECT key, value FROM settings");
   const map = { ...DEFAULTS };
   for (const r of rows) {
+    if (!Object.hasOwn(DEFAULTS, r.key)) continue;
     const def = DEFAULTS[r.key];
     map[r.key] = typeof def === "number" ? Number(r.value) : r.value;
   }

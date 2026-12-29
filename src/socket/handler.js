@@ -50,6 +50,7 @@ export function setupSocketHandlers(io) {
   io.on("connection", (socket) => {
     const user = socket.data.user;
     metrics.trackSocketConnection();
+    socket.once("disconnect", () => metrics.trackSocketDisconnect());
 
     // Tracking-only connections (unauthenticated customers)
     if (socket.data.trackingCode) {
@@ -170,12 +171,7 @@ export function setupSocketHandlers(io) {
       notifyAdmins(io, "driver_sos", { id: user.id, name: user.name });
     });
 
-    // ─── Disconnect ──────────────────────────────────────────────────────
-    socket.on("disconnect", () => {
-      metrics.trackSocketDisconnect();
-      // A transient socket disconnect is not an offline event; HTTP GPS fallback may still be active.
-      // The heartbeat timeout marks stale drivers offline.
-    });
+    // Una desconexión temporal no termina el turno del repartidor.
   });
 
   logger.info("Socket.IO handlers configured");

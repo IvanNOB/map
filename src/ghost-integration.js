@@ -187,12 +187,13 @@ async function crearOrden(io, o) {
   io.to("admins").emit("order:new", order);
   notifyAdmins(io, "order_new", order);
   logActivity(ACTOR, "order_created", "Pedido " + order.code + " recibido de Servicios Ghost");
-  io.to("drivers").emit("order:available", order);
+  const manualOnly = process.env.GHOST_MANUAL_ONLY === "1";
+  if (!manualOnly) io.to("drivers").emit("order:available", order);
   if (order.restaurant_id) io.to(`restaurant:${order.restaurant_id}`).emit("order:new", order);
   db.all("SELECT id FROM users WHERE role = 'admin'").then((admins) => {
     admins.forEach((a) => sendPush(a.id, { title: "Nuevo pedido (Servicios Ghost)", body: order.code + " - " + order.customer_name, url: "/" }));
   }).catch(() => {});
-  db.all("SELECT user_id as id FROM drivers WHERE status = 'available'").then((ds) => {
+  if (!manualOnly) db.all("SELECT user_id as id FROM drivers WHERE status = 'available'").then((ds) => {
     ds.forEach((d) => sendPush(d.id, { title: "Nuevo pedido disponible!", body: order.code + " - " + (order.dropoff_address || "Aceptar para ver detalles"), url: "/driver.html" }));
   }).catch(() => {});
 
