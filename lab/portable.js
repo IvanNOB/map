@@ -18,7 +18,7 @@ export function pureModule(file){
 export function buildPortable(file, shopRoot=process.env.GHOST_LAB_SHOP) {
   if(!file) throw Error('Indica la ruta del mapa original.');
   const schema=read('../db/schema.sql')+'\n'+read('./schema.sql');
-  const rules=['../src/utils.js','../src/workflow.js','./fixtures.js','./menu.js','./engine.js','./ghosty.js','./actions.js'].map(pureModule).join('\n');
+  const rules=['../src/utils.js','../src/workflow.js','./fixtures.js','./menu.js','./motor/base.js','./motor/pedidos.js','./motor/despacho.js','./motor/vista.js','./engine.js','./ghosty.js','./actions.js'].map(pureModule).join('\n');
   const sqlite=read('../node_modules/sql.js/dist/sql-asm.js');
   const license=read('../node_modules/sql.js/LICENSE');
   const init=`(()=>{\n${rules}\nconst examples=${!shopRoot},schema=${JSON.stringify(schema)};\n${read('./ui/portable-store.js')}\n})();`;

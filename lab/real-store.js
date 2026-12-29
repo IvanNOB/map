@@ -1,6 +1,6 @@
 // Copia de pedidos reales dentro de la base del laboratorio. Lo que pase aquí
 // (ofrecer, recoger, entregar) queda en la copia y nunca vuelve a la tienda.
-import { LabError } from './engine.js';
+import { LabError } from './motor/base.js';
 import { normalize } from './real.js';
 import { ubicacionDeEnlace } from './google-maps.js';
 

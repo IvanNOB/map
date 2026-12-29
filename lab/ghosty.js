@@ -1,4 +1,4 @@
-import { LabError, statusNames } from './engine.js';
+import { LabError, statusNames } from './motor/base.js';
 
 function normalize(value) {
   return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()

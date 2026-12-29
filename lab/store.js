@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { createLabStore } from './engine.js';
 import { attachReal } from './real-store.js';
 import { localesConocidos } from './locales.js';
-export { GPS_MAX_MS, OFFER_MS, statusNames, LabError } from './engine.js';
+export { GPS_MAX_MS, OFFER_MS, statusNames, LabError } from './motor/base.js';
 
 export function openLab(filename = ':memory:', now = Date.now, examples = true) {
   const applicationId = 0x47484c33;

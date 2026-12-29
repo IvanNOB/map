@@ -1,4 +1,4 @@
-import { LabError } from './engine.js';
+import { LabError } from './motor/base.js';
 import { riders } from './fixtures.js';
 import { askGhosty } from './ghosty.js';
 
