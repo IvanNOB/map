@@ -1,11 +1,23 @@
 // Genera la entrada del panel desde el servidor de esta misma revisión.
 // Falla si cambia el contrato. No copia .env, bases, claves, sesiones ni APK.
-import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync, cpSync } from "node:fs";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 import { resolve } from "node:path";
 const build=fileURLToPath(new URL("./.build/", import.meta.url));
 mkdirSync(build,{recursive:true});
+// Copia de compilación sin el inicializador SQLite top-level de Node.
+// Los módulos de autenticación y actividad se referencian entre sí.
+cpSync("src",resolve(build,"src"),{recursive:true,filter:path=>!path.split(/[\\/]/).some(n=>n.startsWith("."))});
+mkdirSync(resolve(build,"db"),{recursive:true});
+const db=readFileSync("db/database.js","utf8");
+const sqlite=db.indexOf("} else {\n  // ─── sql.js");
+const init=db.indexOf("/** Create tables and indexes.");
+assert.ok(sqlite>0 && init>sqlite);
+const postgres=db.slice(0,sqlite)+'} else {throw Error("PostgreSQL requerido");}\n'+db.slice(init);
+assert.ok(!postgres.includes('import("sql.js")'));
+writeFileSync(resolve(build,"db/database.js"),postgres);
+cpSync("db/backup-firestore.js",resolve(build,"db/backup-firestore.js"));
 const source=readFileSync(resolve("server.js"),"utf8");
 const between=(a,b)=>{
   const start=source.indexOf(a), end=source.indexOf(b,start+1);
@@ -15,7 +27,7 @@ const between=(a,b)=>{
 const imports=between('import express','const __dirname')
   .split("\n").filter(line=>line.startsWith("import ") &&
     !/createServer|import \{ Server |fileURLToPath|dirname|seedIfEmpty|startGhostyPolling|startCronJobs/.test(line))
-  .join("\n").replaceAll('from "./','from "../../../');
+  .join("\n");
 const routes=between('app.set("trust proxy"', '// ─── Health Check')
   .replace('app.use(express.static(join(__dirname, "public")));','');
 assert.ok(!routes.includes("express.static"));
@@ -24,6 +36,7 @@ assert.equal((routes.match(/app\.use\("\/api\//g)||[]).length,
 const code=[
   imports,
   'import { createHub } from "../hub.mjs";',
+  'export { db };',
   'export function mount() {',
   '  if (!isPostgres || process.env.GHOST_MANUAL_ONLY !== "1") throw Error("Configuración de flota incompleta");',
   '  const app=express();',

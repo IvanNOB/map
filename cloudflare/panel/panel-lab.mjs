@@ -28,7 +28,7 @@ export class PanelTest extends DurableObject {
       console.log("QA módulos cargados");
       const handle=module.mount();
       console.log("QA servidor listo");
-      const {default:db}=await import("../../db/database.js");
+      const db=module.db;
       try {
         await db.get("SELECT 1");
         console.log("QA conexión SQL lista");

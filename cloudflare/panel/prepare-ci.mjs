@@ -5,6 +5,12 @@ import { resolve } from "node:path";
 import { strict as assert } from "node:assert";
 
 assert.equal(process.env.GITHUB_ACTIONS,"true","solo se puede inicializar el servicio PostgreSQL nuevo de CI");
+// Diagnóstico local de inicialización de los módulos del bundle.
+for (const file of ["db/database.js","src/auth.js","src/config/metrics.js","src/activity.js","src/assistant.js","src/middleware/security.js","src/reports.js","src/push.js","src/ghosty/client-memory.js","db/backup-firestore.js","mount.mjs"]) {
+  const path=resolve("cloudflare/panel/.build",file);
+  const body=readFileSync(path,"utf8");
+  writeFileSync(path,'console.log("QA módulo '+file+'");\n'+body);
+}
 const database="postgres://ghost_test:test_local_only@127.0.0.1:5432/ghost_ops_ci";
 process.env.DATABASE_URL=database;
 process.env.JWT_SECRET=randomUUID();

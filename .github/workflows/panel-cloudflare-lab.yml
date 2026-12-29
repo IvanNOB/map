@@ -28,7 +28,7 @@ jobs:
           node-version: '22'
           package-manager-cache: false
       - name: Comprobar el adaptador sin dependencias
-        run: node --test cloudflare/panel/socket-pair.test.mjs
+        run: node --test cloudflare/panel/socket-pair.test.mjs cloudflare/panel/pages-gateway.test.mjs
       - name: Instalar en runner temporal
         run: |
           npm ci --ignore-scripts --no-fund --no-audit
