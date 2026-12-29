@@ -15,9 +15,11 @@ export default function createOrdersRouter(io) {
   const router = Router();
   const manualOnly = process.env.GHOST_MANUAL_ONLY === "1";
   if (manualOnly) {
-    router.post(["/:id/accept", "/:id/auto-assign"], requireAuth, (_req, res) => {
-      res.status(403).json({ error: "Solo la central puede asignar pedidos" });
-    });
+    for (const path of ["/:id/accept", "/:id/auto-assign"]) {
+      router.post(path, requireAuth, (_req, res) => {
+        res.status(403).json({ error: "Solo la central puede asignar pedidos" });
+      });
+    }
   }
 
   // ─── Helpers ───────────────────────────────────────────────────────────────

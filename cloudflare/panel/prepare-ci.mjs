@@ -57,7 +57,7 @@ mkdirSync(resolve(publicDir,"socket.io"),{recursive:true});
 cpSync("node_modules/socket.io/client-dist/socket.io.js",resolve(publicDir,"socket.io/socket.io.js"));
 config.assets={directory:"./static",binding:"ASSETS",run_worker_first:true,html_handling:"none"};
 writeFileSync(resolve(out,"wrangler.ci.jsonc"),JSON.stringify(config));
-const source=readFileSync("tests/operations-e2e.mjs","utf8");
+const source=readFileSync("tests/operations-e2e.mjs","utf8").replaceAll("\r\n","\n");
 const api=source.slice(source.indexOf("async function api("),source.indexOf("\ntry {\n  for(let attempt="))
   .replace("const res = await fetch(","console.log('QA',body?'POST':'GET',path.split('?')[0].replace(/track.+/,'track')); const res=await fetch(")
   .replace("{method:body?", "{signal:AbortSignal.timeout(12000),method:body?");

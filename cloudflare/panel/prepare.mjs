@@ -10,7 +10,7 @@ mkdirSync(build,{recursive:true});
 // Los módulos de autenticación y actividad se referencian entre sí.
 cpSync("src",resolve(build,"src"),{recursive:true,filter:path=>!path.split(/[\\/]/).some(n=>n.startsWith("."))});
 mkdirSync(resolve(build,"db"),{recursive:true});
-const db=readFileSync("db/database.js","utf8");
+const db=readFileSync("db/database.js","utf8").replaceAll("\r\n","\n");
 const sqlite=db.indexOf("} else {\n  // ─── sql.js");
 const init=db.indexOf("/** Create tables and indexes.");
 assert.ok(sqlite>0 && init>sqlite);
@@ -18,7 +18,7 @@ const postgres=db.slice(0,sqlite)+'} else {throw Error("PostgreSQL requerido");}
 assert.ok(!postgres.includes('import("sql.js")'));
 writeFileSync(resolve(build,"db/database.js"),postgres);
 cpSync("db/backup-firestore.js",resolve(build,"db/backup-firestore.js"));
-const source=readFileSync(resolve("server.js"),"utf8");
+const source=readFileSync(resolve("server.js"),"utf8").replaceAll("\r\n","\n");
 const between=(a,b)=>{
   const start=source.indexOf(a), end=source.indexOf(b,start+1);
   assert.ok(start>=0 && end>start,"estructura de server.js inesperada");
