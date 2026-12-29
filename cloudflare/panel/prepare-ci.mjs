@@ -32,7 +32,13 @@ config.name="ghost-operations-ci";
 config.main="../panel-lab.mjs";
 config.durable_objects.bindings[0].class_name="PanelTest";
 config.migrations[0].new_sqlite_classes=["PanelTest"];
+// iconv-lite 0.4.24 anula streams en su campo "browser". workerd sí
+// dispone de node:stream. Usar la implementación Node del paquete fijado.
+for(const sub of ["lib","encodings"]) {
+  cpSync("node_modules/iconv-lite/"+sub, resolve(out,"iconv",sub), {recursive:true});
+}
 config.alias={
+  "iconv-lite":"./iconv/lib/index.js",
   "sql.js":"../forbidden.mjs","firebase-admin/app":"../forbidden.mjs",
   "firebase-admin/firestore":"../forbidden.mjs",
   "pdfkit":"../../../node_modules/pdfkit/js/pdfkit.standalone.js"

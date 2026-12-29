@@ -16,16 +16,17 @@ jobs:
           POSTGRES_USER: ghost_test
           POSTGRES_PASSWORD: test_local_only
         ports: ['5432:5432']
-        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+        options: --health-cmd "pg_isready -U ghost_test -d ghost_ops_ci" --health-interval 5s --health-timeout 5s --health-retries 10
     env:
       WRANGLER_SEND_METRICS: 'false'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: '22'
+          package-manager-cache: false
       - name: Comprobar el adaptador sin dependencias
         run: node --test cloudflare/panel/socket-pair.test.mjs
       - name: Instalar en runner temporal
