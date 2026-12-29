@@ -1,0 +1,267 @@
+/*
+ * Servicio Ghost — capa visual sobria.
+ * Simplifica las capas anteriores sin alterar estructura, IDs o comportamiento.
+ */
+
+:root {
+  --ui-surface: var(--panel);
+  --ui-surface-2: var(--bg-alt);
+  --ui-surface-hover: var(--panel-hover);
+  --ui-line: var(--border);
+  --ui-text: var(--text);
+  --ui-muted: var(--text-muted);
+  --ui-gold: #d4af37;
+  --ui-gold-hover: #e0bf50;
+  --ui-gold-soft: rgba(212, 175, 55, 0.11);
+  --ui-shadow: 0 8px 22px rgba(0, 0, 0, 0.18);
+}
+
+#app {
+  color: var(--ui-text);
+}
+
+#app .content {
+  padding: 12px;
+  background: var(--bg);
+}
+
+/* Barra superior */
+#app .navbar {
+  min-height: 56px;
+  height: 56px;
+  padding: 0 16px;
+  gap: 12px;
+  background: var(--ui-surface);
+  border-bottom: 1px solid var(--ui-line);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+#app .navbar-brand {
+  color: var(--ui-text);
+  font-size: 0.98rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+#app .navbar-brand .brand-logo {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  box-shadow: none;
+}
+
+#app .navbar-tabs {
+  gap: 2px;
+  margin-left: 4px;
+}
+
+#app .navbar-tabs .tab-btn {
+  min-height: 36px;
+  padding: 0 11px;
+  color: var(--ui-muted);
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  box-shadow: none;
+  font-size: 0.78rem;
+}
+
+#app .navbar-tabs .tab-btn:hover {
+  color: var(--ui-text);
+  background: var(--ui-surface-hover);
+}
+
+#app .navbar-tabs .tab-btn.active {
+  color: var(--ui-text);
+  background: var(--ui-gold-soft);
+  box-shadow: inset 0 -2px 0 var(--ui-gold);
+}
+
+#app .navbar-right { gap: 7px; }
+#app .navbar-user { color: var(--ui-muted); }
+#app .navbar-link { color: var(--ui-muted); font-size: 0.76rem; }
+#app .navbar-link:hover { color: var(--ui-gold); }
+
+#app .icon-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border-color: var(--ui-line);
+  box-shadow: none;
+}
+
+#app .icon-btn:hover {
+  border-color: var(--ui-gold);
+  background: var(--ui-gold-soft);
+  transform: none;
+}
+
+#app .conn-indicator.online {
+  background: #35c96f;
+  box-shadow: 0 0 0 3px rgba(53, 201, 111, 0.12);
+}
+
+/* Consola de despacho: mapa al centro y paneles compactos. */
+#app .dispatch {
+  height: calc(100dvh - 80px);
+  gap: 10px;
+}
+
+#app .dispatch-side,
+#app .dispatch-chat {
+  min-height: 0;
+  padding: 12px;
+  border: 1px solid var(--ui-line);
+  border-radius: 11px;
+  background: var(--ui-surface);
+  box-shadow: none;
+  animation: none;
+}
+
+#app .dispatch-side {
+  width: clamp(320px, 23vw, 360px);
+  gap: 9px;
+}
+
+#app .dispatch-chat {
+  width: clamp(270px, 19vw, 300px);
+  gap: 8px;
+}
+
+#app .dispatch-side-head,
+#app .dispatch-chat-title {
+  min-height: 34px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--ui-line);
+}
+
+#app .dispatch-side-head h2,
+#app .dispatch-chat-title {
+  color: var(--ui-text);
+  font-size: 0.92rem;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+#app .dispatch-main {
+  min-width: 340px;
+  animation: none;
+}
+
+#app .dispatch-main .map-wrap {
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--ui-line);
+  border-radius: 11px;
+  box-shadow: var(--ui-shadow);
+}
+
+#app .dispatch-main .map-container {
+  height: 100%;
+  border: 0;
+  border-radius: 10px;
+}
+
+#app .dispatch-main .map-wrap::after { content: none; }
+
+/* Métricas secundarias */
+#app .dispatch-stats { gap: 6px; }
+
+#app .mini-stat {
+  min-height: 56px;
+  justify-content: center;
+  gap: 2px;
+  padding: 9px 10px;
+  overflow: visible;
+  border: 1px solid var(--ui-line);
+  border-radius: 9px;
+  background: var(--ui-surface-2);
+  box-shadow: none;
+}
+
+#app .mini-stat::before { content: none; }
+
+#app .mini-stat:hover {
+  border-color: var(--ui-line);
+  background: var(--ui-surface-hover);
+  box-shadow: none;
+  transform: none;
+}
+
+#app .mini-val {
+  font-size: 1.12rem;
+  font-weight: 750;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+
+#app .mini-lbl {
+  margin-top: 2px;
+  color: var(--ui-muted);
+  font-size: 0.65rem;
+  font-weight: 500;
+  opacity: 1;
+}
+
+/* Búsqueda y filtros */
+#app .search-box input {
+  min-height: 38px;
+  padding: 8px 12px 8px 34px;
+  color: var(--ui-text);
+  border: 1px solid var(--ui-line);
+  border-radius: 8px;
+  background: var(--ui-surface-2);
+  box-shadow: none;
+}
+
+#app .search-box input:focus {
+  border-color: var(--ui-gold);
+  background: var(--ui-surface-2);
+  box-shadow: 0 0 0 3px var(--ui-gold-soft);
+}
+
+#app .dispatch-filters {
+  flex-wrap: wrap;
+  gap: 5px;
+  overflow: visible;
+}
+
+#app .filter-btn {
+  min-height: 28px;
+  padding: 4px 8px;
+  color: var(--ui-muted);
+  border: 1px solid var(--ui-line);
+  border-radius: 7px;
+  background: transparent;
+  box-shadow: none;
+  font-size: 0.68rem;
+  font-weight: 550;
+}
+
+#app .filter-btn:hover {
+  color: var(--ui-text);
+  border-color: var(--ui-line);
+  background: var(--ui-surface-hover);
+}
+
+#app .filter-btn.active,
+#app .filter-btn.active:hover {
+  color: var(--ui-gold);
+  border-color: var(--ui-gold);
+  background: var(--ui-gold-soft);
+  box-shadow: none;
+}
+
+/* Lista y tarjetas de pedidos */
+#app .dispatch-side .orders-list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  gap: 7px;
+  padding: 1px 3px 3px 0;
+  overflow-y: auto;
+}
+

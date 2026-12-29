@@ -1,0 +1,263 @@
+#app .order-card {
+  width: 100%;
+  min-width: 0;
+  gap: 7px;
+  padding: 11px 12px;
+  border-top: 1px solid var(--ui-line);
+  border-right: 1px solid var(--ui-line);
+  border-bottom: 1px solid var(--ui-line);
+  border-radius: 9px;
+  background: var(--ui-surface-2);
+  box-shadow: none;
+}
+
+#app .order-card:hover {
+  border-top-color: var(--ui-line);
+  border-right-color: var(--ui-line);
+  border-bottom-color: var(--ui-line);
+  background: var(--ui-surface-hover);
+  box-shadow: none;
+  transform: none;
+}
+
+#app .order-card.selected {
+  border-color: var(--ui-gold);
+  box-shadow: none;
+}
+
+#app .order-code {
+  color: var(--ui-gold);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+#app .order-customer {
+  color: var(--ui-text);
+  font-size: 0.86rem;
+  font-weight: 650;
+}
+
+#app .order-addresses {
+  margin-top: 3px;
+  color: var(--ui-muted);
+  font-size: 0.77rem;
+  line-height: 1.45;
+}
+
+#app .order-meta {
+  gap: 5px 8px;
+  color: var(--ui-muted);
+  font-size: 0.71rem;
+  font-variant-numeric: tabular-nums;
+}
+
+#app .order-actions { gap: 5px; margin-top: 1px; }
+
+/* Estados: una señal suave más el punto existente. */
+#app .badge {
+  padding: 3px 7px;
+  border: 0;
+  border-radius: 999px;
+  box-shadow: none;
+  font-size: 0.62rem;
+  line-height: 1.2;
+}
+
+#app .badge-pending { color: #d9a91e; background: rgba(217, 169, 30, 0.12); }
+#app .badge-assigned { color: #5e97e6; background: rgba(59, 130, 246, 0.11); }
+#app .badge-picked_up { color: #e68035; background: rgba(249, 115, 22, 0.11); }
+#app .badge-on_the_way { color: #a976dc; background: rgba(168, 85, 247, 0.11); }
+#app .badge-delivered { color: #3fbd70; background: rgba(34, 197, 94, 0.11); }
+#app .badge-cancelled { color: #df5b60; background: rgba(239, 68, 68, 0.11); }
+
+/* Botones consistentes */
+#app .btn {
+  min-height: 36px;
+  padding: 7px 12px;
+  border-radius: 8px;
+  box-shadow: none;
+  font-size: 0.78rem;
+  font-weight: 650;
+}
+
+#app .btn-sm {
+  min-height: 32px;
+  padding: 5px 9px;
+  border-radius: 7px;
+  font-size: 0.72rem;
+}
+
+#app .btn:hover,
+#app .btn:active { transform: none; }
+
+#app .btn-primary {
+  color: #17130a;
+  border: 1px solid var(--ui-gold);
+  background: var(--ui-gold);
+  box-shadow: none;
+}
+
+#app .btn-primary:hover {
+  color: #17130a;
+  border-color: var(--ui-gold-hover);
+  background: var(--ui-gold-hover);
+  box-shadow: none;
+}
+
+#app .btn-outline {
+  color: var(--ui-text);
+  border: 1px solid var(--ui-line);
+  background: transparent;
+}
+
+#app .btn-outline:hover {
+  border-color: var(--ui-line);
+  background: var(--ui-surface-hover);
+}
+
+#app .btn-danger {
+  color: #fff;
+  background: #c9444b;
+  box-shadow: none;
+}
+
+#app .btn-danger:hover { background: #b7373e; box-shadow: none; }
+
+#app #btn-walkie-admin {
+  width: 34px;
+  min-width: 34px;
+  min-height: 34px;
+  padding: 0 !important;
+  border: 0;
+  border-radius: 8px !important;
+  background: #c9444b !important;
+  box-shadow: none;
+}
+
+/* Conductores sobre el mapa */
+#app .live-people {
+  top: 10px;
+  left: 10px;
+  width: 238px;
+  max-height: calc(100% - 20px);
+  border: 1px solid var(--ui-line);
+  border-radius: 10px;
+  background: var(--ui-surface);
+  box-shadow: 0 5px 16px rgba(0, 0, 0, 0.2);
+  backdrop-filter: blur(6px);
+}
+
+#app .live-people-head {
+  min-height: 42px;
+  padding: 7px 9px;
+  border-bottom: 1px solid var(--ui-line);
+  font-size: 0.76rem;
+}
+
+#app .live-count {
+  min-width: 22px;
+  padding: 2px 6px;
+  font-size: 0.67rem;
+  text-align: center;
+}
+
+#app .live-people-list { padding: 4px; }
+
+#app .live-person {
+  min-height: 42px;
+  padding: 6px 7px;
+  border-radius: 7px;
+}
+
+#app .live-person:hover {
+  background: var(--ui-surface-hover);
+  transform: none;
+}
+
+#app .live-name { color: var(--ui-text); font-size: 0.8rem; }
+#app .live-meta { color: var(--ui-muted); font-size: 0.7rem; }
+
+/* Controles de mapa discretos */
+#app .leaflet-bar {
+  overflow: hidden;
+  border: 1px solid var(--ui-line);
+  border-radius: 8px;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.16);
+}
+
+#app .leaflet-bar a {
+  color: var(--ui-text);
+  border-bottom-color: var(--ui-line);
+  background: var(--ui-surface);
+}
+
+#app .leaflet-bar a:hover {
+  color: var(--ui-gold);
+  background: var(--ui-surface-hover);
+}
+
+#app .driver-label.leaflet-tooltip,
+#app .place-tooltip.leaflet-tooltip {
+  color: var(--ui-text);
+  border: 1px solid var(--ui-line);
+  border-radius: 6px;
+  background: var(--ui-surface);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.18);
+  backdrop-filter: none;
+}
+
+/* Chat con menos contenedores y más espacio útil. */
+#app .dispatch-chat-title { margin-bottom: 0; }
+
+#app .dispatch-chat .chat-contacts {
+  gap: 5px;
+  padding: 0 0 2px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+#app .dispatch-chat .chat-contact {
+  min-height: 30px;
+  padding: 5px 8px;
+  color: var(--ui-muted);
+  border: 1px solid var(--ui-line);
+  border-radius: 7px;
+  background: transparent;
+  font-size: 0.71rem;
+}
+
+#app .dispatch-chat .chat-contact:hover {
+  color: var(--ui-text);
+  border-color: var(--ui-line);
+  background: var(--ui-surface-hover);
+}
+
+#app .dispatch-chat .chat-contact.active {
+  color: var(--ui-gold);
+  border-color: var(--ui-gold);
+  background: var(--ui-gold-soft);
+}
+
+#app .chat-panel {
+  border: 1px solid var(--ui-line);
+  border-radius: 9px;
+  background: var(--ui-surface-2);
+  box-shadow: none;
+}
+
+#app .chat-header {
+  min-height: 40px;
+  padding: 9px 11px;
+  color: var(--ui-text);
+  border-bottom: 1px solid var(--ui-line);
+  background: transparent;
+  font-size: 0.78rem;
+}
+
+#app .chat-messages {
+  gap: 7px;
+  padding: 10px;
+  background: transparent;
+}
+

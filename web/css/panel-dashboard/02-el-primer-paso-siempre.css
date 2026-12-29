@@ -1,0 +1,90 @@
+/* Cada paso entra con una transicion suave de alto+opacidad, sin bordes
+   duros entre bloques -- se siente como un solo formulario que crece. */
+.order-step {
+  max-height: 0;
+  opacity: 0;
+  overflow: hidden;
+  transform: translateY(-4px);
+  transition: max-height 0.35s ease, opacity 0.3s ease, transform 0.3s ease, margin 0.3s ease;
+  margin-top: 0;
+}
+.order-step[data-step="cliente"] {
+  /* El primer paso siempre esta visible, es el punto de partida */
+  max-height: none;
+  opacity: 1;
+  transform: none;
+  overflow: visible;
+}
+.order-step.revealed {
+  max-height: 220px;
+  opacity: 1;
+  transform: none;
+  margin-top: var(--space-2);
+}
+.order-step[data-step="pago"].revealed { max-height: 260px; }
+.order-step[data-step="mapa"].revealed { max-height: 420px; margin-top: var(--space-2); }
+
+.order-section-hint {
+  font-weight: 400;
+  opacity: 0.65;
+  font-size: 0.78rem;
+}
+
+.order-map-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: none;
+  border: none;
+  color: var(--text-muted, #9aa0b0);
+  font-size: 0.82rem;
+  font-family: inherit;
+  padding: var(--space-2) 0;
+  cursor: pointer;
+  text-align: left;
+  transition: color 0.15s ease;
+}
+.order-map-toggle:hover { color: var(--gold, var(--primary)); }
+.order-map-toggle-caret {
+  display: inline-block;
+  transition: transform 0.2s ease;
+  font-size: 0.7rem;
+}
+.order-map-toggle.open .order-map-toggle-caret { transform: rotate(90deg); }
+
+/* ─── Íconos Lucide: alineación y color heredado del texto ──────────────── */
+[data-lucide] {
+  width: 1em;
+  height: 1em;
+  stroke-width: 2;
+  vertical-align: -0.15em;
+  flex-shrink: 0;
+}
+
+/* Labels y títulos con ícono + texto en línea */
+label:has([data-lucide]),
+h2:has([data-lucide]),
+.mini-lbl:has([data-lucide]),
+.order-import-label:has([data-lucide]) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+}
+
+.dropdown-item:has([data-lucide]),
+.btn:has([data-lucide]) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+}
+
+.icon-btn [data-lucide] {
+  width: 1.1em;
+  height: 1.1em;
+}
+
+/* Los íconos en botones dorados/oscuros heredan bien con currentColor,
+   pero se afinan un poco de grosor para que no se vean muy delgados
+   sobre fondos pequeños */
+.btn-sm [data-lucide] { stroke-width: 2.25; }
+

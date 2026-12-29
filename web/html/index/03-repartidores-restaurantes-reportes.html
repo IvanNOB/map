@@ -1,0 +1,113 @@
+      <!-- Repartidores View -->
+      <section id="view-repartidores" class="hidden">
+        <div class="toolbar">
+          <h2 style="font-size:1.1rem;">Repartidores</h2>
+          <button class="btn btn-primary btn-sm" id="btn-new-driver" style="margin-left:auto;">+ Nuevo Repartidor</button>
+        </div>
+        <div class="ops-filters"><label>Buscar repartidor<input type="search" id="fleet-search" placeholder="Nombre o placa"></label><label>Disponibilidad<select id="fleet-status"><option value="">Todos</option><option value="available">Disponibles</option><option value="busy">En entrega</option><option value="offline">Desconectados</option></select></label></div>
+        <details class="fleet-history"><summary>Historial GPS · últimas 24 horas</summary>
+          <label>Repartidor <select><option value="">Selecciona un repartidor</option></select></label>
+          <p role="status">Selecciona un repartidor para consultar sus capturas.</p>
+          <div class="trail-map" hidden></div>
+          <div class="trail-controls" hidden><button type="button" class="btn btn-outline">Reproducir</button>
+          <label>Captura<input type="range" min="0" value="0"></label> <output></output></div>
+        </details>
+        <div id="drivers-grid" class="drivers-grid"></div>
+      </section>
+
+      <section id="view-restaurantes" class="hidden">
+        <header class="ops-title"><h1>Restaurantes</h1><button class="btn btn-outline" id="restaurant-manage">Administrar cuentas</button></header>
+        <div class="partner-layout"><aside class="partner-directory"><label for="partner-search">Buscar establecimiento</label>
+          <input type="search" id="partner-search" placeholder="Nombre del restaurante"><div id="partner-list"></div></aside>
+          <section class="partner-detail"><header><h2 id="partner-name">Pedidos por establecimiento</h2><p id="partner-address"></p><a id="partner-call" class="btn btn-outline hidden">Llamar</a></header>
+          <div id="partner-board" aria-live="polite"></div>
+          <details id="partner-extras"><summary>Horarios, carta y novedades del despacho</summary>
+          <p id="partner-feedback" role="status"></p>
+          <form id="partner-hours-form"><label>Horario de atención<input name="hours" maxlength="400" placeholder="Ej. lun–sáb, 8 a. m. a 6 p. m."></label><button class="btn btn-outline">Guardar horario</button></form>
+          <div id="partner-entries"></div>
+          <form id="partner-entry-form"><label>Tipo<select name="kind"><option value="product">Producto</option><option value="promotion">Promoción</option><option value="story">Estado</option></select></label>
+          <label>Nombre<input name="title" required maxlength="120"></label><label>Precio (COP)<input type="number" min="0" step="1" name="price"></label>
+          <label>Enlace a foto (opcional)<input type="url" name="image" placeholder="https://"></label><button class="btn btn-primary">Agregar</button></form>
+          </details></section></div>
+      </section>
+      <!-- Reportes View -->
+      <section id="view-reportes" class="hidden">
+        <div class="toolbar">
+          <h2 style="font-size:1.1rem;">Reportes</h2>
+        </div>
+        <div class="reports-container">
+          <div class="date-range-row">
+            <div class="form-group">
+              <label for="report-from">Desde</label>
+              <input type="date" id="report-from">
+            </div>
+            <div class="form-group">
+              <label for="report-to">Hasta</label>
+              <input type="date" id="report-to">
+            </div>
+            <div class="form-group"><label for="report-restaurant">Establecimiento</label><select id="report-restaurant"><option value="">Todos</option></select></div>
+            <div class="report-actions">
+              <button class="btn btn-warning btn-sm" id="btn-export-csv">Exportar CSV</button>
+              <button class="btn btn-warning btn-sm" id="btn-export-pdf">Exportar PDF</button>
+              <button class="btn btn-primary btn-sm" id="btn-load-summary">Ver Resumen</button>
+            </div>
+          </div>
+          <p id="period-comparison" role="status"></p>
+          <div id="reports-summary" class="summary-grid hidden">
+            <div class="summary-card">
+              <div class="summary-value" id="summary-total-orders">0</div>
+              <div class="summary-label">Total Pedidos</div>
+            </div>
+            <div class="summary-card">
+              <div class="summary-value" id="summary-total-revenue">$0</div>
+              <div class="summary-label">Tarifas de entregas (COP)</div>
+            </div>
+            <div class="summary-card">
+              <div class="summary-value" id="summary-avg-time">0</div>
+              <div class="summary-label">Tiempo Promedio (min)</div>
+            </div>
+            <div class="summary-card">
+              <div class="summary-value" id="summary-delivered">0</div>
+              <div class="summary-label">Entregados</div>
+            </div>
+            <div class="summary-card">
+              <div class="summary-value" id="summary-cancelled">0</div>
+              <div class="summary-label">Cancelados</div>
+            </div>
+            <div class="summary-card">
+              <div class="summary-value" id="summary-pending">0</div>
+              <div class="summary-label">Pendientes</div>
+            </div>
+          </div>
+          <div id="reports-charts" class="charts-row hidden">
+            <div class="chart-card">
+              <h3>Pedidos por estado</h3>
+              <canvas id="chart-status"></canvas>
+            </div>
+            <div class="chart-card">
+              <h3>Tarifas de entregas por día (COP)</h3>
+              <canvas id="chart-revenue"></canvas>
+            </div>
+            <div class="chart-card">
+              <h3>Pedidos por hora · Colombia</h3>
+              <canvas id="chart-hours"></canvas>
+            </div>
+            <div class="chart-card">
+              <h3>Entregas por repartidor</h3>
+              <canvas id="chart-ranking"></canvas>
+            </div>
+          </div>
+
+          <section class="chart-card"><h3>Pedidos con destino geolocalizado por zona</h3><p id="report-zones" aria-live="polite"></p></section>
+          <!-- Cierre de caja -->
+          <div class="cash-section">
+            <div class="toolbar">
+              <h2 style="font-size:1.05rem;">Cierre de caja diario</h2>
+              <input type="date" id="cash-date" style="padding:0.4rem 0.7rem;border-radius:8px;border:1px solid var(--border);background:var(--bg-alt);color:var(--text);">
+              <button class="btn btn-primary btn-sm" id="btn-load-cash">Ver caja</button>
+            </div>
+            <div id="cash-table"></div>
+          </div>
+        </div>
+      </section>
+

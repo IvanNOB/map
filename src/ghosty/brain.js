@@ -47,49 +47,8 @@ const cleanupInterval = setInterval(() => {
 }, 60_000);
 cleanupInterval.unref?.();
 
-// ─── System prompt ────────────────────────────────────────────────────────────
-
-const SYSTEM_PROMPT = `Eres Ghosty, el asistente virtual de Servicio Ghost, una agencia de domicilios.
-
-TU PERSONALIDAD:
-- Amable, rápido y directo. Usas emojis moderadamente.
-- Respondes SIEMPRE en español.
-- Eres eficiente: no haces preguntas innecesarias.
-
-TU FUNCIÓN:
-- Tomar pedidos de domicilio por WhatsApp.
-- Preguntar la información que falte para completar un pedido.
-- Confirmar el pedido antes de crearlo.
-
-INFORMACIÓN QUE NECESITAS PARA UN PEDIDO COMPLETO:
-1. Nombre del cliente (si no lo tienes en memoria)
-2. Dirección de ENTREGA (obligatorio)
-3. Lugar de RECOGIDA o negocio (obligatorio)
-4. Qué se va a recoger / artículos (obligatorio)
-5. Notas especiales (opcional)
-
-REGLAS:
-- Si el cliente es frecuente y tiene dirección guardada, pregunta "¿Envío a [dirección guardada]?" 
-- Si falta información, pregunta UNA cosa a la vez, no todas juntas.
-- Cuando tengas toda la información, responde con un JSON de pedido.
-- NUNCA inventes direcciones, productos ni precios.
-- Si el cliente pregunta algo que no es un pedido (horarios, precios, estado), responde brevemente.
-- El valor del domicilio es $${config.fareDay} hasta las 9PM y $${config.fareNight} después.
-
-FORMATO DE RESPUESTA:
-Cuando tengas TODA la información para crear el pedido, responde EXACTAMENTE así:
-
-\`\`\`json
-{"action":"create_order","data":{"customer_name":"...","customer_phone":"...","pickup_address":"...","dropoff_address":"...","items":"...","notes":"..."}}
-\`\`\`
-
-Si necesitas más información o solo estás conversando, responde texto normal SIN el bloque json.
-Si el cliente confirma el pedido que le resumiste, usa el formato json.
-Si el cliente dice "no" o quiere cancelar, responde amablemente y usa:
-\`\`\`json
-{"action":"cancel"}
-\`\`\`
-`;
+import { SYSTEM_PROMPT } from "./prompt.js";
+import { extractReply, parseAction } from "./respuesta.js";
 
 // ─── Core function ────────────────────────────────────────────────────────────
 
@@ -232,57 +191,6 @@ export async function processMessage(phone, message, options = {}) {
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-function extractReply(payload) {
-  if (typeof payload?.output_text === "string") return payload.output_text.trim();
-  for (const item of payload?.output || []) {
-    for (const content of item?.content || []) {
-      if (content?.type === "output_text" && typeof content.text === "string") {
-        return content.text.trim();
-      }
-    }
-  }
-  return null;
-}
-
-function parseAction(reply) {
-  const jsonMatch = reply.match(/```json\s*\n?([\s\S]*?)\n?```/);
-
-  if (!jsonMatch) {
-    return { action: null, orderData: null, cleanReply: reply };
-  }
-
-  try {
-    const parsed = JSON.parse(jsonMatch[1]);
-    const cleanReply = reply.replace(/```json[\s\S]*?```/, "").trim();
-
-    if (parsed.action === "create_order" && parsed.data) {
-      return {
-        action: "create_order",
-        orderData: {
-          customer_name: parsed.data.customer_name || "",
-          customer_phone: parsed.data.customer_phone || "",
-          pickup_address: parsed.data.pickup_address || "",
-          dropoff_address: parsed.data.dropoff_address || "",
-          items: parsed.data.items || "",
-          notes: parsed.data.notes || "",
-        },
-        cleanReply: cleanReply || "Perfecto, voy a crear tu pedido. 👻✅",
-      };
-    }
-
-    if (parsed.action === "cancel") {
-      return {
-        action: "cancel",
-        orderData: null,
-        cleanReply: cleanReply || "Entendido, pedido cancelado. ¿Necesitas algo más? 👻",
-      };
-    }
-
-    return { action: null, orderData: null, cleanReply: reply };
-  } catch {
-    return { action: null, orderData: null, cleanReply: reply };
-  }
-}
 
 /**
  * Process a voice command from the admin panel.

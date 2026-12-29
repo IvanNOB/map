@@ -1,0 +1,84 @@
+    <!-- Content Views -->
+    <main class="content">
+      <!-- Pedidos + Mapa (Consola de despacho) -->
+      <section id="view-pedidos">
+        <header class="ops-title"><h1>Centro de operaciones</h1><span>Cartagena del Chairá</span></header>
+            <div class="dispatch-stats">
+              <div class="mini-stat primary"><span class="mini-val" id="stat-active">0</span><span class="mini-lbl"><i data-lucide="package"></i> Activos</span></div>
+              <div class="mini-stat success"><span class="mini-val" id="stat-drivers">0</span><span class="mini-lbl"><i data-lucide="bike"></i> Disponibles</span></div>
+              <div class="mini-stat warning"><span class="mini-val" id="stat-deliveries">0</span><span class="mini-lbl"><i data-lucide="circle-check-big"></i> Entregas hoy</span></div>
+              <div class="mini-stat purple"><span class="mini-val" id="stat-revenue">$0</span><span class="mini-lbl"><i data-lucide="wallet"></i> Ingresos hoy</span></div>
+            </div>
+
+        <div class="dispatch">
+          <!-- IZQUIERDA: Pedidos -->
+          <aside class="dispatch-side">
+            <div class="dispatch-side-head">
+              <h2>Pedidos</h2>
+              <div class="dispatch-actions">
+                <button class="btn btn-primary btn-sm" id="btn-new-order">+ Nuevo pedido</button>
+                <button class="btn btn-outline btn-sm" id="btn-clear-orders" title="Eliminar pedidos"><i data-lucide="trash-2"></i></button>
+              </div>
+            </div>
+
+            <div class="search-box">
+              <input type="text" id="order-search" placeholder="Buscar codigo, cliente o direccion...">
+            </div>
+
+            <div class="dispatch-filters">
+              <button class="filter-btn active" data-filter="">Todos</button>
+              <button class="filter-btn" data-filter="pending">Pendientes</button>
+              <button class="filter-btn" data-filter="assigned">Asignados</button>
+              <button class="filter-btn" data-filter="picked_up">Recogidos</button>
+              <button class="filter-btn" data-filter="on_the_way">En Camino</button>
+              <button class="filter-btn" data-filter="delivered">Entregados</button>
+              <button class="filter-btn" data-filter="cancelled">Cancelados</button>
+            </div>
+
+            <div id="orders-list" class="orders-list"></div>
+          </aside>
+
+          <!-- CENTRO: Mapa en vivo -->
+          <section class="dispatch-main">
+            <div class="map-wrap">
+              <div id="map" class="map-container"></div>
+              <div id="live-people" class="live-people">
+                <div class="live-people-head">
+                  <span class="live-dot"></span>
+                  <strong>En línea ahora</strong>
+                  <span id="live-count" class="live-count">0</span>
+                  <button id="btn-fit-people" class="btn btn-outline btn-sm" title="Ver a todos" style="margin-left:auto;">Ver a todos</button>
+                </div>
+                <div id="live-people-list" class="live-people-list"></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- DERECHA: Chat con el repartidor -->
+          <aside class="dispatch-chat">
+            <div class="dispatch-chat-title">
+              <span>💬 Chat con repartidor</span>
+              <button id="btn-notify" class="btn btn-outline btn-sm" title="Enviar una notificación a los repartidores">Aviso</button>
+            </div>
+            <div class="chat-contacts" id="chat-contacts"></div>
+            <div class="chat-panel">
+              <div class="chat-header" id="chat-header">Selecciona un repartidor</div>
+              <div class="chat-messages" id="chat-messages">
+                <div class="chat-empty">Elige un repartidor para chatear</div>
+              </div>
+              <div class="chat-input-row">
+                <input type="text" id="chat-input" placeholder="Escribe un mensaje..." disabled>
+                <button class="btn btn-primary btn-sm" id="chat-send" disabled>Enviar</button>
+                <button class="btn btn-sm" id="btn-walkie-admin" title="Mantener para hablar" style="background:#dc2626;color:#fff;font-size:1rem;padding:0.4rem 0.6rem;border-radius:8px;cursor:pointer;">🎙️</button>
+              </div>
+            </div>
+            <!-- Restaurantes WhatsApp rápido -->
+            <div style="border-top:1px solid var(--border);padding:0.5rem;margin-top:0.5rem;">
+              <div style="font-size:0.8rem;font-weight:bold;margin-bottom:0.4rem;display:flex;align-items:center;gap:6px;"><i data-lucide="utensils"></i> Restaurantes</div>
+              <div id="restaurant-wa-list" style="display:flex;flex-direction:column;gap:0.3rem;max-height:120px;overflow-y:auto;"></div>
+            </div>
+          </aside>
+        </div>
+        <details id="ops-health"><summary>Estado del sistema</summary><p role="status"></p></details>
+      </section>
+

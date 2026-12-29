@@ -63,20 +63,53 @@ jobs:
         working-directory: mobile
         run: node patch-webview-permissions.mjs
 
-      - name: Compilar APK debug
+      - name: Poner la version de public/apk/version.json
+        working-directory: mobile
+        run: node patch-version.mjs
+
+      - name: Compilar APK sin firmar
         working-directory: mobile/android
         run: |
           chmod +x ./gradlew
-          ./gradlew assembleDebug --no-daemon -q
+          ./gradlew assembleRelease --no-daemon -q
 
-      - name: Verificar que el APK existe
-        run: ls -lh mobile/android/app/build/outputs/apk/debug/app-debug.apk
+      # Siempre la misma llave: asi cada APK nueva se instala encima de la anterior.
+      # Secretos: ANDROID_KEYSTORE_B64 (llave en base64), ANDROID_KEYSTORE_PASSWORD,
+      # ANDROID_KEY_ALIAS y ANDROID_KEY_PASSWORD. Sin ellos la compilacion se detiene.
+      - name: Firmar con la llave fija del repartidor
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ] || [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ]; then
+            echo "::error::Falta la llave de firma en los secretos del repositorio. No se publica una APK con otra firma."
+            exit 1
+          fi
+          export KEY_PASSWORD="${KEY_PASSWORD:-$KEYSTORE_PASSWORD}"
+          TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/repartidor.jks"
+          SIN=mobile/android/app/build/outputs/apk/release/app-release-unsigned.apk
+          "$TOOLS/zipalign" -f -p 4 "$SIN" "$RUNNER_TEMP/alineada.apk"
+          "$TOOLS/apksigner" sign --ks "$RUNNER_TEMP/repartidor.jks" \
+            --ks-pass env:KEYSTORE_PASSWORD --ks-key-alias "$KEY_ALIAS" \
+            --key-pass env:KEY_PASSWORD \
+            --out repartidor.apk "$RUNNER_TEMP/alineada.apk"
+          rm -f "$RUNNER_TEMP/repartidor.jks"
+          "$TOOLS/apksigner" verify --print-certs repartidor.apk | grep -E "SHA-256"
+
+      - name: Verificar paquete, servidor y version
+        run: |
+          python3 -c 'import json,zipfile,sys; c=json.loads(zipfile.ZipFile(sys.argv[1]).read("assets/capacitor.config.json")); assert c["appId"]=="com.agencia.domicilios.mapa" and c["server"]["url"]=="https://mapa.servicioghost.es/driver.html"' repartidor.apk
+          TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$TOOLS/aapt2" dump badging repartidor.apk | head -1
 
       - name: Subir APK como artefacto
         uses: actions/upload-artifact@v4
         with:
           name: repartidor-apk
-          path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          path: repartidor.apk
           if-no-files-found: error
           retention-days: 30
 
@@ -85,9 +118,6 @@ jobs:
         run: |
           echo "version=$(python3 -c "import json; print(json.load(open('public/apk/version.json'))['version'])")" >> $GITHUB_OUTPUT
           echo "notes=$(python3 -c "import json; print(json.load(open('public/apk/version.json'))['releaseNotes'])")" >> $GITHUB_OUTPUT
-
-      - name: Copiar APK como repartidor.apk
-        run: cp mobile/android/app/build/outputs/apk/debug/app-debug.apk repartidor.apk
 
       - name: Publicar Release en GitHub
         uses: softprops/action-gh-release@v2
@@ -104,7 +134,7 @@ jobs:
             1. Descarga **repartidor.apk** ⬇️
             2. Abrelo en tu celular Android
             3. Si pide permiso para instalar apps → **Permitir**
-            4. Se instala sobre la version anterior (no perdes datos)
+            4. Se instala sobre la version anterior si ya tienes una APK firmada con la llave fija
           files: repartidor.apk
           make_latest: true
           fail_on_unmatched_files: true

@@ -1,0 +1,206 @@
+  <script>
+    // ─── Bottom Navigation ──────────────────────────────────────────────────
+    document.querySelectorAll('.drv-nav-item').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        document.querySelectorAll('.drv-nav-item').forEach(function(b) { b.classList.remove('active'); });
+        btn.classList.add('active');
+        var panel = btn.getAttribute('data-panel');
+        document.querySelectorAll('.drv-panel').forEach(function(p) { p.classList.remove('active'); });
+        document.getElementById(panel).classList.add('active');
+        if (panel === 'panel-chat') {
+          var badge = document.getElementById('chat-badge');
+          if (badge) { badge.classList.remove('show'); badge.textContent = '0'; }
+        }
+      });
+    });
+
+    // ─── Online Toggle ──────────────────────────────────────────────────────
+    var onlineBtn = document.getElementById('online-toggle');
+    var onlineCb = document.getElementById('toggle-online');
+    if (onlineBtn) {
+      onlineBtn.addEventListener('click', function() {
+        onlineCb.checked = !onlineCb.checked;
+        onlineCb.dispatchEvent(new Event('change'));
+        if (onlineCb.checked) {
+          onlineBtn.classList.add('active');
+          document.getElementById('status-label').textContent = 'en linea';
+        } else {
+          onlineBtn.classList.remove('active');
+          document.getElementById('status-label').textContent = 'salir online';
+        }
+      });
+    }
+
+    // ─── Map expand/collapse ────────────────────────────────────────────────
+    var mapSection = document.getElementById('map-section');
+    var btnExpand = document.getElementById('btn-expand-map');
+    if (btnExpand) {
+      btnExpand.addEventListener('click', function() {
+        if (mapSection.classList.contains('expanded')) {
+          mapSection.classList.remove('expanded');
+          btnExpand.textContent = '⛶';
+        } else {
+          mapSection.classList.add('expanded');
+          btnExpand.textContent = '✕';
+        }
+        // Invalidate map size after transition
+        setTimeout(function() {
+          if (window._driverMap) window._driverMap.invalidateSize();
+        }, 350);
+      });
+    }
+
+    // ─── Force map redraw on load ───────────────────────────────────────────
+    // Leaflet needs invalidateSize when container becomes visible
+    if (window.ResizeObserver && mapSection) {
+      new ResizeObserver(function () { window._driverMap?.invalidateSize(); }).observe(mapSection);
+    }
+    // Also on window resize
+    window.addEventListener('resize', function() {
+      if (window._driverMap) window._driverMap.invalidateSize();
+    });
+
+    // ─── Settings ───────────────────────────────────────────────────────────
+    var bs = document.getElementById('btn-settings'), sm = document.getElementById('settings-menu');
+    if (bs) {
+      bs.addEventListener('click', function(e) { e.stopPropagation(); sm.classList.toggle('show'); });
+      document.addEventListener('click', function() { sm.classList.remove('show'); });
+    }
+
+    // ─── Quick replies ──────────────────────────────────────────────────────
+    document.querySelectorAll('.chat-quick-btn').forEach(function(b) {
+      b.addEventListener('click', function() {
+        var i = document.getElementById('dchat-input');
+        i.value = b.getAttribute('data-msg');
+        document.getElementById('dchat-send').click();
+      });
+    });
+
+    // ─── Avatar initial ─────────────────────────────────────────────────────
+    function updateAvatar(name) {
+      var av = document.getElementById('driver-avatar');
+      if (av && name) av.textContent = name.charAt(0).toUpperCase();
+    }
+    // Will be called from driver.js when user logs in
+    window._updateDriverAvatar = updateAvatar;
+
+    // ─── Walkie-Talkie setup ────────────────────────────────────────────────
+    var walkieBtn = document.getElementById('btn-walkie-talk');
+    var walkieIndicator = document.getElementById('walkie-indicator');
+    var walkieIndicatorText = document.getElementById('walkie-indicator-text');
+    var walkiePermission = document.getElementById('walkie-permission');
+    var btnWalkiePermission = document.getElementById('btn-walkie-permission');
+    var micReady = false;
+
+    // Check if mic permission already granted
+    if (navigator.permissions && navigator.permissions.query) {
+      navigator.permissions.query({ name: 'microphone' }).then(function(result) {
+        if (result.state === 'granted') {
+          micReady = true;
+          if (walkiePermission) walkiePermission.classList.add('hidden');
+          if (walkieBtn) walkieBtn.classList.add('mic-ready');
+        } else if (result.state === 'prompt') {
+          if (walkiePermission) walkiePermission.classList.remove('hidden');
+        } else {
+          // denied
+          if (walkiePermission) walkiePermission.classList.remove('hidden');
+        }
+      }).catch(function() {
+        // permissions API not supported, show button anyway
+        if (walkiePermission) walkiePermission.classList.remove('hidden');
+      });
+    } else {
+      if (walkiePermission) walkiePermission.classList.remove('hidden');
+    }
+
+    // Permission button - request mic access
+    if (btnWalkiePermission) {
+      btnWalkiePermission.addEventListener('click', async function() {
+        try {
+          var stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          // Permission granted! Stop the stream immediately
+          stream.getTracks().forEach(function(t) { t.stop(); });
+          micReady = true;
+          walkiePermission.classList.add('hidden');
+          walkieBtn.classList.add('mic-ready');
+          var toast = document.createElement('div');
+          toast.className = 'toast success';
+          toast.textContent = 'Microfono activado! Ya puedes usar el walkie-talkie.';
+          document.getElementById('toast-container').appendChild(toast);
+          setTimeout(function() { toast.remove(); }, 4000);
+        } catch (err) {
+          var msg = 'No se pudo acceder al microfono.';
+          if (err.name === 'NotAllowedError') {
+            msg = 'Permiso denegado. Ve a la configuracion de tu navegador > Permisos del sitio > Microfono > Permitir';
+          }
+          var toast = document.createElement('div');
+          toast.className = 'toast error';
+          toast.textContent = msg;
+          document.getElementById('toast-container').appendChild(toast);
+          setTimeout(function() { toast.remove(); }, 6000);
+        }
+      });
+    }
+
+    if (walkieBtn) {
+      // Touch/mouse events for push-to-talk
+      function startTalk(e) {
+        e.preventDefault();
+        if (!micReady) {
+          // Try requesting permission on first press
+          if (btnWalkiePermission) btnWalkiePermission.click();
+          return;
+        }
+        walkieBtn.classList.add('active');
+        if (window.WalkieTalkie) window.WalkieTalkie.startTalking();
+      }
+      function stopTalk(e) {
+        e.preventDefault();
+        walkieBtn.classList.remove('active');
+        if (window.WalkieTalkie) window.WalkieTalkie.stopTalking();
+      }
+
+      walkieBtn.addEventListener('mousedown', startTalk);
+      walkieBtn.addEventListener('mouseup', stopTalk);
+      walkieBtn.addEventListener('mouseleave', stopTalk);
+      walkieBtn.addEventListener('touchstart', startTalk, { passive: false });
+      walkieBtn.addEventListener('touchend', stopTalk);
+      walkieBtn.addEventListener('touchcancel', stopTalk);
+    }
+
+    // Listen for remote talking indicator
+    window.addEventListener('walkie:remoteTalking', function(e) {
+      var d = e.detail;
+      if (d.talking) {
+        walkieIndicator.classList.remove('hidden');
+        walkieIndicatorText.textContent = (d.sender_name || 'Central') + ' hablando...';
+      } else {
+        walkieIndicator.classList.add('hidden');
+      }
+    });
+
+    // Listen for received audio
+    window.addEventListener('walkie:received', function(e) {
+      var d = e.detail;
+      // Vibrate on receive
+      if (navigator.vibrate) navigator.vibrate([100, 50, 100]);
+    });
+
+    // Listen for errors
+    window.addEventListener('walkie:error', function(e) {
+      var toast = document.createElement('div');
+      toast.className = 'toast error';
+      toast.textContent = e.detail.message || 'Error de microfono';
+      document.getElementById('toast-container').appendChild(toast);
+      setTimeout(function() { toast.remove(); }, 4000);
+    });
+
+    // Initialize walkie-talkie when socket connects (from driver.js)
+    window._initWalkie = function(sock, driverId) {
+      if (window.WalkieTalkie) {
+        window.WalkieTalkie.init(sock, { role: 'driver', driverId: driverId });
+      }
+    };
+  </script>
+</body>
+</html>
