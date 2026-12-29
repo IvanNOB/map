@@ -1,0 +1,27 @@
+name: Panel Cloudflare aislado
+on:
+  push:
+    branches: ['lab/panel-cloudflare-20261229']
+permissions:
+  contents: read
+jobs:
+  socket:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Instalar en runner temporal
+        run: |
+          npm ci --ignore-scripts --no-fund --no-audit
+          npm install --no-save --ignore-scripts --no-fund --no-audit wrangler@4.100.0 socket.io-client@4.8.3
+      - name: Socket.IO y workerd en loopback
+        run: node cloudflare/panel/check-local.mjs
+      - name: GPS local
+        run: npm run test:gps
