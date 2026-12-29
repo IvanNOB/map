@@ -8,13 +8,7 @@ const raiz = new URL("..", import.meta.url).pathname;
 const MAX = 300;
 
 // Archivos grandes que todavía falta dividir. Pueden achicarse, nunca crecer.
-export const PENDIENTES = {
-  "public/index.html": 802,
-  "public/estado.html": 450,
-  "public/driver.html": 404,
-  "db/backup-firestore.js": 753,
-  "db/database.js": 608,
-};
+export const PENDIENTES = {};
 
 // Se generan desde web/ con scripts/construir.mjs: su tamaño no cuenta.
 const generados = new Set(construir().map((s) => s.ruta.replace(raiz, "")));

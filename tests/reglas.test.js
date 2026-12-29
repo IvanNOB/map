@@ -5,7 +5,7 @@ import { mkdtempSync, writeFileSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { revisar } from "../scripts/verificar.mjs";
-import { construir } from "../scripts/construir.mjs";
+import { construir, aviso } from "../scripts/construir.mjs";
 
 const raiz = new URL("..", import.meta.url).pathname;
 
@@ -15,9 +15,14 @@ test("las reglas de CLAUDE.md se cumplen", () => {
 
 test("cada archivo generado es el aviso más sus partes en orden", () => {
   const salidas = construir();
-  assert.ok(salidas.length >= 11);
+  assert.ok(salidas.length >= 14);
   for (const s of salidas) {
-    assert.match(s.texto, /^\/\* Generado por scripts\/construir\.mjs/);
+    if (s.ruta.endsWith(".html")) {
+      assert.match(s.texto, /^<!DOCTYPE html>/i);
+      assert.ok(s.texto.endsWith("</html>\n" + aviso("html")));
+    } else {
+      assert.match(s.texto, /^\/\* Generado por scripts\/construir\.mjs/);
+    }
     assert.equal(readFileSync(s.ruta, "utf8"), s.texto);
   }
 });

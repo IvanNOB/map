@@ -1,0 +1,193 @@
+  <script>
+    var healthTimer = null;
+    var lastHealth = null;
+    var backupRunning = false;
+
+    function $(id) { return document.getElementById(id); }
+
+    function minutesAgo(iso) {
+      if (!iso) return null;
+      var diff = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+      if (diff < 1) return "hace menos de 1 minuto";
+      if (diff === 1) return "hace 1 minuto";
+      if (diff < 60) return "hace " + diff + " minutos";
+      var h = Math.floor(diff / 60);
+      return "hace " + h + " hora" + (h === 1 ? "" : "s") + (diff % 60 ? " y " + (diff % 60) + " min" : "");
+    }
+
+    function prettyDate(iso) {
+      if (!iso) return "—";
+      try {
+        return new Date(iso).toLocaleString("es-CO", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+      } catch (_) { return iso; }
+    }
+
+    function humansSize(bytes) {
+      if (!bytes) return "0 KB";
+      return bytes > 1048576 ? (bytes / 1048576).toFixed(1) + " MB" : Math.round(bytes / 1024) + " KB";
+    }
+
+    function setDot(id, state) { var el = $(id); if (el) el.className = "dot " + state; }
+
+    function toast(msg, isError) {
+      var t = $("toast");
+      t.textContent = msg;
+      t.className = "toast show" + (isError ? " error" : "");
+      clearTimeout(t._timer);
+      t._timer = setTimeout(function () { t.className = "toast"; }, 5000);
+    }
+
+    function renderHealth(h) {
+      lastHealth = h;
+      var b = h.backup || {};
+      var serverOk = h.status === "healthy";
+      var dbOk = h.database && h.database.status === "connected";
+      var backupsOn = b.enabled === true;
+      var lastCopy = b.last_backup_at || null;
+      var stale = backupsOn && lastCopy && (Date.now() - new Date(lastCopy).getTime()) > 2 * 3600 * 1000;
+
+      var problems = [];
+      if (!serverOk) problems.push("el servidor reporta problemas");
+      if (!dbOk) problems.push("la base de datos no responde");
+      if (!backupsOn) problems.push("las copias de seguridad están desactivadas");
+      if (stale) problems.push("la última copia tiene más de 2 horas");
+
+      if (problems.length === 0) {
+        $("banner").className = "banner ok";
+        $("banner-icon").textContent = "✅";
+        $("banner-title").textContent = "Todo funcionando correctamente";
+        $("banner-text").textContent = "Tu app está en línea, la base de datos responde y las copias de seguridad están activas.";
+      } else {
+        $("banner").className = "banner bad";
+        $("banner-icon").textContent = "⚠️";
+        $("banner-title").textContent = "Hay algo que revisar";
+        $("banner-text").textContent = "Atención: " + problems.join(", ") + ".";
+      }
+
+      setDot("dot-server", serverOk ? "ok" : "bad");
+      $("val-server").textContent = serverOk ? "En línea" : "Con problemas";
+      $("val-server").className = "value " + (serverOk ? "ok-text" : "bad-text");
+      $("hint-server").textContent = "Encendido desde " + (h.uptime_human || "—") + (h.connections ? " · " + h.connections.websocket + " conectados" : "");
+
+      setDot("dot-db", dbOk ? "ok" : "bad");
+      $("val-db").textContent = dbOk ? (h.database.type === "postgresql" ? "PostgreSQL" : "SQLite") : "Sin respuesta";
+      $("val-db").className = "value " + (dbOk ? "ok-text" : "bad-text");
+      $("hint-db").textContent = dbOk
+        ? "Responde en " + h.database.latency_ms + " ms" + (h.memory ? " · memoria " + h.memory.rss_mb + " MB" : "")
+        : "No se pudo consultar la base";
+
+      setDot("dot-backup", backupsOn ? "ok" : "bad");
+      $("val-backup").textContent = backupsOn ? "Activadas" : "Desactivadas";
+      $("val-backup").className = "value " + (backupsOn ? "ok-text" : "bad-text");
+      $("hint-backup").textContent = backupsOn
+        ? "Automáticas cada " + b.interval_minutes + " min, al arrancar y al apagar"
+        : "Faltan las credenciales de Firebase";
+
+      var reasons = { startup: "al arrancar el servicio", shutdown: "al apagar el servicio", manual: "manual", interval: "automática", cli: "desde la terminal", verify: "de prueba" };
+      setDot("dot-last", lastCopy ? (stale ? "warn" : "ok") : "warn");
+      $("val-last").textContent = lastCopy ? (minutesAgo(lastCopy) || "—") : "Aún no hay copia";
+      $("val-last").className = "value " + (lastCopy && !stale ? "ok-text" : "warn-text");
+      $("hint-last").textContent = lastCopy
+        ? prettyDate(lastCopy) + " · " + (reasons[b.last_backup_reason] || "automática")
+        : (backupsOn ? "Se hará en breve automáticamente" : "Sin copias configuradas");
+
+      $("val-rows").textContent = (b.last_backup_rows || 0).toLocaleString("es-CO");
+      $("hint-rows").textContent = "Tamaño de la copia: " + humansSize(b.last_backup_bytes) + (b.skipped ? " · " + b.skipped + " sin cambios" : "");
+
+      $("val-snap").textContent = b.last_snapshot || "—";
+      $("hint-snap").textContent = b.current_generation
+        ? "Generación " + b.current_generation + (b.last_error ? " · error: " + b.last_error : " · sin errores")
+        : "Todavía no se ha guardado ninguna";
+
+      $("raw").textContent = JSON.stringify(h, null, 2);
+    }
+
+    async function loadHealth() {
+      try {
+        var res = await fetch("/api/health?t=" + Date.now(), { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        renderHealth(await res.json());
+      } catch (err) {
+        $("banner").className = "banner bad";
+        $("banner-icon").textContent = "🔌";
+        $("banner-title").textContent = "No pude comunicarme con la app";
+        $("banner-text").textContent = "El servidor puede estar despertando (Render lo duerme tras 15 min sin uso). Intenta de nuevo en unos segundos. Detalle: " + err.message;
+      }
+    }
+
+    function token() { return localStorage.getItem("token") || ""; }
+
+    async function makeBackup() {
+      if (backupRunning) return;
+      if (!token()) {
+        $("login").className = "login show";
+        toast("Entra con tu usuario de administrador para hacer la copia", true);
+        return;
+      }
+      backupRunning = true;
+      var btn = $("btn-backup");
+      btn.disabled = true;
+      btn.textContent = "⏳ Copiando…";
+      try {
+        var res = await fetch("/api/backup/run", { method: "POST", headers: { Authorization: "Bearer " + token() } });
+        if (res.status === 401 || res.status === 403) {
+          localStorage.removeItem("token");
+          $("login").className = "login show";
+          toast("Tu sesión caducó: vuelve a entrar", true);
+        } else {
+          var data = await res.json();
+          if (data.ok) {
+            toast("✅ Copia guardada: " + (data.result.rows || 0) + " registros · " + humansSize(data.result.bytes));
+          } else if (data.status && data.status.enabled === false) {
+            toast("Las copias están desactivadas: faltan las credenciales de Firebase", true);
+          } else {
+            toast("Tus datos ya estaban guardados: no hacía falta copiar de nuevo");
+          }
+          await loadHealth();
+        }
+      } catch (err) {
+        toast("No se pudo hacer la copia: " + err.message, true);
+      } finally {
+        backupRunning = false;
+        btn.disabled = false;
+        btn.textContent = "💾 Hacer copia ahora";
+      }
+    }
+
+    $("btn-refresh").addEventListener("click", loadHealth);
+    $("btn-backup").addEventListener("click", makeBackup);
+
+    $("login-form").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      var btn = $("login-submit");
+      btn.disabled = true;
+      btn.textContent = "Entrando…";
+      try {
+        var res = await fetch("/api/auth/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: $("login-email").value, password: $("login-pass").value }),
+        });
+        var data = await res.json().catch(function () { return {}; });
+        if (!res.ok || !data.token) {
+          toast(data.error || "No se pudo entrar", true);
+        } else {
+          localStorage.setItem("token", data.token);
+          $("login").className = "login";
+          $("login-pass").value = "";
+          toast("Bienvenido " + ((data.user && data.user.name) || "") + ". Haciendo la copia…");
+          makeBackup();
+        }
+      } catch (err) {
+        toast("Error de conexión: " + err.message, true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Entrar";
+      }
+    });
+
+    loadHealth();
+    healthTimer = setInterval(loadHealth, 60000);
+  </script>
+</body>
+</html>

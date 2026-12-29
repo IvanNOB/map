@@ -1,0 +1,83 @@
+<body>
+  <header>
+    <div class="brand">👻 Servicio <span>Ghost</span> · Estado del sistema</div>
+    <div class="actions">
+      <button id="btn-refresh" type="button">Actualizar</button>
+      <button id="btn-backup" class="gold" type="button">Hacer copia ahora</button>
+      <a href="/" style="color:var(--gold);font-size:14px;text-decoration:none;">Ir al panel →</a>
+    </div>
+  </header>
+
+  <main>
+    <section id="banner" class="banner">
+      <div class="icon" id="banner-icon">⏳</div>
+      <div>
+        <h1 id="banner-title">Comprobando el sistema…</h1>
+        <p id="banner-text">Un momento, estoy leyendo el estado.</p>
+      </div>
+    </section>
+
+    <div class="grid">
+      <article class="card">
+        <div class="label"><span class="dot" id="dot-server"></span>Servidor</div>
+        <div class="value" id="val-server">—</div>
+        <div class="hint" id="hint-server">Encendido desde…</div>
+      </article>
+
+      <article class="card">
+        <div class="label"><span class="dot" id="dot-db"></span>Base de datos</div>
+        <div class="value" id="val-db">—</div>
+        <div class="hint" id="hint-db">Tipo y velocidad de respuesta</div>
+      </article>
+
+      <article class="card">
+        <div class="label"><span class="dot" id="dot-backup"></span>Copias de seguridad</div>
+        <div class="value" id="val-backup">—</div>
+        <div class="hint" id="hint-backup">Guardadas en Firebase (gratis)</div>
+      </article>
+
+      <article class="card">
+        <div class="label"><span class="dot" id="dot-last"></span>Última copia</div>
+        <div class="value" id="val-last">—</div>
+        <div class="hint" id="hint-last">Cuándo se guardó por última vez</div>
+      </article>
+
+      <article class="card">
+        <div class="label"><span class="dot ok"></span>Registros guardados</div>
+        <div class="value" id="val-rows">—</div>
+        <div class="hint" id="hint-rows">Todo lo que hay en tu base</div>
+      </article>
+
+      <article class="card">
+        <div class="label"><span class="dot ok"></span>Copia en Firebase</div>
+        <div class="value" id="val-snap">—</div>
+        <div class="hint" id="hint-snap">Identificador de la última copia</div>
+      </article>
+    </div>
+
+    <section class="login" id="login">
+      <h2>Para hacer una copia ahora necesito tu usuario de administrador</h2>
+      <p>Se guarda solo en este navegador. Es el mismo usuario con el que entras al panel.</p>
+      <form id="login-form">
+        <input id="login-email" type="email" placeholder="correo@ejemplo.com" autocomplete="username" required>
+        <input id="login-pass" type="password" placeholder="contraseña" autocomplete="current-password" required>
+        <button class="gold" type="submit" id="login-submit">Entrar</button>
+      </form>
+    </section>
+
+    <details>
+      <summary>Ver detalles técnicos (para soporte)</summary>
+      <pre id="raw">—</pre>
+    </details>
+
+    <footer>
+      Esta página se actualiza sola cada 60 segundos. ·
+      <a href="/api/health" target="_blank" rel="noopener">Respuesta técnica en bruto</a>
+      <br>
+      Recuerda: si usas la base <strong>gratuita</strong> de Render, esa base caduca a los 30 días.
+      Con las copias activas tus datos se recuperan solos en una base nueva; con Neon (gratis y sin caducidad) el trámite desaparece.
+    </footer>
+  </main>
+
+  <div class="toast" id="toast">Listo</div>
+

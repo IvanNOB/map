@@ -1,0 +1,31 @@
+    <!-- 3. Bottom Navigation -->
+    <nav class="drv-bottom-nav">
+      <button class="drv-nav-item active" data-panel="panel-pedidos">
+        <svg class="nav-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+        <span>Pedidos</span>
+      </button>
+      <button class="drv-nav-item" data-panel="panel-chat">
+        <svg class="nav-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>
+        <span>Chat</span>
+        <span class="nav-badge" id="chat-badge">0</span>
+      </button>
+      <button class="drv-nav-item" data-panel="panel-semana">
+        <svg class="nav-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+        <span>Semana</span>
+      </button>
+    </nav>
+
+    <!-- Hidden elements for backwards compatibility -->
+    <button id="btn-share-location" class="hidden"></button>
+    <button id="btn-stop-location" class="hidden"></button>
+    <div id="stat-active-orders" class="hidden">0</div>
+    <div id="earn-pct" class="hidden">0%</div>
+
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/walkie-talkie.js"></script>
+  <script src="/js/location-outbox.js"></script>
+  <script src="/js/driver.js"></script>
+  <script src="/js/pwa.js"></script>

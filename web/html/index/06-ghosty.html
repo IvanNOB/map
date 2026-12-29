@@ -1,0 +1,54 @@
+    <!-- Ghosty Voice Panel -->
+    <div id="ghosty-voice-panel" class="ghosty-voice-panel hidden">
+      <div class="ghosty-voice-header">
+        <span><span class="brand-logo">👻</span> Ghosty Voice</span>
+        <button id="btn-ghosty-voice-close" class="icon-btn" type="button"><i data-lucide="x"></i></button>
+      </div>
+      <div class="ghosty-voice-body">
+        <div id="ghosty-voice-status" class="ghosty-voice-status idle">Listo</div>
+        <div id="ghosty-transcript" class="ghosty-transcript">Presiona el botón y habla...</div>
+        <form id="ghosty-command"><label for="ghosty-text">Consultar o preparar un pedido</label>
+        <input id="ghosty-text" maxlength="500" placeholder="¿Cuántos pedidos hay hoy?" required>
+        <button class="btn btn-primary">Consultar</button> <button type="button" id="ghosty-mic" class="btn btn-outline">Dictar</button></form>
+        <div id="ghosty-response" role="status" class="ghosty-response"></div>
+      </div>
+    </div>
+
+    <!-- Ghosty Suggestions (floating) -->
+    <div id="ghosty-suggestions" class="ghosty-suggestions hidden"></div>
+      <aside id="ai-assistant" class="ai-assistant hidden" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="ai-assistant-title">
+      <div class="ai-assistant-head">
+        <div>
+          <span class="ai-eyebrow">COPILOTO OPERATIVO</span>
+          <h2 id="ai-assistant-title">Asistente IA</h2>
+        </div>
+        <button id="btn-close-ai" class="icon-btn" type="button" aria-label="Cerrar asistente"><i data-lucide="x"></i></button>
+      </div>
+      <div class="ai-assistant-body">
+        <div class="ai-intro">
+          <span class="ai-status-dot" aria-hidden="true"></span>
+          <div>
+            <strong id="ai-connection-status" aria-live="polite">Comprobando conexión con OpenAI</strong>
+            <p>Analiza pedidos y repartidores actuales. Solo recomienda: nunca modifica la operación.</p>
+          </div>
+        </div>
+        <div class="ai-suggestions" aria-label="Consultas sugeridas">
+          <button type="button" data-ai-question="Resume la operación actual y señala lo más urgente.">Resumen operativo</button>
+          <button type="button" data-ai-question="¿Qué pedidos requieren atención inmediata y por qué?">Detectar retrasos</button>
+          <button type="button" data-ai-question="¿Cómo está distribuida la carga entre los repartidores?">Carga de repartidores</button>
+        </div>
+        <div id="ai-answer" class="ai-answer" role="status" aria-live="polite">
+          <p class="ai-empty">Selecciona una consulta o escribe una pregunta sobre la operación actual.</p>
+        </div>
+      </div>
+      <form id="ai-assistant-form" class="ai-assistant-form">
+        <label for="ai-question">Pregunta sobre el monitoreo</label>
+        <textarea id="ai-question" maxlength="500" rows="3" placeholder="Ejemplo: ¿qué pedidos necesitan atención ahora?"></textarea>
+        <div class="ai-form-footer">
+          <span>No incluyas teléfonos, correos ni direcciones. Confirma antes de actuar.</span>
+          <button id="btn-ask-ai" class="btn btn-primary" type="submit">Consultar</button>
+        </div>
+      </form>
+    </aside>
+  </div>
+
