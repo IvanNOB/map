@@ -52,7 +52,9 @@ cpSync("node_modules/socket.io/client-dist/socket.io.js",resolve(publicDir,"sock
 config.assets={directory:"./static",binding:"ASSETS",run_worker_first:true,html_handling:"none"};
 writeFileSync(resolve(out,"wrangler.ci.jsonc"),JSON.stringify(config));
 const source=readFileSync("tests/operations-e2e.mjs","utf8");
-const api=source.slice(source.indexOf("async function api("),source.indexOf("\ntry {\n  for(let attempt="));
+const api=source.slice(source.indexOf("async function api("),source.indexOf("\ntry {\n  for(let attempt="))
+  .replace("const res=await fetch(","console.log('QA',body?'POST':'GET',path.split('?')[0].replace(/track.+/,'track')); const res=await fetch(")
+  .replace("{method:body?", "{signal:AbortSignal.timeout(12000),method:body?");
 let test=source.slice(source.indexOf("  const login ="),source.indexOf("} finally {\n  child.kill"));
 assert.ok(api.length>100 && test.includes("PASS · pedido"));
 test=test
@@ -70,6 +72,7 @@ writeFileSync(resolve(out,"operations.mjs"),[
   'import {setTimeout as delay} from "node:timers/promises";',
   'import {start,release} from "../flow.mjs";',
   'const origin="http://127.0.0.1:8793";',
+  'const limit=setTimeout(()=>{console.error("Límite de ensayo");process.exit(1)},85000);limit.unref();',
   api,
   'const health=await api("/health");',
   'assert.equal(health.status,"healthy");assert.equal(health.dispatch,"manual");',

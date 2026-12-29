@@ -38,5 +38,6 @@ try {
       await once(killer,"exit");
     } else process.kill(-worker.pid,"SIGTERM");
   }
-  await exit;
+  await Promise.race([exit,pause(3000)]);
+  if(worker.exitCode===null && worker.signalCode===null && process.platform!=="win32") process.kill(-worker.pid,"SIGKILL");
 }

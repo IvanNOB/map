@@ -89,6 +89,7 @@ if (isPostgres) {
   const needSsl = /render\.com/.test(DATABASE_URL) || process.env.PGSSL === "true";
   const pool = new Pool({
     connectionString: DATABASE_URL,
+    connectionTimeoutMillis: 6500,
     ssl: needSsl ? { rejectUnauthorized: false } : false,
   });
 
