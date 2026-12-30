@@ -1,6 +1,6 @@
 // El panel de integración usa exclusivamente el PostgreSQL desechable del runner.
 import { DurableObject } from "cloudflare:workers";
-import { forwardToPanel } from "./hub.mjs";
+import gateway from "./pages-gateway.mjs";
 
 function local(request) {
   return new URL(request.url).hostname === "127.0.0.1";
@@ -13,7 +13,7 @@ export default {
     if(!url.pathname.startsWith("/api/") && url.pathname!=="/socket.io/") {
       return env.ASSETS.fetch(request);
     }
-    return forwardToPanel(request,env);
+    return gateway.fetch(request,{PANEL:env.PANEL, PANEL_ORIGIN:"http://127.0.0.1:8793"});
   }
 };
 export class PanelTest extends DurableObject {
