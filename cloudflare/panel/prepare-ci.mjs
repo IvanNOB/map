@@ -30,7 +30,7 @@ await db.end();
 writeFileSync(resolve(out,".dev.vars"),[
   "DATABASE_URL="+database,"JWT_SECRET="+process.env.JWT_SECRET,
   "PUBLIC_URL=http://127.0.0.1:8793","CORS_ORIGIN=http://127.0.0.1:8793",
-  "FIRESTORE_BACKUP_ENABLED=false","ALARM_ENABLED=false","GHOST_MANUAL_ONLY=1",
+  "FIRESTORE_BACKUP_ENABLED=false","ALARM_ENABLED=false","GHOST_MANUAL_ONLY=1","GHOST_EDGE=1",
   "LOG_LEVEL=warn","TZ=UTC"
 ].join("\n"),{mode:0o600,flag:"wx"});
 const config=JSON.parse(readFileSync("cloudflare/panel/wrangler.lab.jsonc","utf8"));
@@ -70,6 +70,8 @@ test=test
   .replace("  const path='/orders/'", "  await check.assigned(order);\n  const path='/orders/'")
   .replace("  await api(path,rider,{status:'on_the_way'});", "  await check.location(order);\n  await api(path,rider,{status:'on_the_way'});")
   .replace("  const q='?", "  await check.delivered(order);\n  const q='?")
+  .replace("  assert.match(await api('/reports/orders'+q+'&format=pdf',admin),/^%PDF/);", `  const report=await api('/reports/orders'+q+'&format=pdf',admin);
+  assert.match(report,/^%PDF/);assert.ok(report.trimEnd().endsWith('%%EOF'));console.log("PASS PDF completo");`)
   .replace("./operations-browser.mjs","../../../tests/operations-browser.mjs");
 assert.ok(test.includes("check.delivered"));
 writeFileSync(resolve(out,"operations.mjs"),[

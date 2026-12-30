@@ -239,7 +239,21 @@ function generatePDF(res, orders, from, to) {
 
   res.setHeader("Content-Type", "application/pdf");
   res.setHeader("Content-Disposition", "attachment; filename=reporte_ordenes.pdf");
-  doc.pipe(res);
+  // El informe ya está acotado a 50 filas. En Workers la salida de
+  // PDFKit usa un stream de navegador. Finalizar HTTP en una sola escritura.
+  if (process.env.GHOST_EDGE === "1") {
+    const chunks = [];
+    doc.on("data", piece => chunks.push(Buffer.from(piece)));
+    doc.once("error", () => {
+      if (!res.writableEnded) res.status(500).end();
+    });
+    doc.once("end", () => {
+      if (res.writableEnded) return;
+      const pdf=Buffer.concat(chunks);
+      res.setHeader("Content-Length",pdf.length);
+      res.end(pdf);
+    });
+  } else doc.pipe(res);
 
   // Title
   doc.fontSize(18).text("Reporte de Ordenes", { align: "center" });
