@@ -27,10 +27,12 @@ async function until(testFn, name) {
 
 test("round trip con clientes Socket.IO 4 en workerd", {timeout:30000}, async t => {
   t.after(() => sockets.forEach(s => s.close()));
+  // Primero el WebSocket en frío. Una llamada HTTP previa ocultaba el cierre 1001.
+  await assert.rejects(connect("unknown",["websocket"]), /denied/);
   assert.equal(await (await fetch(origin+"/health")).text(),"PANEL_LAB");
   const endpoint = origin+"/socket.io/?EIO=4&transport=polling";
   assert.equal((await fetch(endpoint,{headers:{origin:"https://foreign.invalid"}})).status,403);
-  await assert.rejects(connect("unknown",["websocket"]), /denied/);
+
   const admin = await connect("admin", ["polling","websocket"]);
   await until(()=>admin.io.engine.transport.name==="websocket","polling no llegó a WebSocket");
   console.log("OK upgrade polling -> websocket");

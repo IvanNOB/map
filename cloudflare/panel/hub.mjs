@@ -11,12 +11,20 @@ export function forwardToPanel(request, env) {
 
 export function createHub(listener, bind, options = {}) {
   const http = createServer(listener);
+  const prior = new Set(http.listeners("listening"));
   const io = new Server(http, {
     ...options.socketOptions,
     wsEngine: PairEngine, serveClient: false, allowEIO3: false,
     transports: ["polling", "websocket"],
     perMessageDeflate: false,
   });
+  // Engine.IO ya inicializó PairEngine. El evento listening sintético de
+  // workerd lo recrearía y cerraría el primer WebSocket con código 1001.
+  for (const listener of http.listeners("listening")) {
+    if (!prior.has(listener)) {
+      http.removeListener("listening", listener);
+    }
+  }
   bind(io);
   const handler = httpServerHandler(http);
   const handle = req => handler.fetch(req);
